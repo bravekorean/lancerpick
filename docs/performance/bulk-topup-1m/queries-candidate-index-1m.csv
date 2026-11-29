@@ -1,0 +1,14 @@
+label,background_topups,wallet_entries,area,case,runs,p50_ms,p95_ms,max_ms,plan_rows_read,plan_access
+candidate-index-1m,1000000,1070000,admin_topups,count_all,20,71.033,73.125,73.649,0,
+candidate-index-1m,1000000,1070000,admin_topups,list_all_page0,20,2.525,3.373,3.642,20,Index_scan_ix_exp_topups_created
+candidate-index-1m,1000000,1070000,admin_topups,list_all_offset10000,20,11.336,15.134,17.129,10020,Index_scan_ix_exp_topups_created
+candidate-index-1m,1000000,1070000,admin_topups,count_completed,20,247.257,310.866,315.392,970000,Covering_index_lookup_ix_wallet_topups_status_updated
+candidate-index-1m,1000000,1070000,admin_topups,list_completed_page0,20,1.915,2.032,2.113,20,Index_lookup_ix_exp_topups_status_created
+candidate-index-1m,1000000,1070000,admin_topups,count_unknown_dashboard,20,1.235,1.710,2.223,1000,Covering_index_lookup_ix_wallet_topups_status_updated
+candidate-index-1m,1000000,1070000,admin_topups,list_unknown_page0,20,1.807,1.961,1.987,20,Index_lookup_ix_exp_topups_status_created
+candidate-index-1m,1000000,1070000,admin_topups,list_heavy_member_page0,20,1.704,1.950,2.313,20,Index_lookup_ix_wallet_topups_member_created
+candidate-index-1m,1000000,1070000,admin_topups,list_heavy_member_offset10000,20,14.690,15.728,15.856,10020,Index_lookup_ix_wallet_topups_member_created
+candidate-index-1m,1000000,1070000,wallet_history,heavy_member_page0,20,9.925,10.911,12.739,20,Index_lookup_ix_wallet_entries_member_created|Single-row_index_lookup_PRIMARY
+candidate-index-1m,1000000,1070000,wallet_history,heavy_member_page500,20,20.712,21.471,21.532,10020,Index_lookup_ix_wallet_entries_member_created|Single-row_index_lookup_PRIMARY
+candidate-index-1m,1000000,1070000,wallet_history,heavy_member_last_page,20,62.466,79.601,83.750,48420,Index_lookup_ix_wallet_entries_member_created|Single-row_index_lookup_PRIMARY
+candidate-index-1m,1000000,1070000,wallet_history,typical_member_page0,20,3.299,3.932,4.165,10,Index_lookup_ix_wallet_entries_member_created|Single-row_index_lookup_PRIMARY

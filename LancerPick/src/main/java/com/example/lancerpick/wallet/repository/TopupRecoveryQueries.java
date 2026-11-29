@@ -30,9 +30,12 @@ public class TopupRecoveryQueries {
 
   public Optional<Long> nextId(
       long afterId, long highestId, Instant now, Instant staleBefore, int maxAttempts) {
+    // ORDER BY id LIMIT 1로 쓰면 MySQL 8.4가 정렬을 피하려고 PK 범위를 처음부터 훑는다.
+    // 충전 100만 건 중 후보가 없으면 매 실행마다 100만 행을 읽었다(docs/change-history.md#bulk-topup-1m).
+    // MIN(id)는 같은 행을 고르면서 ix_topup_recovery(status, next_recovery_at, id) 범위 조회를 쓰게 한다.
     return Optional.ofNullable(
         query
-            .select(topup.id)
+            .select(topup.id.min())
             .from(topup)
             .where(
                 topup.id.gt(afterId),
@@ -43,7 +46,6 @@ public class TopupRecoveryQueries {
                 topup.recoveryAttemptCount.lt(maxAttempts),
                 topup.nextRecoveryAt.isNull().or(topup.nextRecoveryAt.loe(now)),
                 topup.recoveryLeaseUntil.isNull().or(topup.recoveryLeaseUntil.loe(now)))
-            .orderBy(topup.id.asc())
-            .fetchFirst());
+            .fetchOne());
   }
 }

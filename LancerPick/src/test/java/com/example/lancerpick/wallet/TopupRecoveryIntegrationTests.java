@@ -556,6 +556,98 @@ class TopupRecoveryIntegrationTests {
     Files.write(report, csv);
   }
 
+  /**
+   * 100만 건 대량 데이터 실험(docs/change-history.md#bulk-topup-1m). 배경 데이터는
+   * docs/sql/bulk-wallet-topups-seed.sql로 미리 넣고, 이 테스트는 자신이 만든 복구 후보만 지운다.
+   * 배경 데이터가 없어도 실행되며 CSV의 background_topups 열에 실제 건수를 남긴다.
+   */
+  @Test
+  @EnabledIfEnvironmentVariable(named = "TOPUP_RECOVERY_BULK_BENCHMARK", matches = "true")
+  void measureRecoveryBatchOnBulkBackgroundData() throws Exception {
+    String label = System.getenv().getOrDefault("TOPUP_RECOVERY_BULK_LABEL", "current");
+    assertThat(label).matches("[A-Za-z0-9_-]+");
+    var payments = new HashMap<String, Payment>();
+    var lookups = new AtomicInteger();
+    var candidateQueries = new AtomicInteger();
+    var candidateNanos = new AtomicLong();
+    var delayMillis = new AtomicInteger();
+    when(gateway.lookup(anyString())).thenAnswer(call -> {
+      Thread.sleep(delayMillis.get());
+      lookups.incrementAndGet();
+      Payment payment = payments.get(call.getArgument(0));
+      assertThat(payment).as("provider fixture for recovery candidate").isNotNull();
+      return payment;
+    });
+    doAnswer(call -> {
+      long started = System.nanoTime();
+      try {
+        candidateQueries.incrementAndGet();
+        return call.callRealMethod();
+      } finally {
+        candidateNanos.addAndGet(System.nanoTime() - started);
+      }
+    }).when(queries).nextId(anyLong(), anyLong(), any(), any(), org.mockito.ArgumentMatchers.anyInt());
+
+    long background = jdbc.queryForObject("SELECT COUNT(*) FROM wallet_topups", Long.class);
+    var csv = new ArrayList<String>();
+    csv.add("label,background_topups,pending,provider_delay_ms,repeat,batch_ms,candidate_queries,"
+        + "candidate_ms,candidate_ms_per_query,lookups,rerun_ms,rerun_candidate_ms");
+    // 예열 1회 뒤 후보 0건(스케줄러의 빈 실행)과 10·100·1,000건(장애 뒤 적체)을 측정한다.
+    for (int count : List.of(-1, 0, 10, 100, 1000)) {
+      for (int delay : count <= 0 || count == 1000 ? List.of(0) : List.of(0, 50)) {
+        delayMillis.set(delay);
+        for (int repeat = 1; repeat <= (count < 0 ? 1 : 3); repeat++) {
+          clock.now = BASE;
+          int pendingCount = count < 0 ? 8 : count;
+          var candidates = new ArrayList<Pending>(pendingCount);
+          payments.clear();
+          for (int i = 0; i < pendingCount; i++) {
+            var candidate = pending();
+            approvals.unknown(candidate.owner(), candidate.id(), "PROVIDER_UNAVAILABLE");
+            candidates.add(candidate);
+            payments.put(candidate.paymentKey(), done(candidate));
+          }
+          clock.advance(121);
+          lookups.set(0);
+          candidateQueries.set(0);
+          candidateNanos.set(0);
+          long started = System.nanoTime();
+          var completed = completedJob();
+          long batchNanos = System.nanoTime() - started;
+          int selected = candidateQueries.get();
+          long selectedNanos = candidateNanos.get();
+          assertThat(completed.getStepExecutions()).singleElement()
+              .satisfies(step -> assertThat(step.getWriteCount()).isEqualTo(pendingCount));
+          assertThat(lookups.get()).isEqualTo(pendingCount);
+          candidates.forEach(this::assertCredited);
+
+          lookups.set(0);
+          candidateNanos.set(0);
+          started = System.nanoTime();
+          var rerun = completedJob();
+          long rerunNanos = System.nanoTime() - started;
+          long rerunCandidateNanos = candidateNanos.get();
+          assertThat(rerun.getStepExecutions()).singleElement()
+              .satisfies(step -> assertThat(step.getWriteCount()).isZero());
+          assertThat(lookups.get()).isZero();
+          candidates.forEach(this::assertCredited);
+
+          if (count >= 0) {
+            csv.add(String.format(Locale.ROOT, "%s,%d,%d,%d,%d,%.3f,%d,%.3f,%.3f,%d,%.3f,%.3f",
+                label, background, count, delay, repeat, batchNanos / 1e6, selected,
+                selectedNanos / 1e6, selectedNanos / 1e6 / selected, pendingCount,
+                rerunNanos / 1e6, rerunCandidateNanos / 1e6));
+          }
+          cleanup();
+          owners.clear();
+        }
+      }
+    }
+    Path report = Path.of("build/reports/bulk-topup/recovery-" + label + ".csv");
+    Files.createDirectories(report.getParent());
+    Files.write(report, csv);
+  }
+
   @Test
   void failedJobRestartsFromPersistedCheckpointAndNeverStoresRawFailure() throws Exception {
     var first = pending();

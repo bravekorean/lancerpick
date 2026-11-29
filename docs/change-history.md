@@ -10,6 +10,82 @@
 
 린트·타입 검사 포함 빌드·test:api 349건 통과. Edge API 대역 320/390/720px 및 데스크톱 전환에서 검색 열기/닫기/포커스/URL/입력 유지와 일반·판매자·관리자·비로그인·프로필 미등록 메뉴를 확인했다. 기존 메시지/알림 헤더 접근·로그아웃·대화 입력 보존도 회귀 확인했다. 실제 모바일 기기·서버 검증과 구분한다. 더미 SQL·개인 자료는 보존하며 push·PR은 진행하지 않았다.
 
+<a id="bulk-topup-1m"></a>
+### 충전·지갑 100만 건 대량 데이터 실험과 복구 후보 조회 개선 — 2026-11-29
+
+bravekorean 요청, Claude Code 작성(Codex 검증 전). main `c5efafb` 기준 브랜치 `claude/project-thread-gegtdl`. 2026-11-28 포트폴리오 기준에 "관련 기능 개선 후 진행할 계획"으로만 남아 있던 100만 건 이상 더미 데이터 실험이다. 잠금·재시도 개선(#3·#5·#8)과 중단 실행 정리(#7)가 main에 들어간 뒤 실행했다.
+
+**대상을 고른 이유.** 기존 측정은 [동시 결제](#payment-concurrency-benchmark)와 [충전 복구](#topup-recovery-benchmark) 두 가지이고, 둘 다 테이블이 거의 빈 상태였다. 누적 데이터가 결과를 바꿀 수 있는 곳은 행 수에 비례해 읽는 쿼리다. 충전 복구 배치는 스케줄러가 1분마다 실행하고, 후보가 없어도 충전 테이블 전체에서 다음 후보를 찾는다. 그래서 `wallet_topups` 100만 건과 그 원장을 대상으로 정하고, 같은 테이블을 읽는 관리자 충전 목록과 지갑 내역 조회를 함께 쟀다. 주문·결제·정산 100만 건은 주문 상태·계약·보관금 제약을 모두 맞춘 생성기가 필요해 이번 범위에서 뺐다(남은 작업).
+
+**환경.** 2026-11-29 UTC, Linux 4 vCPU·15GB 클라우드 컨테이너, Docker MySQL 8.4.13(`innodb_buffer_pool_size=2G`, 그 외 기본값), OpenJDK 25.0.x, 저장소 Gradle Wrapper. 앱과 DB가 같은 머신이다. 기존 Windows 측정과 환경이 달라 절댓값을 직접 비교하지 않는다.
+
+**데이터 분포.** [시드 SQL](sql/bulk-wallet-topups-seed.sql)로 적재(약 70초)하고 [정리 SQL](sql/bulk-wallet-topups-cleanup.sql)로 지운다. 둘 다 `lancerpick_test`·`lancerpick_ci` 밖에서는 멈춘다.
+
+| 항목 | 값 |
+| --- | --- |
+| 회원·지갑 | 100,000명 (id 90,000,001~90,100,000) |
+| 충전 `wallet_topups` | 1,000,000건, 2025-11-06~2026-11-05에 id 순서대로 약 31.5초 간격 |
+| 충전 상태 | COMPLETED 970,000 · FAILED 25,000 · READY 4,000 · UNKNOWN 1,000(시도 8회 소진, 자동 복구 대상 아님) |
+| 회원 분포 | 대량 충전 회원 1명에 50,000건(5%), 나머지 99,999명에 고르게(평균 약 9.5건) |
+| 원장 `wallet_entries` | 1,070,000건 (초기 지급 100,000 + 충전 970,000), 회원별 잔액 = 원장 합계 확인 |
+
+자동 복구 후보는 시드에 넣지 않고 측정이 서비스 경로(`create` → `prepare` → `unknown`)로 직접 만든다. 그래서 후보는 항상 가장 최근 id에 있다.
+
+**측정 방법.**
+
+- 복구 배치: `TopupRecoveryIntegrationTests.measureRecoveryBatchOnBulkBackgroundData`(`TOPUP_RECOVERY_BULK_BENCHMARK=true`). 기존 복구 측정과 같이 실제 Spring Batch JDBC 저장소와 토스 조회 대역(지연 0·50ms)을 쓴다. 예열 8건 뒤 후보 0건(스케줄러의 빈 실행)·10·100건은 지연 0·50ms, 1,000건(장애 뒤 적체 가정)은 0ms로 각 3회 실행했다. 배치 시작부터 완료까지와, 그중 다음 후보 조회(`TopupRecoveryQueries.nextId`) 시간 합계를 따로 잰다. 매 실행 직후 같은 배치를 다시 실행해(빈 실행) 추가 조회·지급 0건을 확인한다. 표는 3회 중앙값이다.
+- 조회: `BulkWalletQueryBenchmarkTests`(`BULK_QUERY_BENCHMARK=true`). 관리자 충전 조회 저장소(`AdminFinanceQueries.countTopups`·`topups`)와 지갑 내역 서비스(`WalletQueryService.getEntries`, 개수 조회 포함)를 예열 3회 뒤 20회 호출한 p50·p95다. HTTP·인증·직렬화는 빠진다. 같은 SQL(Hibernate가 만든 SQL과 같은 형태)의 `EXPLAIN ANALYZE`를 함께 남겼다.
+
+**발견 1: 복구 후보 조회가 빈 실행마다 100만 행을 읽는다.** `nextId`는 `status IN (PROCESSING, UNKNOWN) ... ORDER BY id LIMIT 1`이었다. MySQL 8.4는 정렬을 피하려고 `ix_topup_recovery(status, next_recovery_at, id)` 대신 PK 범위를 처음부터 훑었다(계획: `Index range scan on PRIMARY`, 실제 1,000,000행). 후보가 없으면 끝까지 읽으므로 1분마다 약 0.3초씩 100만 행을 읽는다. 후보가 있어도 첫 조회는 가장 오래된 충전부터 훑는다.
+
+**변경.** 같은 조건에서 `MIN(id)`를 고르도록 바꿨다(`TopupRecoveryQueries.nextId`, 정렬·LIMIT 제거). 고르는 행은 같다(조건을 만족하는 가장 작은 id, 없으면 빈 값). 실행 계획이 `ix_topup_recovery` 범위 조회로 바뀌어 후보 상태 행(이 데이터에서 UNKNOWN 1,000건)만 읽는다. 스키마·인덱스·처리권·체크포인트 규칙은 그대로다.
+
+| 조건 (배경 충전 100만 건) | 변경 전 배치 | 변경 후 배치 | 변경 전 후보 조회 합계 | 변경 후 후보 조회 합계 |
+| --- | ---: | ---: | ---: | ---: |
+| 후보 0건(빈 실행) | 386ms | 74ms | 303.5ms | 7.3ms |
+| 10건·지연 0ms | 634ms | 354ms | 323.0ms | 38.9ms |
+| 10건·지연 50ms | 1,173ms | 762ms | 311.2ms | 27.8ms |
+| 100건·지연 0ms | 2,521ms | 1,452ms | 542.7ms | 162.9ms |
+| 100건·지연 50ms | 7,332ms | 6,794ms | 500.9ms | 188.2ms |
+| 1,000건·지연 0ms | 11,753ms | 9,892ms | 1,424.1ms | 1,119.6ms |
+
+복구 직후 다시 실행한 빈 배치의 후보 조회는 변경 전 282~301ms, 변경 후 4.2~8.8ms(조건별 중앙값)였다. 변경 후 표는 재측정(`recovery-after-1m-recheck.csv`) 값이다. 원본 파일을 남기지 못한 첫 변경 후 측정(실행 직후 `clean build`가 `build/reports`를 지움)도 빈 실행 후보 조회 6~8ms로 같은 방향이었다.
+
+배경이 빈 DB(테스트가 만든 후보만 있음)에서도 같은 측정을 했다. 후보 0~100건은 두 방식이 비슷했고(빈 실행 후보 조회 3.9ms → 4.0ms), **후보 1,000건에서는 변경 후 후보 조회 합계가 804ms → 1,175ms로 늘었다**(배치 10.1초 → 11.5초). `MIN(id)`는 매번 남은 후보 상태 행을 모두 읽으므로 후보 k건 처리에 대략 k²/2행을 읽는다. 기존 방식은 후보가 몰려 있으면 앞 조회가 끝난 지점부터 짧게 읽는다. 이 비용은 적체가 수천 건 이상이 되면 커지며(측정은 1,000건까지), 그 경우 `(status, id)` 인덱스와 상태별 조회로 나누는 설계가 후보다. 실험 DB에서 `(status, id)` 인덱스만 추가해 보았을 때 MySQL은 `ORDER BY id LIMIT 1` 쿼리에 여전히 PK를 골랐다(인덱스만으로는 해결되지 않음).
+
+**발견 2: 관리자 충전 목록이 전체 정렬을 한다(변경하지 않음, DB 담당 검토 필요).** 생성 시각 정렬에 맞는 인덱스가 없어 필터 없는 목록과 상태 필터 목록이 매 요청 해당 행을 모두 정렬한다.
+
+| 관리자 충전 조회 (100만 건) | 현재 p50 | 후보 인덱스 추가 시 p50 | 읽은 행 (현재 → 후보) |
+| --- | ---: | ---: | --- |
+| 전체 목록 첫 페이지 | 336ms | 2.5ms | 1,000,000 → 20 |
+| 전체 목록 offset 10,000 | 375ms | 11.3ms | 1,000,000 → 10,020 |
+| COMPLETED 목록 첫 페이지 | 1,176ms | 1.9ms | 970,000 → 20 |
+| UNKNOWN 목록 첫 페이지 | 3.4ms | 1.8ms | 1,000 → 20 |
+| 회원 필터(대량 회원) 첫 페이지 | 1.9ms | 1.7ms | 20 → 20 |
+| 전체 개수 / COMPLETED 개수 | 65ms / 247ms | 71ms / 247ms | 개수는 인덱스로 줄지 않음 |
+| 대시보드 UNKNOWN 개수 | 1.9ms | 1.2ms | 1,000 |
+
+후보 인덱스는 실험 DB에만 잠깐 만든 `(created_at DESC, id DESC)`와 `(status, created_at DESC, id DESC)`다(100만 건에서 생성 약 3초). 마이그레이션으로 넣지 않았다. 쓰기마다 인덱스 2개가 더 갱신되고, 목록의 `count`(최대 0.25초)는 그대로이므로, 관리자 화면 사용 빈도와 함께 DB 담당이 판단한다.
+
+**발견 3: 지갑 내역과 회원별 조회는 인덱스를 탄다.** 지갑 내역(`ix_wallet_entries_member_created`)은 보통 회원 첫 페이지 5.4ms, 원장 48,501건인 대량 회원은 첫 페이지 9.8ms·500페이지 21.0ms·2,420페이지(마지막 2,425페이지 근처, CSV의 `heavy_member_last_page`) 64.6ms다. 뒤 페이지는 offset만큼 인덱스를 읽는다(48,420행). 개수 조회가 매 요청 포함된다. 현재 규모에서 바꿀 필요는 없다고 보고 변경하지 않았다.
+
+**원본.** [docs/performance/bulk-topup-1m/](performance/bulk-topup-1m/)의 `recovery-before-1m.csv`·`recovery-after-1m-recheck.csv`·`recovery-before-empty.csv`·`recovery-after-empty.csv`, `queries-main-1m.csv`·`queries-candidate-index-1m.csv`와 각 `-plans.txt`(실행 계획). 실행 순서: 변경 전 100만 → 조회(현재) → 변경 후 100만 → 조회(후보 인덱스) → 정리 → 빈 DB 변경 후·변경 전 → 재적재 → 조회 재측정 2종 → 변경 후 100만 재측정.
+
+**재실행.** 격리 테스트 DB에 접속 설정을 한 뒤 저장소 루트에서 시드 SQL을 실행하고, 백엔드 폴더에서 아래를 실행한다. 결과는 `LancerPick/build/reports/bulk-topup/`에 생기며 `clean`이 지우므로 바로 옮긴다.
+
+```powershell
+mysql -h 127.0.0.1 -P <port> -u <user> -p lancerpick_test < docs/sql/bulk-wallet-topups-seed.sql
+$env:TOPUP_RECOVERY_BULK_BENCHMARK='true'; $env:TOPUP_RECOVERY_BULK_LABEL='after-1m'
+./gradlew.bat test --tests '*TopupRecoveryIntegrationTests.measureRecoveryBatchOnBulkBackgroundData' --rerun-tasks
+$env:BULK_QUERY_BENCHMARK='true'; $env:BULK_QUERY_LABEL='main-1m'
+./gradlew.bat test --tests '*BulkWalletQueryBenchmarkTests' --rerun-tasks
+mysql -h 127.0.0.1 -P <port> -u <user> -p lancerpick_test < docs/sql/bulk-wallet-topups-cleanup.sql
+```
+
+**실행한 검사.** 복구·관리자 재처리·관리자 금융·지갑 조회 대상 테스트 106개를 100만 건이 있는 DB에서 실행했다. `AdminFinanceQueryIntegrationTests.currentDatabaseRoleIsUsedAndMissingMembersNeverReadFinance` 1건은 전체 충전 수가 0이라고 가정해 대량 데이터 때문에 실패했다(코드 문제 아님). 정리 뒤 빈 DB에서 `./gradlew clean build` 1,186개(실패 0, 측정 전용 4개 건너뜀)가 통과했다. 변경 전 코드의 1,000건 실행을 포함한 모든 측정에서 복구 대상 전부 COMPLETED·잔액 증가·원장 1행이었고, 재실행의 추가 조회·지급은 0건이었다.
+
+**한계.** 앱과 DB가 한 머신이고 버퍼 풀(2GB)에 데이터가 모두 올라간 상태의 측정이다. 디스크 읽기가 섞이는 운영 DB에서는 PK 전체 훑기 비용이 더 클 수 있다(**확인 필요**). 실제 토스 네트워크, HTTP·브라우저 응답시간, 동시 쓰기 부하 중 측정은 하지 않았다. 주문·결제·정산 테이블의 대량 실험은 하지 않았다.
+
 <a id="lock-failure-result-unconfirmed"></a>
 ### 다단계 명령의 잠금 실패를 503 RESULT_UNCONFIRMED로 분리 — 2026-11-29
 
@@ -10608,6 +10684,7 @@ Flyway V1~V11이 main에 있다. 계약 초안·서명·PDF, 결제 금액 보�
 | 결제 서비스 지연 | 같은 지갑에 작업자 8개를 둔 로컬 역순 재측정에서 p95는 167.68ms → 157.22ms, 상세 조회 시간은 6.36ms → 4.12ms였다. 상세 조회 개선 전후 1,248요청에서 금액 검증 실패와 예상 밖 오류는 0건이었고 회귀 테스트 162개가 통과했다. | [측정 조건과 원본](#payment-order-detail-latency) |
 | 미확정 충전 복구 | 격리 MySQL과 토스 테스트 대역으로 960건의 정상 복구를 확인했다. 복구 직후 배치를 다시 시작한 18회 모두 추가 승인 조회와 중복 지급이 0건이었다. 100건 배치의 실행시간 중앙값은 대역 지연 0ms에서 2.75초, 건당 50ms에서 7.92초였다. | [복구 기준 측정과 원본](#topup-recovery-benchmark) |
 | 잠금 대기·재시도·중단 실행(2026-11-28 추가) | 지갑 잠금 대기 한도 안에서는 결제가 이어지고, 한도 초과 시 전체 롤백 뒤 재시도로 한 번만 차감된다. 다른 지갑의 결제는 막히지 않는다. STARTED로 남은 복구 실행은 recover 뒤 재시작해 중복 지급 없이 완료했다. 한도 초과 응답은 500에서 409 `RESOURCE_BUSY`로 바꿨다(기본 대기 한도 5초, 409는 테스트 한도 2초에서 확인). | [잠금·중단 실행 검증](#wallet-lock-crash-recovery-check) · [409 수정](#lock-wait-resource-busy) |
+| 충전 100만 건 대량 데이터(2026-11-29 추가) | 충전 100만 건에서 복구 후보 조회가 빈 실행마다 PK 전체(100만 행)를 훑었다(약 0.3초, 1분마다). 같은 행을 고르는 `MIN(id)` 조회로 바꿔 빈 실행 후보 조회 303.5ms → 7.3ms. 빈 DB·후보 1,000건에서는 804ms → 1,175ms로 늘어나는 비용이 있다. 관리자 충전 목록은 최대 1.2초 걸리는 전체 정렬을 확인하고 인덱스 후보만 측정했다. | [대량 데이터 실험](#bulk-topup-1m) |
 
 결제 지연은 로컬 서비스 호출에서 측정했으며 HTTP·브라우저 시간은 제외했다. 충전 복구 시간은 이미 복구 대상이 된 건의 배치 실행시간이며, 사용자 단건 재확인이나 자동 복구가 시작될 때까지의 대기시간은 별도다.
 

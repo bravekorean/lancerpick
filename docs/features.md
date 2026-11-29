@@ -1944,6 +1944,8 @@ J5는 기존 PROCESSING/UNKNOWN 충전과 저장된 payment_key를 조회해 복
 
 사용자가 결제창을 닫았거나 승인 후 통신/지급 저장이 실패해 남은 `PROCESSING`·`UNKNOWN` 충전을 조회하고 복구한다. 서버가 이미 저장한 `payment_key`로 **결제 조회만** 호출한다. 승인 요청을 다시 보내거나 충전을 새로 만들지 않는다. `READY` 신청은 대상이 아니다.
 
+다음 후보는 `TopupRecoveryQueries.nextId`가 체크포인트 다음 id 중 조건을 만족하는 가장 작은 id(`MIN(id)`)로 고른다. `ORDER BY id LIMIT 1`로 쓰면 MySQL이 PK를 처음부터 훑어 충전 100만 건에서 빈 실행마다 전체를 읽었다([대량 데이터 실험](change-history.md#bulk-topup-1m)).
+
 기존 `TopupApprovalTransactions.apply`가 주문번호·키·금액·KRW·테스트 여부·승인 시각·제공자 상태를 다시 검증한다. 확인된 `DONE`에서만 충전 완료·잔액 증가·원장 기록이 함께 커밋된다. `ABORTED`·`EXPIRED`·`CANCELED`는 지급 없이 실패로 끝낸다. 불명확한 응답은 미확정으로 유지한다. 주문 환불·출금·실제 현금 반환은 이 작업의 범위가 아니다.
 
 ##### 공식 근거
