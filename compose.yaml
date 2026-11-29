@@ -1,0 +1,67 @@
+name: lancerpick-local
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: lancerpick
+      MYSQL_USER: lancerpick
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.compose.local}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      TZ: UTC
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=tcp -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -Nse 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18025:8025"
+
+  backend:
+    build: ./LancerPick
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: "jdbc:mysql://db:3306/lancerpick?connectionTimeZone=UTC&allowPublicKeyRetrieval=true&sslMode=DISABLED"
+      DB_USERNAME: lancerpick
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.compose.local}
+      AUTH_REQUEST_LIMIT_KEY: ${AUTH_REQUEST_LIMIT_KEY:?Set AUTH_REQUEST_LIMIT_KEY in .env.compose.local}
+      FRONTEND_BASE_URL: "http://127.0.0.1:18080"
+      MAIL_ENABLED: "true"
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      TOSS_TOPUP_ENABLED: "false"
+    volumes:
+      - contract-data:/app/.local-data/contracts
+
+  frontend:
+    build: ./LancerPickFrontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "127.0.0.1:18080:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/api/categories"]
+      interval: 5s
+      timeout: 3s
+      start_period: 2m
+      retries: 20
+
+volumes:
+  mysql-data:
+  contract-data:

@@ -1367,6 +1367,38 @@ README에는 시작 방법과 자주 쓰는 명령을 둔다. docs/setup-guide.m
 
 컨테이너에서 백엔드를 실행하면 DB 주소는 localhost:3307이 아니라 Compose 서비스명 db:3306이다. HTTPS·세션 쿠키·DB 영속 저장·접근 제한·로그를 확인한다. 배포 서버·도메인·실제 비밀값은 별도로 정하고 배포 안내를 작성한다. Docker의 빌드용 JDK와 실행용 Java는 모두 25 기준으로 고정한다. GitHub Actions의 Java 설정도 25로 맞춘다.
 
+#### 노트북에서 Docker Compose로 실행
+
+Docker Desktop의 WSL2 엔진을 켜고 저장소 루트에서 실행한다. 처음 한 번만 아래 명령으로 DB 비밀번호와 인증 요청 제한 키를 만든다. `.env.compose.local`은 Git에서 제외한다.
+
+```powershell
+if (-not (Test-Path .env.compose.local)) {
+    "MYSQL_PASSWORD=$([guid]::NewGuid().ToString('N'))",
+    "AUTH_REQUEST_LIMIT_KEY=$([guid]::NewGuid().ToString('N'))" |
+        Set-Content .env.compose.local -Encoding ascii
+}
+docker compose --env-file .env.compose.local up -d --build --wait
+```
+
+첫 실행은 이미지 빌드와 Flyway 마이그레이션이 끝날 때까지 기다린다. 화면은 `http://127.0.0.1:18080`, 가입 인증 메일은 Mailpit(`http://127.0.0.1:18025`)에서 확인한다. Nginx가 같은 주소에서 `/api/`와 채팅용 `/ws`를 백엔드에 전달한다. 백엔드와 DB는 Compose 네트워크 내부에서 연결하고, MySQL 데이터와 계약 PDF는 각각 이름이 지정된 볼륨에 저장한다. 토스 충전은 이 구성에서 꺼져 있다.
+
+`docker compose --env-file .env.compose.local logs -f backend`로 서버 로그를 보고, `docker compose --env-file .env.compose.local down`으로 데이터 볼륨을 보존한 채 종료한다. 외부 공개 시 도메인·HTTPS·보안 세션 쿠키·실제 메일 발송 설정을 별도로 검증한다.
+
+#### GHCR 이미지 발행과 노트북 반영
+
+`v1.0.0` 또는 `v1.0.0-rc.1` 형식의 태그를 푸시하면 GitHub Actions가 Linux amd64용 백엔드와 프런트 이미지를 빌드해 GHCR에 같은 태그로 발행한다. 정식 버전은 태그 커밋이 `main`에 포함되고 해당 커밋의 `main` 푸시 CI가 성공해야 발행된다. RC 태그는 병합 전 배포 검증에도 사용할 수 있다.
+
+발행에 성공한 태그의 체크아웃에서 아래 명령을 실행한다. GHCR 패키지가 비공개인 경우 먼저 읽기 권한이 있는 계정으로 `docker login ghcr.io`를 실행한다.
+
+```powershell
+$env:LANCERPICK_IMAGE_TAG = 'v1.0.0-rc.1'
+docker compose --env-file .env.compose.local -f compose.yaml -f compose.ghcr.yml pull backend frontend
+if ($LASTEXITCODE -ne 0) { throw 'GHCR 이미지 받기 실패' }
+docker compose --env-file .env.compose.local -f compose.yaml -f compose.ghcr.yml up -d --no-build --wait
+```
+
+Compose는 기존 MySQL·계약 PDF 볼륨을 사용한다. 이미지 발행 뒤 노트북 반영은 위 명령으로 진행한다.
+
 고도화 준비는 기능별 경계와 설정 분리로 확보한다. 외부 결제·파일 저장·알림 구현은 해당 기능을 선택한 시점에 추가한다. 지금은 재현 가능한 실행과 최초 통합이 우선이다.
 
 #### 완료 기록과 다음 작업 / 기준 문서와 공식 참고 자료

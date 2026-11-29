@@ -1,0 +1,8 @@
+services:
+  backend:
+    build: !reset null
+    image: ghcr.io/bravekorean/lancerpick-backend:${LANCERPICK_IMAGE_TAG:?Set LANCERPICK_IMAGE_TAG to a release tag}
+
+  frontend:
+    build: !reset null
+    image: ghcr.io/bravekorean/lancerpick-frontend:${LANCERPICK_IMAGE_TAG:?Set LANCERPICK_IMAGE_TAG to a release tag}
