@@ -1,0 +1,8 @@
+.git
+.gradle
+.idea
+build
+.local-data
+local-application.properties
+local-application.properties.*
+*.iml
