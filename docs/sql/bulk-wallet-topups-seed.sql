@@ -17,10 +17,12 @@
 -- 자동 복구 후보(PROCESSING/UNKNOWN 중 시도 횟수 미소진)는 넣지 않는다. 벤치마크가 직접 만든다.
 
 -- 안전장치: 아래 문장은 DB 이름을 검사하기 전에 아무것도 만들거나 지우지 않는다.
+-- 이름은 바이트 단위로 비교한다. 기본 콜레이션은 대소문자를 구분하지 않아 LANCERPICK_TEST 같은
+-- 별개의 DB(대소문자 구분 파일 시스템)가 허용 목록을 통과했다(Codex 3차 재검증).
 -- 허용 DB가 아니면 하위 쿼리가 2행을 돌려 ERROR 1242로 멈춘다. mysql 클라이언트는 --force 없이
 -- 실행하면 첫 오류에서 중단하므로 뒤의 DROP/CREATE는 실행되지 않는다(--force로 실행하지 않는다).
 DO (SELECT 1 FROM (SELECT 1 UNION ALL SELECT 2) AS bulk_seed_requires_lancerpick_test_or_ci
-    WHERE COALESCE(DATABASE(), '') NOT IN ('lancerpick_test', 'lancerpick_ci'));
+    WHERE CAST(COALESCE(DATABASE(), '') AS BINARY) NOT IN (CAST('lancerpick_test' AS BINARY), CAST('lancerpick_ci' AS BINARY)));
 -- 이미 적재된 대량 행이 있으면 같은 방식으로 멈춘다. 먼저 bulk-wallet-topups-cleanup.sql을 실행한다.
 DO (SELECT 1 FROM (SELECT 1 UNION ALL SELECT 2) AS bulk_seed_rows_already_exist_run_cleanup_first
     WHERE EXISTS (SELECT 1 FROM members WHERE id BETWEEN 90000001 AND 90100000));

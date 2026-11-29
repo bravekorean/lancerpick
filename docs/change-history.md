@@ -71,11 +71,12 @@ bravekorean 요청, Claude Code 작성(Codex 검증 전). main `c5efafb` 기준 
 
 **원본.** [docs/performance/bulk-topup-1m/](performance/bulk-topup-1m/)의 `recovery-before-1m.csv`·`recovery-after-1m-recheck.csv`·`recovery-before-empty.csv`·`recovery-after-empty.csv`, `queries-main-1m.csv`·`queries-candidate-index-1m.csv`와 각 `-plans.txt`(실행 계획). 실행 순서: 변경 전 100만 → 조회(현재) → 변경 후 100만 → 조회(후보 인덱스) → 정리 → 빈 DB 변경 후·변경 전 → 재적재 → 조회 재측정 2종 → 변경 후 100만 재측정.
 
-**재실행.** Windows PowerShell 기준이다. PowerShell은 `<` 입력 리디렉션을 지원하지 않으므로 SQL 파일은 `Get-Content`로 `mysql`에 넘긴다. `mysql`은 `--force` 없이 실행한다. 두 SQL 파일은 첫 문장에서 DB 이름을 검사하고, `lancerpick_test`·`lancerpick_ci`가 아니면 아무것도 만들거나 지우기 전에 `ERROR 1242`로 멈춘다(시드는 대량 행이 이미 있어도 같은 방식으로 멈춘다). 결과는 `LancerPick/build/reports/bulk-topup/`에 생기며 `clean`이 지우므로 바로 옮긴다.
+**재실행.** Windows PowerShell 기준이다. PowerShell은 `<` 입력 리디렉션을 지원하지 않으므로 SQL 파일은 `Get-Content`로 `mysql`에 넘긴다. `mysql`은 `--force` 없이 실행한다. 두 SQL 파일은 첫 문장에서 DB 이름을 바이트 단위로(대소문자 구분) 검사하고, 정확히 `lancerpick_test`·`lancerpick_ci`가 아니면 아무것도 만들거나 지우기 전에 `ERROR 1242`로 멈춘다(시드는 대량 행이 이미 있어도 같은 방식으로 멈춘다). 결과는 `LancerPick/build/reports/bulk-topup/`에 생기며 `clean`이 지우므로 바로 옮긴다.
 
-1. 저장소 루트에서 시드를 넣는다(이 실험 환경에서 약 70초~3분).
+1. 저장소 루트에서 시드를 넣는다(이 실험 환경에서 약 70초~3분). Windows PowerShell 5.1은 파이프로 넘기는 문자열을 기본 인코딩으로 바꿔 한글이 `??`로 깨지므로 먼저 `$OutputEncoding`을 UTF-8(BOM 없음)로 지정한다. PowerShell 7은 기본값으로도 유지된다(Codex 확인).
 
    ```powershell
+   $OutputEncoding = [Text.UTF8Encoding]::new($false)
    Get-Content -Raw -Encoding utf8 docs/sql/bulk-wallet-topups-seed.sql | mysql -h 127.0.0.1 -P <port> -u <user> -p --default-character-set=utf8mb4 -D lancerpick_test
    ```
 
@@ -88,9 +89,10 @@ bravekorean 요청, Claude Code 작성(Codex 검증 전). main `c5efafb` 기준 
    ./gradlew.bat test --tests '*BulkWalletQueryBenchmarkTests' --rerun-tasks
    ```
 
-3. 저장소 루트로 돌아와 정리한다.
+3. 저장소 루트로 돌아와 정리한다(같은 세션이 아니면 `$OutputEncoding`을 다시 지정한다).
 
    ```powershell
+   $OutputEncoding = [Text.UTF8Encoding]::new($false)
    Get-Content -Raw -Encoding utf8 docs/sql/bulk-wallet-topups-cleanup.sql | mysql -h 127.0.0.1 -P <port> -u <user> -p --default-character-set=utf8mb4 -D lancerpick_test
    ```
 
