@@ -1,5 +1,6 @@
 package com.example.lancerpick.common.exception;
 
+import com.example.lancerpick.common.transaction.RequestCommitTracker;
 import com.example.lancerpick.common.web.TraceIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -76,17 +77,28 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * 행 잠금 대기 한도 초과·교착 상태. 실패한 트랜잭션은 롤백된다. 요청 하나가 트랜잭션 하나인 명령(주문 결제 등)은
-     * 반영되지 않은 것이 확실하므로 "결과 불명"(5xx)이 아니라 재시도할 수 있는 충돌로 응답한다.
-     * 여러 짧은 트랜잭션을 잇는 명령(충전 승인·관리자 충전 재확인 등)은 앞 단계가 이미 커밋됐을 수 있으므로,
-     * 문구는 "반영되지 않음"이 아니라 "완료하지 못함"으로 두고 상태 재조회를 함께 안내한다.
-     * 같은 요청을 다시 보내도 되며, 멱등 명령은 기존 결과를 돌려준다.
+     * 행 잠금 대기 한도 초과·교착 상태. 실패한 트랜잭션은 롤백되지만, 같은 요청에서 앞서 커밋된 트랜잭션이 있는지에 따라 나눈다.
+     * <ul>
+     *   <li>앞서 커밋된 쓰기 트랜잭션이 없음(주문 결제처럼 요청 하나가 트랜잭션 하나인 명령, 다단계 명령의 첫 단계 실패):
+     *       아무것도 반영되지 않은 것이 확실하므로 409 {@code RESOURCE_BUSY}와 {@code Retry-After: 1}로 응답한다.
+     *   <li>앞서 커밋된 쓰기 트랜잭션이 있음(충전 승인의 준비 커밋 뒤, 관리자 재처리의 감사 시작 커밋 뒤 등): 앞 단계가
+     *       남았으므로 "반영되지 않음"이라고 말할 수 없다. 503 {@code RESULT_UNCONFIRMED}로 응답하고, 프런트는 5xx 공통
+     *       규칙대로 결과 불명으로 다룬다. 자동 재시도를 권하지 않도록 {@code Retry-After}는 보내지 않는다.
+     * </ul>
+     * 커밋 여부는 {@link RequestCommitTracker}가 트랜잭션 관리자에서 기록한다.
      */
     @ExceptionHandler({PessimisticLockingFailureException.class, jakarta.persistence.LockTimeoutException.class,
             jakarta.persistence.PessimisticLockException.class})
     ResponseEntity<ApiError> resourceBusy(Exception exception, HttpServletRequest request) {
-        log.warn("Lock wait failed traceId={} type={}", TraceIdFilter.traceId(request), exception.getClass().getName());
-        var body = new ApiError("RESOURCE_BUSY", "같은 대상을 다른 요청이 처리하고 있어 요청을 완료하지 못했습니다. 잠시 후 상태를 확인하고 다시 시도해 주세요.",
+        boolean earlierCommit = RequestCommitTracker.writeCommitAttempted(request);
+        log.warn("Lock wait failed traceId={} type={} earlierCommit={}",
+                TraceIdFilter.traceId(request), exception.getClass().getName(), earlierCommit);
+        if (earlierCommit) {
+            return error(HttpStatus.SERVICE_UNAVAILABLE, "RESULT_UNCONFIRMED",
+                    "같은 대상을 다른 요청이 처리하고 있어 요청을 끝까지 처리하지 못했습니다. 일부 단계는 이미 반영됐을 수 있으니 현재 상태를 먼저 확인해 주세요.",
+                    List.of(), request);
+        }
+        var body = new ApiError("RESOURCE_BUSY", "같은 대상을 다른 요청이 처리하고 있어 이번 요청은 반영되지 않았습니다. 잠시 후 다시 시도해 주세요.",
                 List.of(), TraceIdFilter.traceId(request));
         return ResponseEntity.status(HttpStatus.CONFLICT).header(HttpHeaders.RETRY_AFTER, "1").body(body);
     }

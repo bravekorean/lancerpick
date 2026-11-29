@@ -10,6 +10,19 @@
 
 린트·타입 검사 포함 빌드·test:api 349건 통과. Edge API 대역 320/390/720px 및 데스크톱 전환에서 검색 열기/닫기/포커스/URL/입력 유지와 일반·판매자·관리자·비로그인·프로필 미등록 메뉴를 확인했다. 기존 메시지/알림 헤더 접근·로그아웃·대화 입력 보존도 회귀 확인했다. 실제 모바일 기기·서버 검증과 구분한다. 더미 SQL·개인 자료는 보존하며 push·PR은 진행하지 않았다.
 
+<a id="lock-failure-result-unconfirmed"></a>
+### 다단계 명령의 잠금 실패를 503 RESULT_UNCONFIRMED로 분리 — 2026-11-29
+
+bravekorean 요청, Claude Code 작성(Codex 검증 전). main `1920de3` 기준 브랜치 `claude/project-thread-1o4rkq`. [409 도입](#lock-wait-resource-busy)의 리뷰 후속(PR #5 인수인계의 설계 변경 후보)이다. 409 `RESOURCE_BUSY`는 "아무것도 반영되지 않음, 재시도 가능"을 뜻하는데, 충전 승인처럼 짧은 트랜잭션을 잇는 명령은 뒤 단계가 잠금 대기에 실패해도 앞 단계가 이미 커밋돼 있어 이 뜻과 맞지 않았다.
+
+- 설계: 명령마다 표시를 붙이지 않고, 트랜잭션 관리자에 `TransactionExecutionListener`(`common/transaction/RequestCommitTracker`)를 등록해 요청 처리 중 새 쓰기 트랜잭션이 커밋을 시도하면 요청 속성에 기록한다. `ApiExceptionHandler.resourceBusy`는 기록이 없으면 기존 409 `RESOURCE_BUSY`(`Retry-After: 1`), 있으면 503 `RESULT_UNCONFIRMED`(`Retry-After` 없음)로 응답한다. 새 다단계 명령도 따로 손대지 않아도 같은 분류를 받는다.
+- 세는 기준: 새 물리 트랜잭션만 센다(바깥 트랜잭션 참여는 바깥 커밋 때). 읽기 전용 트랜잭션은 세지 않는다. 쓰기 트랜잭션은 바꾼 행이 없어도, 커밋 자체가 실패해도 센다(보수적으로 "반영됐을 수 있음"). 요청 스레드 밖(스케줄러·배치 작업 스레드)의 커밋은 요청 속성이 없어 기록하지 않는다.
+- 503을 고른 이유: 프런트는 통신 오류·5xx를 공통으로 결과 불명으로 다룬다(`isUnclearResult`, 주문 `orderCommandFailureMessage`, 관리자 재처리 `submitReprocess`). 별도 프런트 변경 없이 상태 확인 안내와 같은 키 보존이 적용된다. 자동 재시도를 권하지 않도록 `Retry-After`는 보내지 않는다.
+- 문구: 409는 다시 "이번 요청은 반영되지 않았습니다. 잠시 후 다시 시도해 주세요"로 돌렸다(이제 앞 단계 커밋이 없을 때만 나간다). 503은 "일부 단계는 이미 반영됐을 수 있으니 현재 상태를 먼저 확인해 주세요"다.
+- 적용 경로: 충전 승인(`prepare` 커밋 뒤 `apply`·`unknown` 잠금 실패), 관리자 재처리(`audit.begin` 커밋 뒤 `audit.complete` 잠금 실패), 인증 요청 제한 기록 뒤 로그인 등 다른 다단계 요청도 같은 규칙을 따른다. 주문 결제는 단일 트랜잭션이라 계속 409다.
+- 검증(Docker MySQL 8.4, `eclipse-temurin:25-jdk`): 새 `MultiStepLockFailureIntegrationTests`(3건, 테스트 커넥션 대기 한도 2초, 실제 행 잠금 보유) — 토스 승인 뒤 충전 행 잠금으로 503 `RESULT_UNCONFIRMED`·PROCESSING 유지·지급 0, 같은 요청 재전송 202 PROCESSING·승인 1회, 재조회 후 한 번 지급 / 요청 전 충전 행 잠금으로 첫 쓰기 단계 실패 시 409 `RESOURCE_BUSY`·READY 유지(읽기 전용 조회 커밋은 세지 않음), 잠금 해제 뒤 200 COMPLETED / 관리자 재확인의 결과 저장 잠금 실패 시 503, 같은 키 재전송 200 REQUESTED·조회 1회. 처리기 분기를 끈 상태에서 503 기대 2건이 실패하는 것을 확인했다. 기존 `WalletLockContentionIntegrationTests`(4)·`DatabaseLockWaitTimeoutTests`(1) 통과. 전체 빌드 결과는 PR 본문을 따른다.
+- 한계: 비동기 스레드로 넘긴 쓰기는 추적하지 않는다(현재 요청 경로에는 없음). 트랜잭션 관리자를 거치지 않는 자동 커밋 JDBC 쓰기도 추적하지 않는다(현재 main 코드에 `JdbcTemplate` 사용 없음). 브라우저에서 503 안내를 확인하지 않았다(**확인 필요**).
+
 <a id="topup-recovery-interrupted-recover"></a>
 ### 프로세스 종료로 STARTED에 남은 충전 복구 실행의 관리자 정리·재시작 — 2026-11-28
 
@@ -38,7 +51,7 @@ bravekorean 요청, Claude Code 작성(Codex 검증 전). main `f7ee1ea` 기준 
 - 변경: `spring.datasource.hikari.connection-init-sql=SET SESSION innodb_lock_wait_timeout=${DB_LOCK_WAIT_TIMEOUT_SECONDS:5}`. 결제뿐 아니라 애플리케이션의 모든 행 잠금 대기에 적용된다. 아웃박스 발송(`LOCK_UNAVAILABLE`)·인증 요청 제한(교착 재시도)은 기존처럼 잠금 실패를 처리한다.
 - 변경: `ApiExceptionHandler`가 `PessimisticLockingFailureException`·`LockTimeoutException`·`PessimisticLockException`을 409 `RESOURCE_BUSY`(`Retry-After: 1`)로 응답하고 WARN 로그에 traceId·예외 타입만 남긴다. 잠금 실패가 난 트랜잭션은 롤백되므로, 프런트의 "결과 불명"(5xx) 안내 대신 서버 문구와 코드를 보여 준다.
 - 409를 고른 이유: 프런트 주문 명령 실패 안내는 5xx를 "이미 처리됐을 수 있음"으로 다룬다. 주문 결제처럼 요청 하나가 트랜잭션 하나인 명령은 잠금 실패 시 반영되지 않은 것이 확실하므로 재시도를 권할 수 있는 4xx 충돌이 맞다.
-- 롤백 범위(리뷰 후 정정): 충전 승인(`WalletTopupApprovalService.confirm`)·관리자 충전 재확인(`AdminTopupRecheckService.recheck`)은 짧은 트랜잭션 여러 개를 잇는다. 뒤 단계(예: 토스 승인 뒤 `unknown` 기록)에서 잠금 대기가 초과되면 앞 단계(PROCESSING 전환·재확인 선점)는 이미 커밋돼 있고 토스 승인도 끝났을 수 있다. 이때도 409가 나가므로 응답 문구를 "반영되지 않았습니다"에서 "요청을 완료하지 못했습니다. 잠시 후 상태를 확인하고 다시 시도해 주세요"로 바꿨다. 같은 요청을 다시 보내면 PROCESSING·UNKNOWN 충전은 승인을 다시 실행하지 않고 현재 상태를 돌려주며, 미확정 건은 결과 재확인·복구 배치가 처리한다(코드 경로 확인, 이 경로의 잠금 실패 자체는 테스트로 재현하지 않음).
+- 롤백 범위(리뷰 후 정정): 충전 승인(`WalletTopupApprovalService.confirm`)·관리자 충전 재확인(`AdminTopupRecheckService.recheck`)은 짧은 트랜잭션 여러 개를 잇는다. 뒤 단계(예: 토스 승인 뒤 `unknown` 기록)에서 잠금 대기가 초과되면 앞 단계(PROCESSING 전환·재확인 선점)는 이미 커밋돼 있고 토스 승인도 끝났을 수 있다. 이때도 409가 나가므로 응답 문구를 "반영되지 않았습니다"에서 "요청을 완료하지 못했습니다. 잠시 후 상태를 확인하고 다시 시도해 주세요"로 바꿨다. 같은 요청을 다시 보내면 PROCESSING·UNKNOWN 충전은 승인을 다시 실행하지 않고 현재 상태를 돌려주며, 미확정 건은 결과 재확인·복구 배치가 처리한다(코드 경로 확인, 이 경로의 잠금 실패 자체는 테스트로 재현하지 않음). 2026-11-29부터 이 경우는 409가 아니라 503 `RESULT_UNCONFIRMED`로 응답한다([결과 불명 분리](#lock-failure-result-unconfirmed)).
 - 검증: `WalletLockContentionIntegrationTests.walletLockTimeoutOverHttpIsRetryableConflictAndRetrySucceeds`(409·`Retry-After`·금액 불변, 재요청 200·한 번 차감), `DatabaseLockWaitTimeoutTests`(풀 커넥션의 세션 값 5초). 409 테스트는 같은 클래스의 테스트 커넥션 대기 한도 2초에서 실행된다. 기본값 5초는 세션 값으로만 확인했고, 5초 대기 뒤 409가 나는 것을 따로 재현하지는 않았다. 로컬 Docker MySQL 8.4·JDK 25 `./gradlew clean build` 1,160건 통과(측정용 2건 skip, PR #3 기록), 원격 CI는 `60d4d9e` push 실행 성공.
 - 관리자 재처리(리뷰 후 보완, PR #5): `AdminReprocessingService.execute`는 업무 실행 뒤 별도 트랜잭션에서 `audit.complete`로 결과를 저장한다(L108). 이 단계가 잠금 대기에 실패하면 업무가 반영됐어도 409 `RESOURCE_BUSY`가 나갈 수 있는데, 관리자 화면은 첫 요청의 4xx를 확정 거절로 보고 요청 키를 지웠다. 다시 제출하면 같은 키로 결과를 확인하는 대신 새 요청이 들어갈 수 있었다. `reprocessApi.submitReprocess`가 `RESOURCE_BUSY`를 결과 불명으로 다뤄 키·본문을 보존하도록 고쳤다. 검증: `tests/admin-reprocess.test.mjs`의 RESOURCE_BUSY 테스트(수정 전 실패·수정 후 통과), 프런트 `test:api` 355건·`typecheck`·`lint`·`build` 통과. 서버의 `audit.complete` 잠금 실패 자체는 재현하지 않았고, 브라우저 확인은 하지 않았다(**확인 필요**).
 - 한계: 5초보다 오래 걸리는 정상 잠금 보유가 있으면 그 경쟁 요청은 409가 된다. 현재 외부 통신(토스·PDF·메일)은 잠금 트랜잭션 밖에서 실행된다. 프로세스 종료로 STARTED에 남은 충전 복구 실행을 `recover`하는 관리자 경로는 이번에도 추가하지 않았다(이후 [정리 명령](#topup-recovery-interrupted-recover)으로 추가). 프런트는 `RESOURCE_BUSY`를 따로 다루지 않고 주문 상세에서 서버 문구와 코드를 그대로 보여 주며 `Retry-After`는 쓰지 않는다. 브라우저·실서버에서 이 안내를 확인하지 않았다(**확인 필요**).
