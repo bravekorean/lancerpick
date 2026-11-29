@@ -2,6 +2,7 @@
 -- 대상: 격리 테스트 DB(lancerpick_test, lancerpick_ci)만. 개발·운영 DB에서 실행하지 않는다.
 -- 실행 DDL이 아니다. Flyway 스키마(V1~V14)가 적용된 DB에 데이터만 넣는다.
 -- 정리: bulk-wallet-topups-cleanup.sql
+-- 실행: 저장소 루트의 PowerShell에서 docs/change-history.md#bulk-topup-1m 의 재실행 절차를 따른다.
 --
 -- 데이터 분포 (결과 해석의 전제이므로 바꾸면 docs/change-history.md#bulk-topup-1m 도 갱신한다)
 -- - 회원·지갑 100,000개: id 90,000,001 ~ 90,100,000 (테스트 픽스처 범위 4,800,000대와 분리)
@@ -15,20 +16,14 @@
 --   balance_after는 회원별 누적 합계, wallets.balance는 마지막 잔액과 같다.
 -- 자동 복구 후보(PROCESSING/UNKNOWN 중 시도 횟수 미소진)는 넣지 않는다. 벤치마크가 직접 만든다.
 
-DROP PROCEDURE IF EXISTS bulk_seed_guard;
-DELIMITER //
-CREATE PROCEDURE bulk_seed_guard()
-BEGIN
-  IF DATABASE() NOT IN ('lancerpick_test', 'lancerpick_ci') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bulk seed runs only on lancerpick_test or lancerpick_ci';
-  END IF;
-  IF EXISTS (SELECT 1 FROM members WHERE id BETWEEN 90000001 AND 90100000) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'bulk rows already exist; run bulk-wallet-topups-cleanup.sql first';
-  END IF;
-END //
-DELIMITER ;
-CALL bulk_seed_guard();
-DROP PROCEDURE bulk_seed_guard;
+-- 안전장치: 아래 문장은 DB 이름을 검사하기 전에 아무것도 만들거나 지우지 않는다.
+-- 허용 DB가 아니면 하위 쿼리가 2행을 돌려 ERROR 1242로 멈춘다. mysql 클라이언트는 --force 없이
+-- 실행하면 첫 오류에서 중단하므로 뒤의 DROP/CREATE는 실행되지 않는다(--force로 실행하지 않는다).
+DO (SELECT 1 FROM (SELECT 1 UNION ALL SELECT 2) AS bulk_seed_requires_lancerpick_test_or_ci
+    WHERE COALESCE(DATABASE(), '') NOT IN ('lancerpick_test', 'lancerpick_ci'));
+-- 이미 적재된 대량 행이 있으면 같은 방식으로 멈춘다. 먼저 bulk-wallet-topups-cleanup.sql을 실행한다.
+DO (SELECT 1 FROM (SELECT 1 UNION ALL SELECT 2) AS bulk_seed_rows_already_exist_run_cleanup_first
+    WHERE EXISTS (SELECT 1 FROM members WHERE id BETWEEN 90000001 AND 90100000));
 
 SET @base := TIMESTAMP('2025-11-06 00:00:00');
 SET @topup_offset := (SELECT COALESCE(MAX(id), 0) FROM wallet_topups);

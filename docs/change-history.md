@@ -38,7 +38,7 @@ bravekorean 요청, Claude Code 작성(Codex 검증 전). main `c5efafb` 기준 
 
 **발견 1: 복구 후보 조회가 빈 실행마다 100만 행을 읽는다.** `nextId`는 `status IN (PROCESSING, UNKNOWN) ... ORDER BY id LIMIT 1`이었다. MySQL 8.4는 정렬을 피하려고 `ix_topup_recovery(status, next_recovery_at, id)` 대신 PK 범위를 처음부터 훑었다(계획: `Index range scan on PRIMARY`, 실제 1,000,000행). 후보가 없으면 끝까지 읽으므로 1분마다 약 0.3초씩 100만 행을 읽는다. 후보가 있어도 첫 조회는 가장 오래된 충전부터 훑는다.
 
-**변경.** 같은 조건에서 `MIN(id)`를 고르도록 바꿨다(`TopupRecoveryQueries.nextId`, 정렬·LIMIT 제거). 고르는 행은 같다(조건을 만족하는 가장 작은 id, 없으면 빈 값). 실행 계획이 `ix_topup_recovery` 범위 조회로 바뀌어 후보 상태 행(이 데이터에서 UNKNOWN 1,000건)만 읽는다. 스키마·인덱스·처리권·체크포인트 규칙은 그대로다.
+**변경.** 같은 조건에서 `MIN(id)`를 고르도록 바꿨다(`TopupRecoveryQueries.nextId`, 정렬·LIMIT 제거). 고르는 행은 같다(조건을 만족하는 가장 작은 id, 없으면 빈 값). 정렬이 없어져 옵티마이저가 PK 순서 스캔을 고를 이유가 사라진다. 어떤 인덱스를 쓰는지는 환경에 따라 다르다. 이 Linux 측정(버퍼 풀 2GiB)에서는 `ix_topup_recovery` 범위 조회로 후보 상태 행(이 데이터에서 UNKNOWN 1,000건)만 읽었고, Codex의 Windows 재현(버퍼 풀 128MiB)에서는 `ix_wallet_topups_status_updated`를 골랐다. 두 환경 모두 PK 전체 훑기는 사라졌다. 스키마·인덱스·처리권·체크포인트 규칙은 그대로다.
 
 | 조건 (배경 충전 100만 건) | 변경 전 배치 | 변경 후 배치 | 변경 전 후보 조회 합계 | 변경 후 후보 조회 합계 |
 | --- | ---: | ---: | ---: | ---: |
@@ -71,16 +71,30 @@ bravekorean 요청, Claude Code 작성(Codex 검증 전). main `c5efafb` 기준 
 
 **원본.** [docs/performance/bulk-topup-1m/](performance/bulk-topup-1m/)의 `recovery-before-1m.csv`·`recovery-after-1m-recheck.csv`·`recovery-before-empty.csv`·`recovery-after-empty.csv`, `queries-main-1m.csv`·`queries-candidate-index-1m.csv`와 각 `-plans.txt`(실행 계획). 실행 순서: 변경 전 100만 → 조회(현재) → 변경 후 100만 → 조회(후보 인덱스) → 정리 → 빈 DB 변경 후·변경 전 → 재적재 → 조회 재측정 2종 → 변경 후 100만 재측정.
 
-**재실행.** 격리 테스트 DB에 접속 설정을 한 뒤 저장소 루트에서 시드 SQL을 실행하고, 백엔드 폴더에서 아래를 실행한다. 결과는 `LancerPick/build/reports/bulk-topup/`에 생기며 `clean`이 지우므로 바로 옮긴다.
+**재실행.** Windows PowerShell 기준이다. PowerShell은 `<` 입력 리디렉션을 지원하지 않으므로 SQL 파일은 `Get-Content`로 `mysql`에 넘긴다. `mysql`은 `--force` 없이 실행한다. 두 SQL 파일은 첫 문장에서 DB 이름을 검사하고, `lancerpick_test`·`lancerpick_ci`가 아니면 아무것도 만들거나 지우기 전에 `ERROR 1242`로 멈춘다(시드는 대량 행이 이미 있어도 같은 방식으로 멈춘다). 결과는 `LancerPick/build/reports/bulk-topup/`에 생기며 `clean`이 지우므로 바로 옮긴다.
 
-```powershell
-mysql -h 127.0.0.1 -P <port> -u <user> -p lancerpick_test < docs/sql/bulk-wallet-topups-seed.sql
-$env:TOPUP_RECOVERY_BULK_BENCHMARK='true'; $env:TOPUP_RECOVERY_BULK_LABEL='after-1m'
-./gradlew.bat test --tests '*TopupRecoveryIntegrationTests.measureRecoveryBatchOnBulkBackgroundData' --rerun-tasks
-$env:BULK_QUERY_BENCHMARK='true'; $env:BULK_QUERY_LABEL='main-1m'
-./gradlew.bat test --tests '*BulkWalletQueryBenchmarkTests' --rerun-tasks
-mysql -h 127.0.0.1 -P <port> -u <user> -p lancerpick_test < docs/sql/bulk-wallet-topups-cleanup.sql
-```
+1. 저장소 루트에서 시드를 넣는다(이 실험 환경에서 약 70초~3분).
+
+   ```powershell
+   Get-Content -Raw -Encoding utf8 docs/sql/bulk-wallet-topups-seed.sql | mysql -h 127.0.0.1 -P <port> -u <user> -p --default-character-set=utf8mb4 -D lancerpick_test
+   ```
+
+2. 백엔드 폴더(`LancerPick`)에서 측정한다. `TEST_DB_URL`·`TEST_DB_USERNAME`·`TEST_DB_PASSWORD`는 같은 격리 DB를 가리켜야 한다.
+
+   ```powershell
+   $env:TOPUP_RECOVERY_BULK_BENCHMARK='true'; $env:TOPUP_RECOVERY_BULK_LABEL='after-1m'
+   ./gradlew.bat test --tests '*TopupRecoveryIntegrationTests.measureRecoveryBatchOnBulkBackgroundData' --rerun-tasks
+   $env:BULK_QUERY_BENCHMARK='true'; $env:BULK_QUERY_LABEL='main-1m'
+   ./gradlew.bat test --tests '*BulkWalletQueryBenchmarkTests' --rerun-tasks
+   ```
+
+3. 저장소 루트로 돌아와 정리한다.
+
+   ```powershell
+   Get-Content -Raw -Encoding utf8 docs/sql/bulk-wallet-topups-cleanup.sql | mysql -h 127.0.0.1 -P <port> -u <user> -p --default-character-set=utf8mb4 -D lancerpick_test
+   ```
+
+Codex가 2026-11-29 Windows PowerShell·격리 MySQL 8.4에서 이 방식(`Get-Content -Raw -Encoding utf8 … | mysql …`)으로 적재·측정·정리를 재현했다. 위 명령 블록 자체는 Claude Code가 Linux에서 작성해 PowerShell로 다시 실행하지 않았다(**확인 필요**).
 
 **실행한 검사.** 복구·관리자 재처리·관리자 금융·지갑 조회 대상 테스트 106개를 100만 건이 있는 DB에서 실행했다. `AdminFinanceQueryIntegrationTests.currentDatabaseRoleIsUsedAndMissingMembersNeverReadFinance` 1건은 전체 충전 수가 0이라고 가정해 대량 데이터 때문에 실패했다(코드 문제 아님). 정리 뒤 빈 DB에서 `./gradlew clean build` 1,186개(실패 0, 측정 전용 4개 건너뜀)가 통과했다. 변경 전 코드의 1,000건 실행을 포함한 모든 측정에서 복구 대상 전부 COMPLETED·잔액 증가·원장 1행이었고, 재실행의 추가 조회·지급은 0건이었다.
 
