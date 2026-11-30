@@ -1,0 +1,88 @@
+## admin_topups/count_all
+select count(wt1_0.id) from wallet_topups wt1_0
+-> Count rows in wt1_0  (actual time=62.4..62.4 rows=1 loops=1)
+
+
+## admin_topups/list_all_page0
+select wt1_0.id,wt1_0.member_id,wt1_0.amount,wt1_0.status,wt1_0.last_error_code,wt1_0.recovery_attempt_count,wt1_0.created_at,wt1_0.processing_started_at,wt1_0.next_recovery_at,wt1_0.recovery_lease_until,wt1_0.completed_at,wt1_0.payment_key is not null from wallet_topups wt1_0 order by wt1_0.created_at desc,wt1_0.id desc limit 0,20
+-> Limit: 20 row(s)  (cost=101603 rows=20) (actual time=410..410 rows=20 loops=1)
+    -> Sort: wt1_0.created_at DESC, wt1_0.id DESC, limit input to 20 row(s) per chunk  (cost=101603 rows=988711) (actual time=410..410 rows=20 loops=1)
+        -> Table scan on wt1_0  (cost=101603 rows=988711) (actual time=0.0609..253 rows=1e+6 loops=1)
+
+
+## admin_topups/list_all_offset10000
+select wt1_0.id,wt1_0.member_id,wt1_0.amount,wt1_0.status,wt1_0.last_error_code,wt1_0.recovery_attempt_count,wt1_0.created_at,wt1_0.processing_started_at,wt1_0.next_recovery_at,wt1_0.recovery_lease_until,wt1_0.completed_at,wt1_0.payment_key is not null from wallet_topups wt1_0  order by wt1_0.created_at desc,wt1_0.id desc limit 10000,20
+-> Limit/Offset: 20/10000 row(s)  (cost=101603 rows=20) (actual time=403..403 rows=20 loops=1)
+    -> Sort: wt1_0.created_at DESC, wt1_0.id DESC, limit input to 10020 row(s) per chunk  (cost=101603 rows=988711) (actual time=402..403 rows=10020 loops=1)
+        -> Table scan on wt1_0  (cost=101603 rows=988711) (actual time=0.0847..225 rows=1e+6 loops=1)
+
+
+## admin_topups/count_completed
+select count(wt1_0.id) from wallet_topups wt1_0 where wt1_0.status='COMPLETED'
+-> Aggregate: count(wt1_0.id)  (cost=100566 rows=1) (actual time=303..303 rows=1 loops=1)
+    -> Covering index lookup on wt1_0 using ix_wallet_topups_status_updated (status='COMPLETED')  (cost=51076 rows=494898) (actual time=0.104..266 rows=970000 loops=1)
+
+
+## admin_topups/list_completed_page0
+select wt1_0.id,wt1_0.member_id,wt1_0.amount,wt1_0.status,wt1_0.last_error_code,wt1_0.recovery_attempt_count,wt1_0.created_at,wt1_0.processing_started_at,wt1_0.next_recovery_at,wt1_0.recovery_lease_until,wt1_0.completed_at,wt1_0.payment_key is not null from wallet_topups wt1_0 where wt1_0.status='COMPLETED' order by wt1_0.created_at desc,wt1_0.id desc limit 0,20
+-> Limit: 20 row(s)  (cost=57684 rows=20) (actual time=1260..1260 rows=20 loops=1)
+    -> Sort: wt1_0.created_at DESC, wt1_0.id DESC, limit input to 20 row(s) per chunk  (cost=57684 rows=494898) (actual time=1260..1260 rows=20 loops=1)
+        -> Index lookup on wt1_0 using ix_wallet_topups_status_updated (status='COMPLETED')  (cost=57684 rows=494898) (actual time=0.345..1117 rows=970000 loops=1)
+
+
+## admin_topups/count_unknown_dashboard
+select count(wt1_0.id) from wallet_topups wt1_0 where wt1_0.status='UNKNOWN'
+-> Aggregate: count(wt1_0.id)  (cost=203 rows=1) (actual time=0.296..0.296 rows=1 loops=1)
+    -> Covering index lookup on wt1_0 using ix_wallet_topups_status_updated (status='UNKNOWN')  (cost=103 rows=1000) (actual time=0.0274..0.26 rows=1000 loops=1)
+
+
+## admin_topups/list_unknown_page0
+select wt1_0.id,wt1_0.member_id,wt1_0.amount,wt1_0.status,wt1_0.last_error_code,wt1_0.recovery_attempt_count,wt1_0.created_at,wt1_0.processing_started_at,wt1_0.next_recovery_at,wt1_0.recovery_lease_until,wt1_0.completed_at,wt1_0.payment_key is not null from wallet_topups wt1_0 where wt1_0.status='UNKNOWN' order by wt1_0.created_at desc,wt1_0.id desc limit 0,20
+-> Limit: 20 row(s)  (cost=350 rows=20) (actual time=1.81..1.81 rows=20 loops=1)
+    -> Sort: wt1_0.created_at DESC, wt1_0.id DESC, limit input to 20 row(s) per chunk  (cost=350 rows=1000) (actual time=1.81..1.81 rows=20 loops=1)
+        -> Index lookup on wt1_0 using ix_wallet_topups_status_updated (status='UNKNOWN')  (cost=350 rows=1000) (actual time=0.169..1.66 rows=1000 loops=1)
+
+
+## admin_topups/list_heavy_member_page0
+select wt1_0.id,wt1_0.member_id,wt1_0.amount,wt1_0.status,wt1_0.last_error_code,wt1_0.recovery_attempt_count,wt1_0.created_at,wt1_0.processing_started_at,wt1_0.next_recovery_at,wt1_0.recovery_lease_until,wt1_0.completed_at,wt1_0.payment_key is not null from wallet_topups wt1_0 where wt1_0.member_id=90000001 order by wt1_0.created_at desc,wt1_0.id desc limit 0,20
+-> Limit: 20 row(s)  (cost=17626 rows=20) (actual time=0.252..0.255 rows=20 loops=1)
+    -> Index lookup on wt1_0 using ix_wallet_topups_member_created (member_id=90000001)  (cost=17626 rows=94312) (actual time=0.252..0.254 rows=20 loops=1)
+
+
+## admin_topups/list_heavy_member_offset10000
+select wt1_0.id,wt1_0.member_id,wt1_0.amount,wt1_0.status,wt1_0.last_error_code,wt1_0.recovery_attempt_count,wt1_0.created_at,wt1_0.processing_started_at,wt1_0.next_recovery_at,wt1_0.recovery_lease_until,wt1_0.completed_at,wt1_0.payment_key is not null from wallet_topups wt1_0 where wt1_0.member_id=90000001 order by wt1_0.created_at desc,wt1_0.id desc limit 10000,20
+-> Limit/Offset: 20/10000 row(s)  (cost=17626 rows=20) (actual time=12.4..12.4 rows=20 loops=1)
+    -> Index lookup on wt1_0 using ix_wallet_topups_member_created (member_id=90000001)  (cost=17626 rows=94312) (actual time=0.284..12.1 rows=10020 loops=1)
+
+
+## wallet_history/heavy_member_page0
+select we1_0.id,we1_0.amount_delta,we1_0.balance_after,we1_0.created_at,we1_0.event_key,we1_0.member_id,we1_0.payment_id,we1_0.topup_id,we1_0.type,p1_0.order_id from wallet_entries we1_0 left join payments p1_0 on p1_0.id=we1_0.payment_id where we1_0.member_id=90000001 order by we1_0.created_at desc,we1_0.id desc limit 0,20
+-> Limit: 20 row(s)  (cost=48595 rows=20) (actual time=0.575..0.582 rows=20 loops=1)
+    -> Nested loop left join  (cost=48595 rows=97680) (actual time=0.574..0.58 rows=20 loops=1)
+        -> Index lookup on we1_0 using ix_wallet_entries_member_created (member_id=90000001)  (cost=14407 rows=97680) (actual time=0.571..0.573 rows=20 loops=1)
+        -> Single-row index lookup on p1_0 using PRIMARY (id=we1_0.payment_id)  (cost=0.25 rows=1) (actual time=156e-6..156e-6 rows=0 loops=20)
+
+
+## wallet_history/heavy_member_page500
+select we1_0.id,we1_0.amount_delta,we1_0.balance_after,we1_0.created_at,we1_0.event_key,we1_0.member_id,we1_0.payment_id,we1_0.topup_id,we1_0.type,p1_0.order_id from wallet_entries we1_0 left join payments p1_0 on p1_0.id=we1_0.payment_id where we1_0.member_id=90000001 order by we1_0.created_at desc,we1_0.id desc limit 10000,20
+-> Limit/Offset: 20/10000 row(s)  (cost=48595 rows=20) (actual time=13.6..13.6 rows=20 loops=1)
+    -> Nested loop left join  (cost=48595 rows=97680) (actual time=0.631..13.3 rows=10020 loops=1)
+        -> Index lookup on we1_0 using ix_wallet_entries_member_created (member_id=90000001)  (cost=14407 rows=97680) (actual time=0.628..11.6 rows=10020 loops=1)
+        -> Single-row index lookup on p1_0 using PRIMARY (id=we1_0.payment_id)  (cost=0.25 rows=1) (actual time=58.8e-6..58.8e-6 rows=0 loops=10020)
+
+
+## wallet_history/heavy_member_last_page
+select we1_0.id,we1_0.amount_delta,we1_0.balance_after,we1_0.created_at,we1_0.event_key,we1_0.member_id,we1_0.payment_id,we1_0.topup_id,we1_0.type,p1_0.order_id from wallet_entries we1_0 left join payments p1_0 on p1_0.id=we1_0.payment_id where we1_0.member_id=90000001 order by we1_0.created_at desc,we1_0.id desc limit 48400,20
+-> Limit/Offset: 20/48400 row(s)  (cost=48595 rows=20) (actual time=65.1..65.1 rows=20 loops=1)
+    -> Nested loop left join  (cost=48595 rows=97680) (actual time=0.701..63.8 rows=48420 loops=1)
+        -> Index lookup on we1_0 using ix_wallet_entries_member_created (member_id=90000001)  (cost=14407 rows=97680) (actual time=0.696..55.5 rows=48420 loops=1)
+        -> Single-row index lookup on p1_0 using PRIMARY (id=we1_0.payment_id)  (cost=0.25 rows=1) (actual time=61.4e-6..61.4e-6 rows=0 loops=48420)
+
+
+## wallet_history/typical_member_page0
+select we1_0.id,we1_0.amount_delta,we1_0.balance_after,we1_0.created_at,we1_0.event_key,we1_0.member_id,we1_0.payment_id,we1_0.topup_id,we1_0.type,p1_0.order_id from wallet_entries we1_0 left join payments p1_0 on p1_0.id=we1_0.payment_id where we1_0.member_id=90050000 order by we1_0.created_at desc,we1_0.id desc limit 0,20
+-> Limit: 20 row(s)  (cost=7 rows=10) (actual time=0.0798..0.0855 rows=10 loops=1)
+    -> Nested loop left join  (cost=7 rows=10) (actual time=0.0785..0.0837 rows=10 loops=1)
+        -> Index lookup on we1_0 using ix_wallet_entries_member_created (member_id=90050000)  (cost=3.5 rows=10) (actual time=0.074..0.0773 rows=10 loops=1)
+        -> Single-row index lookup on p1_0 using PRIMARY (id=we1_0.payment_id)  (cost=0.26 rows=1) (actual time=306e-6..306e-6 rows=0 loops=10)
+
