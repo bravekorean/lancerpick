@@ -12,12 +12,10 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 관리자 화면의 진행 중 타이머 목록(QueryDSL, 읽기 전용). 해제 자체는 ReviewTimerService가 주문 잠금 아래에서 한다. */
 @Repository
-@Profile("!demo")
 public class AdminReviewTimerQueries {
     private static final QOrderResponseTimer t = QOrderResponseTimer.orderResponseTimer;
     private static final QOrder o = QOrder.order;

@@ -13,7 +13,6 @@ import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -30,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 설계 뒤에 별도로 만든다.
  */
 @RestController
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AdminFinanceController {
     private final AdminFinanceQueryService finance;

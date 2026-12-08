@@ -7,7 +7,6 @@ import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.order.repository.OrderRepository;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 잠금이 호출 서비스의 트랜잭션에 묶이도록 기존 트랜잭션 안에서만 실행한다.
  */
 @Component
-@Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
 @RequiredArgsConstructor
 public class OrderCommandLocks {

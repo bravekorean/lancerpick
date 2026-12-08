@@ -21,7 +21,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 철회가 먼저 끝났으면 409로 알린다.
  */
 @Service
-@Profile("!demo")
 @Transactional(isolation = Isolation.READ_COMMITTED)
 @RequiredArgsConstructor
 public class AdminCancellationReviewService {

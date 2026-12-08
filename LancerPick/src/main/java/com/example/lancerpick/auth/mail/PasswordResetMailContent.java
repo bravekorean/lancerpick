@@ -2,7 +2,6 @@ package com.example.lancerpick.auth.mail;
 
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Component;
  * 비밀번호는 메일에 넣지 않는다.
  */
 @Component
-@Profile("!demo")
 @RequiredArgsConstructor
 public class PasswordResetMailContent {
     static final String SUBJECT = "[랜서픽] 비밀번호 재설정 안내";

@@ -17,12 +17,10 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 본인 판매 주문 조건과 안정적인 정렬을 QueryDSL로 구성한다. */
 @Repository
-@Profile("!demo")
 public class SettlementQueryRepository {
     private static final QSettlement settlement = QSettlement.settlement;
     private static final QOrder order = QOrder.order;

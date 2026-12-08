@@ -8,7 +8,6 @@ import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Component;
  * 설정하지 않으면 서버가 켜질 때 임의 키를 만든다. 이때는 서버를 다시 켜면 기존 제한 행과 이어지지 않는다(개발용 한계).
  */
 @Component
-@Profile("!demo")
 public class AuthSubjectHasher {
     private static final Logger log = LoggerFactory.getLogger(AuthSubjectHasher.class);
     private static final String ALGORITHM = "HmacSHA256";

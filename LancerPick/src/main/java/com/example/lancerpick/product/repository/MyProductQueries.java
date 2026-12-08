@@ -10,11 +10,9 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!demo")
 public class MyProductQueries {
     private final JPAQueryFactory query;
     private static final QProduct p = QProduct.product;

@@ -3,7 +3,6 @@ package com.example.lancerpick.auth.mail;
 import java.net.URI;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Component;
  * 비밀번호 재설정·가입 인증 메일이 같은 규칙을 쓰도록 한 곳에 둔다.
  */
 @Component
-@Profile("!demo")
 public class FrontendLinks {
     private final String baseUrl;
 

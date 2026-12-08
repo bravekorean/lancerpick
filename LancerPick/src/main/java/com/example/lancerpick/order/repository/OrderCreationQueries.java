@@ -5,12 +5,10 @@ import com.example.lancerpick.product.entity.QProduct;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.*;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 회원·상품 엔티티를 중복 정의하지 않는 주문 생성 전용 조회 경계. */
 @Repository
-@Profile("!demo")
 public class OrderCreationQueries {
     private final JPAQueryFactory query;
 

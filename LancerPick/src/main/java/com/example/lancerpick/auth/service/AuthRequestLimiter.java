@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -30,7 +29,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 잠금 순서는 항상 간격 행 → 1시간 행이다. 간격 행이 이메일마다 하나라 같은 이메일의 요청은 여기서 한 줄로 선다.
  */
 @Service
-@Profile("!demo")
 public class AuthRequestLimiter {
     /** 간격 행의 고정 window_start. 실제 시각이 아니라 "이메일마다 한 행"을 만들기 위한 값이다. */
     static final LocalDateTime INTERVAL_ANCHOR = LocalDateTime.of(2000, 1, 1, 0, 0);

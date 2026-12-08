@@ -8,7 +8,6 @@ import com.example.lancerpick.chat.realtime.ChatSocketSessions;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.annotation.Profile;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
@@ -16,7 +15,6 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
-@Profile("!demo")
 @RequiredArgsConstructor
 public class ChatRealtimeDelivery {
     private final ChatSocketSessions sessions;

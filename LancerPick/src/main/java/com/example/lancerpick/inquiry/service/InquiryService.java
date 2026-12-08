@@ -15,7 +15,6 @@ import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.Clock;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 취소 요청의 열린 문의 확인과 저장을 주문 잠금 아래에서 하므로 DB UNIQUE 없이도 동시 요청이 문의를 두 개 만들지 않는다.
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class InquiryService {
     /** 관리자 취소 검토 대상과 같은 범위: V3 결제 후 아직 끝나지 않은 주문. */

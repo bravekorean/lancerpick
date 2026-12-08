@@ -11,7 +11,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -28,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
  * isHidden·saleStatus는 String으로 받아 Service에서 정확한 값만 허용한다(빈 값·다른 문자열 400).
  */
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/admin/products")
 @RequiredArgsConstructor
 public class AdminProductController {

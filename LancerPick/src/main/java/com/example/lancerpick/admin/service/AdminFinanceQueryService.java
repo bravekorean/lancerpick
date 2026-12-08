@@ -30,14 +30,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** K3/K6 연결용 내부 조회 계약. 모든 진입에서 현재 DB 권한을 검사한다. 재처리 판단은 스냅샷이며 금액/처리권/시도 수/Batch 상태를 변경하지 않는다. */
 @Service
-@Profile("!demo")
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class AdminFinanceQueryService {
     private static final Set<String> SAFE_ERRORS = Set.of(

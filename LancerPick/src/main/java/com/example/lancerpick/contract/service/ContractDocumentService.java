@@ -5,12 +5,10 @@ import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.contract.document.*;
 import com.example.lancerpick.contract.dto.ContractResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 @RequiredArgsConstructor
 public class ContractDocumentService {

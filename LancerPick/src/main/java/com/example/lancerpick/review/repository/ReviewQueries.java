@@ -12,11 +12,9 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!demo")
 public class ReviewQueries {
     private final JPAQueryFactory query;
     private static final QReview r = QReview.review;

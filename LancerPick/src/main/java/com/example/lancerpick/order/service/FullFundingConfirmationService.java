@@ -30,7 +30,6 @@ import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,7 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 보관금 해제·주문 완료·이력({@link #completeOrder})만 공유한다. 수동 확정은 지급 전에 타이머를 닫고, 자동 확정은 종료 기록 뒤 타이머를 만료한다.
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class FullFundingConfirmationService {

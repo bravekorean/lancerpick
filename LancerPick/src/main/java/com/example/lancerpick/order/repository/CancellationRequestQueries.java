@@ -8,11 +8,9 @@ import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!demo")
 public class CancellationRequestQueries {
     private final EntityManager em;
     private final JPAQueryFactory query;

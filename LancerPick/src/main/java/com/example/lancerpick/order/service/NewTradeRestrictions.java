@@ -4,7 +4,6 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 호출자는 해당 회원을 이미 잠근 READ_COMMITTED 트랜잭션 안에서 부른다(제재 적용의 회원 배타 잠금과 직렬화).
  */
 @Component
-@Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
 @RequiredArgsConstructor
 public class NewTradeRestrictions {

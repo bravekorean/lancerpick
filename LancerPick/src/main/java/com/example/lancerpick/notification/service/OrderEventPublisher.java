@@ -18,7 +18,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +28,6 @@ import tools.jackson.databind.json.JsonMapper;
  * 알림 전달은 처리기가 별도 트랜잭션에서 수행하므로 전달 실패가 완료된 거래를 되돌리지 않는다.
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class OrderEventPublisher {
     static final String AGGREGATE_ORDER = "ORDER";

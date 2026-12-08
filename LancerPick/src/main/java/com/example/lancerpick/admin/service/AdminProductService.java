@@ -15,14 +15,12 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** API 9절 관리자 상품 운영. 판매 상태·거래·지갑은 변경하지 않는다. */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AdminProductService {
     private static final int KEYWORD_MAX = 100;

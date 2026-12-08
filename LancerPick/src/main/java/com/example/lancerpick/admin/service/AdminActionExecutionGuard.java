@@ -9,14 +9,12 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 업무 claim 트랜잭션에서 회원 → 감사 요청 → 업무 대상 순서로 잠근다. */
 @Component
-@Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
 @RequiredArgsConstructor
 public class AdminActionExecutionGuard {

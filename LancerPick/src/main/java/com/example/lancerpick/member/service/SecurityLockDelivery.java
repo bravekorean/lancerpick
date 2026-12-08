@@ -8,7 +8,6 @@ import java.time.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -21,7 +20,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * expiration.
  */
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class SecurityLockDelivery {
     private static final Logger log = LoggerFactory.getLogger(SecurityLockDelivery.class);

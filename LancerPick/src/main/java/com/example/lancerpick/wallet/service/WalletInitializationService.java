@@ -11,14 +11,12 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 회원가입 서비스가 회원 INSERT 후 같은 트랜잭션 안에서 호출하는 내부 기능. */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class WalletInitializationService {
     private final WalletRepository wallets;

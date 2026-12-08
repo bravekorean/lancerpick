@@ -8,7 +8,6 @@ import com.example.lancerpick.wallet.service.WalletQueryService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -19,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** 실제 로그인 구현은 별도다. 인증 principal 계약을 충족한 본인 지갑만 조회한다. */
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/me/wallet")
 @RequiredArgsConstructor
 public class WalletController {

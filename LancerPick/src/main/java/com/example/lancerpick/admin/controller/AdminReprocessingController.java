@@ -16,7 +16,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,7 +37,6 @@ import org.springframework.web.bind.annotation.RestController;
  * HTTP 오류가 아니라 receipt의 status·resultCode로 알린다. 대상의 최신 상태는 기존 관리자 GET으로 다시 조회한다.
  */
 @RestController
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AdminReprocessingController {
     private final AdminReprocessingService reprocessing;

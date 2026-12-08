@@ -17,7 +17,6 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -41,7 +40,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  *  지갑을 다시 만들거나 적립금을 지급하지 않는다.
  */
 @Service
-@Profile("!demo")
 public class PasswordResetService {
     private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
 

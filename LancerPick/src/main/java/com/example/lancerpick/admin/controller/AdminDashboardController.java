@@ -4,7 +4,6 @@ import com.example.lancerpick.admin.dto.AdminDashboardResponse;
 import com.example.lancerpick.admin.service.AdminDashboardService;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -13,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** 관리자 운영 현황(K3). /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과한다. 조회 전용. */
 @RestController
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AdminDashboardController {
     private final AdminDashboardService dashboard;

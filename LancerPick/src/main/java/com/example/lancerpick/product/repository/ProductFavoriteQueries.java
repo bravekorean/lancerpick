@@ -10,11 +10,9 @@ import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!demo")
 public class ProductFavoriteQueries {
     private static final QProductFavorite f = QProductFavorite.productFavorite;
     private static final QProduct p = QProduct.product;

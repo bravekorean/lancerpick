@@ -5,7 +5,6 @@ import com.example.lancerpick.common.time.UtcTimes;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -14,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Reconciles missing delivery results; never sends mail or issues/invalidates tokens. */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AccountMailReconciliationService {
     private final AccountChallengeRepository challenges;

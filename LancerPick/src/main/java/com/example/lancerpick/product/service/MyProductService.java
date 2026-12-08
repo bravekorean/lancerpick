@@ -7,13 +7,11 @@ import com.example.lancerpick.product.dto.OwnedProductSummaryResponse;
 import com.example.lancerpick.product.repository.MyProductQueries;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class MyProductService {
     private final MyProductQueries queries;

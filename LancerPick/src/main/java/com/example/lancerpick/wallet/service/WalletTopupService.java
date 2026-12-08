@@ -9,13 +9,11 @@ import com.example.lancerpick.wallet.repository.WalletTopupRepository;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 충전 신청·조회만 담당한다. 외부 승인·원장 생성·잔액 변경은 하지 않는다. */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class WalletTopupService {
     private final WalletRepository wallets;

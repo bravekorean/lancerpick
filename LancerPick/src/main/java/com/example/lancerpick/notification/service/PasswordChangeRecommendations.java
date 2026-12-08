@@ -17,7 +17,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -32,7 +31,6 @@ import tools.jackson.databind.json.JsonMapper;
  * 오래 로그인하지 않았다가 들어오면 현재 회차 1건만 생긴다. 비밀번호를 바꾸면 기준일이 바뀌어 새 회차 계산이 시작된다.
  */
 @Service
-@Profile("!demo")
 public class PasswordChangeRecommendations {
     public static final String AGGREGATE_MEMBER = "MEMBER";
     /** MEMBER 집계 페이로드 버전. 의미를 바꾸면 올리고 {@link OutboxDispatcher}가 이전 버전도 읽게 한다. */

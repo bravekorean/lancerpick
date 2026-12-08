@@ -6,7 +6,6 @@ import com.example.lancerpick.auth.dto.PasswordResetEmailRequest;
 import com.example.lancerpick.auth.service.PasswordResetService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
  * (메일 보안 검사기가 링크를 자동으로 열어도 토큰이 쓰이지 않는다).
  */
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class PasswordResetController {

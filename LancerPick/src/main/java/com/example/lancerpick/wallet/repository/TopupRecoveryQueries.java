@@ -7,12 +7,10 @@ import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
-@Profile("!demo")
 @ConditionalOnProperty(name = "lancerpick.wallet.topup-recovery.enabled", havingValue = "true")
 @Transactional(readOnly = true)
 public class TopupRecoveryQueries {

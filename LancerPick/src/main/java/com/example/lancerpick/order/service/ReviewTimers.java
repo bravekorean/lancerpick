@@ -11,7 +11,6 @@ import com.example.lancerpick.order.repository.OrderResponseTimerRepository;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 참여한다. 만료 시각이 지난 활성 타이머는 만료 처리가 우선이므로 취소하지 않고 충돌로 응답한다.
  */
 @Component
-@Profile("!demo")
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class ReviewTimers {
     static final String BUYER_RESPONSE = "BUYER_RESPONSE";

@@ -6,7 +6,6 @@ import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.payment.service.OrderFundsReader;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Component;
  * 무결성 오류로 막는다. LEGACY_V1은 기존 결제 행 기준이라 확인하지 않는다. 주문 잠금 아래에서 호출한다.
  */
 @Component
-@Profile("!demo")
 @RequiredArgsConstructor
 class OrderFundingGuard {
     private final OrderFundsReader funds;

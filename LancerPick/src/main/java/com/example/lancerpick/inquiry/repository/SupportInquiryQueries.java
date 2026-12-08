@@ -7,12 +7,10 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 문의 신청자 쪽 조회(QueryDSL). 저장·잠금은 {@link SupportInquiryRepository}가 맡는다. */
 @Repository
-@Profile("!demo")
 public class SupportInquiryQueries {
     private static final QSupportInquiry i = QSupportInquiry.supportInquiry;
     private final JPAQueryFactory query;

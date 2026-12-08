@@ -25,7 +25,6 @@ import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -36,7 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 포함하지 않는다. 계약·결제·보관금·원장·종료 기록 대사는 {@link FullFundingRecords}가 이 트랜잭션 안에서 맡는다.
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class FullFundingPaymentService {

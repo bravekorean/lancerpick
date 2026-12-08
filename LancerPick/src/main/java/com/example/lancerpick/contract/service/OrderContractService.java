@@ -17,7 +17,6 @@ import com.example.lancerpick.payment.service.ContractPaymentPolicy;
 import java.io.IOException;
 import java.time.*;
 import java.util.*;
-import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -26,7 +25,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** No HTTP activation yet. Internal contract commands serialize on the parent order. */
 @Service
-@Profile("!demo")
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class OrderContractService {
     private final OrderRepository orders;

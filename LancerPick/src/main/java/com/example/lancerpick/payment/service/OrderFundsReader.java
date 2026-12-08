@@ -3,7 +3,6 @@ package com.example.lancerpick.payment.service;
 import com.example.lancerpick.payment.entity.OrderFundsStatus;
 import com.example.lancerpick.payment.repository.OrderFundsRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 /**
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Service;
  * 잡는다(OrderFundsRepository의 잠금 규칙).
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class OrderFundsReader {
     private final OrderFundsRepository funds;

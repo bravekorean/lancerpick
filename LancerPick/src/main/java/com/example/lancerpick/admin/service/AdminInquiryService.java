@@ -26,7 +26,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +38,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 공유 잠금 → 주문 배타 잠금 → 문의 배타 잠금)를 지켜 교착을 피한다.
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AdminInquiryService {
     public static final String APPROVE = "APPROVE";

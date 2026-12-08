@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +34,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  *  다른 계정으로 로그인한 상태에서 연 링크는 그 계정을 인증하지 않고 거절한다.
  */
 @Service
-@Profile("!demo")
 public class ExistingEmailVerificationService {
     private static final Logger log = LoggerFactory.getLogger(ExistingEmailVerificationService.class);
 

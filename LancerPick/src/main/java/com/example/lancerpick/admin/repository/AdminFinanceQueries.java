@@ -21,12 +21,10 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 업무 데이터는 QueryDSL로 읽는다. 변경 쿼리나 관리자 전용 금액 갱신을 제공하지 않는다. */
 @Repository
-@Profile("!demo")
 public class AdminFinanceQueries {
     private static final QWalletTopup t = QWalletTopup.walletTopup;
     private static final QPayment p = QPayment.payment;

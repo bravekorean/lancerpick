@@ -10,7 +10,6 @@ import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
  * (세션 역할만 믿지 않는다. 강등된 세션은 403).
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AdminActionLogService {
     private final AdminActionLogQueries queries;

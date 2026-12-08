@@ -13,7 +13,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -24,7 +23,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** K6 내부 경계. 요청 커밋 후 업무를 실행하고 결과를 별도 커밋한다. 외부 호출은 하지 않는다. */
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 public class AdminActionAuditService {
     public record BeginResult(AdminActionReceipt receipt, boolean execute) {}

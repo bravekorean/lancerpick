@@ -13,7 +13,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Locale;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -33,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 세션 로그인·로그아웃 (API 2절). formLogin을 쓰지 않으므로 인증 정보를 직접 세션에 저장한다.
  */
 @Service
-@Profile("!demo") // demo 프로필은 DB를 쓰지 않으므로 인증 기능을 만들지 않는다
 public class AuthService {
 
     private final MemberRepository memberRepository;
