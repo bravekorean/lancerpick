@@ -221,9 +221,7 @@ public class Order {
         if (!isContractPolicy() || status != OrderStatus.AWAITING_CONTRACT || paidAt != null) {
             throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "계약 대기 주문만 계약을 성립할 수 있습니다.");
         }
-        if (at == null || at.getYear() < 1000 || at.getYear() > 9999 || at.isBefore(updatedAt)) {
-            throw new IllegalStateException("Invalid contract signing clock");
-        }
+        requireValidClock(at, "Invalid contract signing clock");
         status = OrderStatus.AWAITING_PAYMENT;
         updatedAt = at.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     }
@@ -247,23 +245,21 @@ public class Order {
         if (status != OrderStatus.REQUESTED) {
             throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "수락·거절 가능한 주문 상태가 아닙니다.");
         }
-        if (now == null || now.getYear() < 1000 || now.getYear() > 9999 || now.isBefore(updatedAt)) {
-            throw new IllegalStateException("Invalid order decision clock");
-        }
+        requireValidClock(now, "Invalid order decision clock");
     }
 
     public Long getSellerId() { return sellerId; }
     public LocalDateTime getPaidAt() { return paidAt; }
     public void confirm(LocalDateTime at) {
         if (status != OrderStatus.AWAITING_CONFIRMATION) throw new BusinessException(HttpStatus.CONFLICT,"ORDER_STATE_CONFLICT","검수 대기 주문만 구매 확정할 수 있습니다.");
-        if (at == null || at.getYear() < 1000 || at.getYear() > 9999 || at.isBefore(updatedAt)) throw new IllegalStateException("Invalid confirmation clock");
+        requireValidClock(at, "Invalid confirmation clock");
         status = OrderStatus.COMPLETED;
         completedAt = at;
         updatedAt = at;
     }
     public void cancel(LocalDateTime at) {
         if (status == OrderStatus.COMPLETED || status == OrderStatus.REJECTED || status == OrderStatus.CANCELLED) throw new BusinessException(HttpStatus.CONFLICT,"ORDER_STATE_CONFLICT","취소할 수 없는 주문입니다.");
-        if (at == null || at.getYear() < 1000 || at.getYear() > 9999 || at.isBefore(updatedAt)) throw new IllegalStateException("Invalid cancellation clock");
+        requireValidClock(at, "Invalid cancellation clock");
         status = OrderStatus.CANCELLED;
         cancelledAt = at;
         updatedAt = at;
@@ -272,7 +268,7 @@ public class Order {
 
     public void pay(LocalDateTime at) {
         if (status != OrderStatus.AWAITING_PAYMENT) throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "결제 대기 주문만 결제할 수 있습니다.");
-        if (at == null || at.getYear() < 1000 || at.getYear() > 9999 || at.isBefore(updatedAt)) throw new IllegalStateException("Invalid payment clock");
+        requireValidClock(at, "Invalid payment clock");
         var due = at.plusDays(durationDaysSnapshot);
         if (due.getYear() > 9999) throw new IllegalStateException("Payment due date outside database range");
         buyerConfirmedTermsAt = at;
@@ -288,9 +284,7 @@ public class Order {
         if (status != OrderStatus.AWAITING_CONFIRMATION) {
             throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "납품 확인 대기 주문만 수정 요청할 수 있습니다.");
         }
-        if (at == null || at.getYear() < 1000 || at.getYear() > 9999 || at.isBefore(updatedAt)) {
-            throw new IllegalStateException("Invalid revision clock");
-        }
+        requireValidClock(at, "Invalid revision clock");
         status = OrderStatus.REVISION_IN_PROGRESS;
         updatedAt = at.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     }
@@ -299,11 +293,16 @@ public class Order {
         if (status != OrderStatus.IN_PROGRESS && status != OrderStatus.REVISION_IN_PROGRESS) {
             throw new BusinessException(HttpStatus.CONFLICT, "DELIVERY_SEQUENCE_CONFLICT", "현재 상태에서 제출할 수 없는 납품 회차입니다.");
         }
-        if (at == null || at.getYear() < 1000 || at.getYear() > 9999 || at.isBefore(updatedAt)) {
-            throw new IllegalStateException("Invalid delivery clock");
-        }
+        requireValidClock(at, "Invalid delivery clock");
         status = OrderStatus.AWAITING_CONFIRMATION;
         updatedAt = at.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+    }
+
+    /** 상태 전이 시각을 검증한다. null, DB에 저장할 수 없는 연도(1000~9999 밖), 마지막 변경 시각보다 이른 값은 서버 시계 오류다. */
+    private void requireValidClock(LocalDateTime at, String message) {
+        if (at == null || at.getYear() < 1000 || at.getYear() > 9999 || at.isBefore(updatedAt)) {
+            throw new IllegalStateException(message);
+        }
     }
 
     public Long getId() {
