@@ -1,6 +1,7 @@
 package com.example.lancerpick.auth.mail;
 
 import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -10,14 +11,11 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Profile("!demo")
+@RequiredArgsConstructor
 public class ExistingEmailMailContent {
     static final String SUBJECT = "[랜서픽] 이메일 인증 안내";
 
     private final FrontendLinks links;
-
-    public ExistingEmailMailContent(FrontendLinks links) {
-        this.links = links;
-    }
 
     public AccountMail build(long challengeId, String to, String token, Duration validFor) {
         String link = links.tokenLink("/mypage/email-verification", token);

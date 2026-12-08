@@ -12,6 +12,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,16 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class ProductFavoriteService {
     private final EntityManager entityManager;
     private final ProductFavoriteQueries queries;
     private final Clock clock;
-
-    public ProductFavoriteService(EntityManager entityManager, ProductFavoriteQueries queries, Clock clock) {
-        this.entityManager = entityManager;
-        this.queries = queries;
-        this.clock = clock;
-    }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<ProductSummaryResponse> list(long memberId, int page, int size) {

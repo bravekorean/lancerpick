@@ -7,6 +7,7 @@ import com.example.lancerpick.notification.dto.UnreadCountResponse;
 import com.example.lancerpick.notification.service.NotificationService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -21,14 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/notifications")
+@RequiredArgsConstructor
 public class NotificationController {
     private final NotificationService notifications;
     private final CurrentMemberId currentMember;
-
-    public NotificationController(NotificationService notifications, CurrentMemberId currentMember) {
-        this.notifications = notifications;
-        this.currentMember = currentMember;
-    }
 
     @GetMapping
     public ResponseEntity<PageResponse<NotificationResponse>> list(

@@ -11,6 +11,7 @@ import com.example.lancerpick.member.entity.SanctionKind;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,16 +22,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+@RequiredArgsConstructor
 public class AdminMemberService {
     private final AdminMemberQueries queries;
     private final AdminAuthorization authorization;
     private final Clock clock;
-
-    public AdminMemberService(AdminMemberQueries queries, AdminAuthorization authorization, Clock clock) {
-        this.queries = queries;
-        this.authorization = authorization;
-        this.clock = clock;
-    }
 
     public PageResponse<Summary> list(long adminId, String q, String restriction, int page, int size) {
         authorization.requireAdmin(adminId);

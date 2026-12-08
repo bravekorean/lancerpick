@@ -5,6 +5,7 @@ import com.example.lancerpick.auth.dto.SignupEmailVerificationRequest;
 import com.example.lancerpick.auth.dto.SignupEmailVerificationResponse;
 import com.example.lancerpick.auth.service.SignupEmailService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/auth")
+@RequiredArgsConstructor
 public class SignupEmailController {
 
     /** 가입 여부·요청 제한·발송 결과와 상관없이 같은 본문. 202를 "메일 도착"으로 표현하지 않는다. */
@@ -30,10 +32,6 @@ public class SignupEmailController {
     private static final Accepted ACCEPTED = new Accepted("입력한 주소로 가입 인증 메일을 보냅니다. 메일함을 확인해 주세요.");
 
     private final SignupEmailService signupEmailService;
-
-    public SignupEmailController(SignupEmailService signupEmailService) {
-        this.signupEmailService = signupEmailService;
-    }
 
     /** POST /api/auth/signup-email-requests — 항상 같은 202. 이메일 형식 오류만 400. */
     @PostMapping("/signup-email-requests")

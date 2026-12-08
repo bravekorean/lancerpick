@@ -4,6 +4,7 @@ import com.example.lancerpick.member.dto.MemberResponse;
 import com.example.lancerpick.member.dto.SignupRequest;
 import com.example.lancerpick.member.service.MemberService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,13 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo") // demo 프로필에서는 회원 기능을 만들지 않는다
 @RequestMapping("/api/members")
+@RequiredArgsConstructor
 public class MemberController {
 
     private final MemberService memberService;
-
-    public MemberController(MemberService memberService) {
-        this.memberService = memberService;
-    }
 
     /** POST /api/members — 회원가입. 성공 시 201 + Member */
     @PostMapping

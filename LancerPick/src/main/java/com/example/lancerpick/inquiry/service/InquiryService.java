@@ -13,6 +13,7 @@ import com.example.lancerpick.order.repository.CancellationRequestRepository;
 import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.Clock;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class InquiryService {
     /** 관리자 취소 검토 대상과 같은 범위: V3 결제 후 아직 끝나지 않은 주문. */
     private static final Set<OrderStatus> PAID_OPEN =
@@ -37,19 +39,6 @@ public class InquiryService {
     private final SupportInquiryRepository inquiries;
     private final SupportInquiryQueries queries;
     private final Clock clock;
-
-    public InquiryService(
-            OrderCommandLocks locks,
-            CancellationRequestRepository requests,
-            SupportInquiryRepository inquiries,
-            SupportInquiryQueries queries,
-            Clock clock) {
-        this.locks = locks;
-        this.requests = requests;
-        this.inquiries = inquiries;
-        this.queries = queries;
-        this.clock = clock;
-    }
 
     /** 접수 결과. created=false는 같은 요청에 이미 열린 문의가 있어 그 문의를 돌려준 경우(안전한 재전송). */
     public record Submitted(InquiryResponse inquiry, boolean created) {}

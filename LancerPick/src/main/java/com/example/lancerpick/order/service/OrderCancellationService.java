@@ -22,6 +22,7 @@ import com.example.lancerpick.wallet.entity.WalletEntryType;
 import com.example.lancerpick.wallet.repository.WalletEntryRepository;
 import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderCancellationService {
     private final OrderCommandLocks locks;
     private final OrderHistoryRepository histories;
@@ -45,29 +47,6 @@ public class OrderCancellationService {
     private final CancellationRequestRepository requests;
     private final Clock clock;
     private final FullFundingService fullFunding;
-
-    public OrderCancellationService(
-            OrderCommandLocks locks,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            OrderDetailQueries details,
-            PaymentRepository payments,
-            WalletRepository wallets,
-            WalletEntryRepository entries,
-            CancellationRequestRepository requests,
-            Clock clock,
-            FullFundingService fullFunding) {
-        this.locks = locks;
-        this.histories = histories;
-        this.events = events;
-        this.details = details;
-        this.payments = payments;
-        this.wallets = wallets;
-        this.entries = entries;
-        this.requests = requests;
-        this.clock = clock;
-        this.fullFunding = fullFunding;
-    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderDetailResponse cancel(long memberId, String id, String rawReason) {

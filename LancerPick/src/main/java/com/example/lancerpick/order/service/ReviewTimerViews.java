@@ -15,6 +15,7 @@ import com.example.lancerpick.order.repository.OrderResponseTimerRepository;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -25,25 +26,13 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Profile("!demo")
+@RequiredArgsConstructor
 public class ReviewTimerViews {
     private final OrderResponseTimerRepository timers;
     private final DeliveryRepository deliveries;
     private final CancellationRequestRepository cancellations;
     private final OrderClosureRepository closures;
     private final MemberSanctionQuery sanctions;
-
-    ReviewTimerViews(
-            OrderResponseTimerRepository timers,
-            DeliveryRepository deliveries,
-            CancellationRequestRepository cancellations,
-            OrderClosureRepository closures,
-            MemberSanctionQuery sanctions) {
-        this.timers = timers;
-        this.deliveries = deliveries;
-        this.cancellations = cancellations;
-        this.closures = closures;
-        this.sanctions = sanctions;
-    }
 
     ReviewTimerResponse view(Order order, long memberId, LocalDateTime now) {
         long orderId = order.getId();

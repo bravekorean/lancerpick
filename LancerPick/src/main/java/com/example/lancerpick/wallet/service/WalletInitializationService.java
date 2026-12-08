@@ -9,6 +9,7 @@ import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,16 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 /** 회원가입 서비스가 회원 INSERT 후 같은 트랜잭션 안에서 호출하는 내부 기능. */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class WalletInitializationService {
     private final WalletRepository wallets;
     private final WalletEntryRepository entries;
     private final Clock clock;
-
-    public WalletInitializationService(WalletRepository wallets, WalletEntryRepository entries, Clock clock) {
-        this.wallets = wallets;
-        this.entries = entries;
-        this.clock = clock;
-    }
 
     /**
      * 독립 지급은 허용하지 않는다. 트랜잭션이 없으면 DB 처리 전에 거절한다.

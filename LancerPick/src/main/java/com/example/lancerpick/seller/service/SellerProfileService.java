@@ -12,6 +12,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,21 +22,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class SellerProfileService {
 
     private final SellerProfileRepository profiles;
     private final MemberRepository members;
     private final EntityManager entityManager;
     private final Clock clock;
-
-    public SellerProfileService(
-            SellerProfileRepository profiles, MemberRepository members, EntityManager entityManager, Clock clock) {
-
-        this.profiles = profiles;
-        this.members = members;
-        this.entityManager = entityManager;
-        this.clock = clock;
-    }
 
     public SellerProfileResponse getMine(long memberId) {
         return findProfile(memberId);

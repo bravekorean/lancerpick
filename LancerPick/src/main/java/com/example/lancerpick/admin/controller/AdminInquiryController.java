@@ -10,6 +10,7 @@ import com.example.lancerpick.order.dto.AdminCancellationReviewResponse;
 import com.example.lancerpick.order.service.AdminCancellationReviewService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -29,17 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/admin/inquiries")
+@RequiredArgsConstructor
 public class AdminInquiryController {
     private final AdminInquiryService inquiries;
     private final AdminCancellationReviewService reviews;
     private final CurrentMemberId currentMemberId;
-
-    public AdminInquiryController(
-            AdminInquiryService inquiries, AdminCancellationReviewService reviews, CurrentMemberId currentMemberId) {
-        this.inquiries = inquiries;
-        this.reviews = reviews;
-        this.currentMemberId = currentMemberId;
-    }
 
     @GetMapping
     public ResponseEntity<PageResponse<Summary>> list(

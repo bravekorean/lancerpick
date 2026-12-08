@@ -19,6 +19,7 @@ import com.example.lancerpick.order.repository.OrderRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(isolation = Isolation.READ_COMMITTED)
+@RequiredArgsConstructor
 public class AdminCancellationReviewService {
     public enum Decision {
         APPROVED,
@@ -50,23 +52,6 @@ public class AdminCancellationReviewService {
     private final OrderEventPublisher events;
     private final FullFundingService fullFunding;
     private final Clock clock;
-
-    public AdminCancellationReviewService(
-            OrderRepository orders,
-            SupportInquiryRepository inquiries,
-            CancellationRequestRepository requests,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            FullFundingService fullFunding,
-            Clock clock) {
-        this.orders = orders;
-        this.inquiries = inquiries;
-        this.requests = requests;
-        this.histories = histories;
-        this.events = events;
-        this.fullFunding = fullFunding;
-        this.clock = clock;
-    }
 
     public AdminCancellationReviewResponse approve(long adminId, long inquiryId, String reason) {
         return review(adminId, inquiryId, Decision.APPROVED, reason);

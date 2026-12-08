@@ -16,6 +16,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("!demo")
 // 전체 건수/목록과 여러 테이블의 상세를 같은 읽기 스냅샷으로 조립한다. 쓰기 잠금은 사용하지 않는다.
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+@RequiredArgsConstructor
 public class OrderQueryService {
     static final int MAX_KEYWORD_LENGTH = 100;
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
@@ -34,12 +36,6 @@ public class OrderQueryService {
     private final OrderDetailQueries details;
     private final OrderListQueries lists;
     private final MemberSanctionQuery sanctions;
-
-    public OrderQueryService(OrderDetailQueries details, OrderListQueries lists, MemberSanctionQuery sanctions) {
-        this.details = details;
-        this.lists = lists;
-        this.sanctions = sanctions;
-    }
 
     /**
      * q는 앞뒤 공백을 지운 뒤 비면 무시하고, 숫자만이면 주문번호 정확 일치, 아니면 상품명·상대방 표시 이름 부분 일치다.

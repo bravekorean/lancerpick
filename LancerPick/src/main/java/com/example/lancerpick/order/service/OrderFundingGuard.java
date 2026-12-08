@@ -4,6 +4,7 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.payment.service.OrderFundsReader;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -14,12 +15,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Profile("!demo")
+@RequiredArgsConstructor
 class OrderFundingGuard {
     private final OrderFundsReader funds;
-
-    OrderFundingGuard(OrderFundsReader funds) {
-        this.funds = funds;
-    }
 
     void requireHeldForWork(Order order) {
         if (!TradePolicyVersion.isFullFunding(order.getPolicyVersion())) return;

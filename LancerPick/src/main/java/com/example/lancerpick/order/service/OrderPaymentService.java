@@ -16,6 +16,7 @@ import com.example.lancerpick.wallet.entity.WalletEntryType;
 import com.example.lancerpick.wallet.repository.WalletEntryRepository;
 import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderPaymentService {
     private final OrderCommandLocks locks;
     private final OrderHistoryRepository histories;
@@ -34,27 +36,6 @@ public class OrderPaymentService {
     private final WalletEntryRepository entries;
     private final Clock clock;
     private final FullFundingService fullFunding;
-
-    public OrderPaymentService(
-            OrderCommandLocks locks,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            OrderDetailQueries details,
-            PaymentRepository payments,
-            WalletRepository wallets,
-            WalletEntryRepository entries,
-            Clock clock,
-            FullFundingService fullFunding) {
-        this.locks = locks;
-        this.histories = histories;
-        this.events = events;
-        this.details = details;
-        this.payments = payments;
-        this.wallets = wallets;
-        this.entries = entries;
-        this.clock = clock;
-        this.fullFunding = fullFunding;
-    }
 
     /** 회원 공유 잠금 → 주문 → 구매자 지갑. 외부 결제 통신은 하지 않는다. */
     @Transactional(isolation = Isolation.READ_COMMITTED)

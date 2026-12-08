@@ -12,6 +12,7 @@ import com.example.lancerpick.wallet.repository.WalletTopupRepository;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,19 +22,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional
+@RequiredArgsConstructor
 public class TopupApprovalTransactions {
     private final WalletTopupRepository topups;
     private final WalletRepository wallets;
     private final WalletEntryRepository entries;
     private final Clock clock;
-
-    public TopupApprovalTransactions(
-            WalletTopupRepository topups, WalletRepository wallets, WalletEntryRepository entries, Clock clock) {
-        this.topups = topups;
-        this.wallets = wallets;
-        this.entries = entries;
-        this.clock = clock;
-    }
 
     public record Attempt(
             long memberId,

@@ -10,6 +10,7 @@ import com.example.lancerpick.member.service.MemberService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -25,17 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo") // demo 프로필에서는 회원 기능을 만들지 않는다
 @RequestMapping("/api/me")
+@RequiredArgsConstructor
 public class MeController {
 
     private final MemberService memberService;
     private final CurrentMemberId currentMemberId;
     private final AuthService authService;
-
-    public MeController(MemberService memberService, CurrentMemberId currentMemberId, AuthService authService) {
-        this.memberService = memberService;
-        this.currentMemberId = currentMemberId;
-        this.authService = authService;
-    }
 
     /** GET /api/me — 내 정보 */
     @GetMapping

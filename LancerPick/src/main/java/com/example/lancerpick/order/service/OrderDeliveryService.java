@@ -13,6 +13,7 @@ import com.example.lancerpick.order.repository.OrderDetailQueries;
 import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderDeliveryService {
     private final OrderCommandLocks locks;
     private final DeliveryRepository deliveries;
@@ -29,23 +31,6 @@ public class OrderDeliveryService {
     private final OrderDetailQueries details;
     private final OrderFundingGuard funding;
     private final Clock clock;
-
-    public OrderDeliveryService(
-            OrderCommandLocks locks,
-            DeliveryRepository deliveries,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            OrderDetailQueries details,
-            OrderFundingGuard funding,
-            Clock clock) {
-        this.locks = locks;
-        this.deliveries = deliveries;
-        this.histories = histories;
-        this.events = events;
-        this.details = details;
-        this.funding = funding;
-        this.clock = clock;
-    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderDetailResponse submit(long memberId, String id, CreateDeliveryRequest request) {

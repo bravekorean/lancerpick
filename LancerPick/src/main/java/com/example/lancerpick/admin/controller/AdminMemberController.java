@@ -6,6 +6,7 @@ import com.example.lancerpick.admin.service.AdminMemberService;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.service.MemberSanctionCommandService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -22,17 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/admin/members")
+@RequiredArgsConstructor
 public class AdminMemberController {
     private final AdminMemberService queries;
     private final MemberSanctionCommandService commands;
     private final CurrentMemberId members;
-
-    public AdminMemberController(
-            AdminMemberService queries, MemberSanctionCommandService commands, CurrentMemberId members) {
-        this.queries = queries;
-        this.commands = commands;
-        this.members = members;
-    }
 
     @GetMapping
     public ResponseEntity<PageResponse<AdminMemberResponses.Summary>> list(

@@ -1,5 +1,6 @@
 package com.example.lancerpick.auth.mail;
 
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -15,16 +16,12 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AccountMailDispatcher {
     private static final Logger log = LoggerFactory.getLogger(AccountMailDispatcher.class);
 
     private final ObjectProvider<AccountMailSender> senders;
     private final AccountMailDeliveryRecorder recorder;
-
-    public AccountMailDispatcher(ObjectProvider<AccountMailSender> senders, AccountMailDeliveryRecorder recorder) {
-        this.senders = senders;
-        this.recorder = recorder;
-    }
 
     public void dispatch(AccountMail mail) {
         AccountMailSender sender = senders.getIfAvailable();

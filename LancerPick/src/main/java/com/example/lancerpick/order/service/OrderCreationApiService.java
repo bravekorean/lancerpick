@@ -3,6 +3,7 @@ package com.example.lancerpick.order.service;
 import com.example.lancerpick.order.dto.CreateOrderRequest;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
 import com.example.lancerpick.order.repository.OrderDetailQueries;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -10,14 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderCreationApiService {
     private final OrderCreationService creation;
     private final OrderDetailQueries details;
-
-    public OrderCreationApiService(OrderCreationService creation, OrderDetailQueries details) {
-        this.creation = creation;
-        this.details = details;
-    }
 
     /** 생성 잠금을 응답 조립까지 유지한다. 조립 실패도 새 주문과 함께 롤백한다. */
     @Transactional(isolation = Isolation.READ_COMMITTED)

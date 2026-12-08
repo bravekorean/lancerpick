@@ -14,6 +14,7 @@ import com.example.lancerpick.common.web.PageResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -37,22 +38,12 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AdminReprocessingController {
     private final AdminReprocessingService reprocessing;
     private final AdminContractPdfQueryService pdfs;
     private final AdminActionLogService logs;
     private final CurrentMemberId currentMemberId;
-
-    public AdminReprocessingController(
-            AdminReprocessingService reprocessing,
-            AdminContractPdfQueryService pdfs,
-            AdminActionLogService logs,
-            CurrentMemberId currentMemberId) {
-        this.reprocessing = reprocessing;
-        this.pdfs = pdfs;
-        this.logs = logs;
-        this.currentMemberId = currentMemberId;
-    }
 
     /** 미확정(PROCESSING·UNKNOWN) 충전 단건 재확인. 결제 키·금액·회원 ID는 받지 않는다. */
     @PostMapping("/api/admin/finance/topups/{id}/recheck")

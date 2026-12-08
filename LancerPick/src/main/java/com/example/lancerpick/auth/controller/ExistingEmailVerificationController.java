@@ -5,6 +5,7 @@ import com.example.lancerpick.auth.dto.PasswordResetAcceptedResponse;
 import com.example.lancerpick.auth.service.ExistingEmailVerificationService;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -21,18 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/me")
+@RequiredArgsConstructor
 public class ExistingEmailVerificationController {
     static final PasswordResetAcceptedResponse ACCEPTED =
             new PasswordResetAcceptedResponse("인증 메일을 보냈습니다. 15분 안에 메일의 링크를 열어 주세요.");
 
     private final ExistingEmailVerificationService service;
     private final CurrentMemberId currentMemberId;
-
-    public ExistingEmailVerificationController(
-            ExistingEmailVerificationService service, CurrentMemberId currentMemberId) {
-        this.service = service;
-        this.currentMemberId = currentMemberId;
-    }
 
     /** POST /api/me/email-verification-requests — 202. 이미 인증된 회원은 409 EMAIL_ALREADY_VERIFIED. 본문 없음. */
     @PostMapping("/email-verification-requests")

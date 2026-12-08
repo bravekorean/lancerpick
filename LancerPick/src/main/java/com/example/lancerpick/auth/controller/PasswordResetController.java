@@ -5,6 +5,7 @@ import com.example.lancerpick.auth.dto.PasswordResetConfirmRequest;
 import com.example.lancerpick.auth.dto.PasswordResetEmailRequest;
 import com.example.lancerpick.auth.service.PasswordResetService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -21,13 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/auth")
+@RequiredArgsConstructor
 public class PasswordResetController {
 
     private final PasswordResetService passwordResetService;
-
-    public PasswordResetController(PasswordResetService passwordResetService) {
-        this.passwordResetService = passwordResetService;
-    }
 
     /**
      * POST /api/auth/password-reset-requests — 가입 여부·요청 제한·메일 발송 결과와 상관없이 같은 202와 같은 본문.

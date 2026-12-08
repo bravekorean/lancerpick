@@ -12,6 +12,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,13 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+@RequiredArgsConstructor
 public class SettlementQueryService {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private final SettlementQueryRepository queries;
-
-    public SettlementQueryService(SettlementQueryRepository queries) {
-        this.queries = queries;
-    }
 
     public PageResponse<SettlementResponse> list(long member, int page, int size) {
         return list(member, page, size, null, null, null);

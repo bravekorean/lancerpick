@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -29,6 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderEventPublisher {
     static final String AGGREGATE_ORDER = "ORDER";
 
@@ -52,11 +54,6 @@ public class OrderEventPublisher {
 
     private final OutboxEventRepository events;
     private final JsonMapper mapper;
-
-    public OrderEventPublisher(OutboxEventRepository events, JsonMapper mapper) {
-        this.events = events;
-        this.mapper = mapper;
-    }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void publish(Order order, OrderHistory history) {

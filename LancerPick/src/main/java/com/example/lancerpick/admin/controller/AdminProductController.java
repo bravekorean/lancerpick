@@ -10,6 +10,7 @@ import com.example.lancerpick.common.web.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -29,14 +30,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/admin/products")
+@RequiredArgsConstructor
 public class AdminProductController {
     private final AdminProductService products;
     private final CurrentMemberId currentMemberId;
-
-    public AdminProductController(AdminProductService products, CurrentMemberId currentMemberId) {
-        this.products = products;
-        this.currentMemberId = currentMemberId;
-    }
 
     @GetMapping
     public ResponseEntity<PageResponse<AdminProductSummaryResponse>> list(

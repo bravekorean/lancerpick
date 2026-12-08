@@ -11,6 +11,7 @@ import com.example.lancerpick.wallet.service.TopupRecoveryTransactions.Claim;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -20,25 +21,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(isolation = Isolation.READ_COMMITTED)
+@RequiredArgsConstructor
 public class AdminTopupRecheckTransactions {
     private final AdminActionExecutionGuard guard;
     private final WalletTopupRepository topups;
     private final TopupApprovalTransactions approvals;
     private final TopupRecoveryProperties properties;
     private final Clock clock;
-
-    public AdminTopupRecheckTransactions(
-            AdminActionExecutionGuard guard,
-            WalletTopupRepository topups,
-            TopupApprovalTransactions approvals,
-            TopupRecoveryProperties properties,
-            Clock clock) {
-        this.guard = guard;
-        this.topups = topups;
-        this.approvals = approvals;
-        this.properties = properties;
-        this.clock = clock;
-    }
 
     public Optional<Claim> claim(long adminId, long logId, long topupId) {
         guard.require(adminId, logId, AdminAction.TOPUP_RECHECK, topupId);

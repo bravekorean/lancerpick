@@ -4,6 +4,7 @@ import com.example.lancerpick.chat.dto.ChatThreadResponse;
 import com.example.lancerpick.chat.service.OrderChatThreadQueryService;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.common.web.PageResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -14,14 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderChatThreadController {
     private final OrderChatThreadQueryService queries;
     private final CurrentMemberId members;
-
-    public OrderChatThreadController(OrderChatThreadQueryService queries, CurrentMemberId members) {
-        this.queries = queries;
-        this.members = members;
-    }
 
     @GetMapping("/api/me/order-chats")
     public ResponseEntity<PageResponse<ChatThreadResponse>> list(

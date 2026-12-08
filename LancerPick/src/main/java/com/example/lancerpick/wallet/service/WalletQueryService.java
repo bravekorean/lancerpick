@@ -9,6 +9,7 @@ import com.example.lancerpick.wallet.repository.WalletEntryRepository;
 import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.ZoneOffset;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,14 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class WalletQueryService {
     private final WalletRepository wallets;
     private final WalletEntryRepository entries;
-
-    public WalletQueryService(WalletRepository wallets, WalletEntryRepository entries) {
-        this.wallets = wallets;
-        this.entries = entries;
-    }
 
     public WalletBalanceResponse getBalance(long authenticatedMemberId) {
         requireValidMemberId(authenticatedMemberId);

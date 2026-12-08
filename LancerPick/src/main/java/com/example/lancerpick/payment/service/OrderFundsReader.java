@@ -2,6 +2,7 @@ package com.example.lancerpick.payment.service;
 
 import com.example.lancerpick.payment.entity.OrderFundsStatus;
 import com.example.lancerpick.payment.repository.OrderFundsRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
@@ -11,12 +12,9 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderFundsReader {
     private final OrderFundsRepository funds;
-
-    public OrderFundsReader(OrderFundsRepository funds) {
-        this.funds = funds;
-    }
 
     /** 주문 총액 전부가 아직 보관(HELD) 중인지. */
     public boolean isFullyHeld(long orderId, long orderAmount) {

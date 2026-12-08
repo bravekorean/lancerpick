@@ -15,6 +15,7 @@ import com.example.lancerpick.member.repository.MemberRepository;
 import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import java.time.Clock;
 import java.time.ZoneOffset;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AdminDashboardService {
     private final MemberRepository members;
     private final AdminInquiryQueries inquiries;
@@ -33,21 +35,6 @@ public class AdminDashboardService {
     private final AdminOutboxQueries outbox;
     private final AdminFinanceQueries finance;
     private final Clock clock;
-
-    public AdminDashboardService(
-            MemberRepository members,
-            AdminInquiryQueries inquiries,
-            AdminReviewTimerQueries timers,
-            AdminOutboxQueries outbox,
-            AdminFinanceQueries finance,
-            Clock clock) {
-        this.members = members;
-        this.inquiries = inquiries;
-        this.timers = timers;
-        this.outbox = outbox;
-        this.finance = finance;
-        this.clock = clock;
-    }
 
     @Transactional(readOnly = true)
     public AdminDashboardResponse summary(long adminId) {

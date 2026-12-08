@@ -5,6 +5,7 @@ import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.product.dto.OwnedProductSummaryResponse;
 import com.example.lancerpick.product.repository.MyProductQueries;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,12 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class MyProductService {
     private final MyProductQueries queries;
-
-    public MyProductService(MyProductQueries queries) {
-        this.queries = queries;
-    }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<OwnedProductSummaryResponse> list(long memberId, int page, int size) {

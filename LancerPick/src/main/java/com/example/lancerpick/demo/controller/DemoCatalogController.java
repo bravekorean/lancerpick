@@ -5,6 +5,7 @@ import com.example.lancerpick.demo.dto.DemoCatalogResponse.Category;
 import com.example.lancerpick.demo.dto.DemoCatalogResponse.Product;
 import com.example.lancerpick.demo.service.DemoCatalogService;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,12 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("(default | demo) & !prod")
 @RequestMapping("/api/demo")
+@RequiredArgsConstructor
 public class DemoCatalogController {
     private final DemoCatalogService catalog;
-
-    public DemoCatalogController(DemoCatalogService catalog) {
-        this.catalog = catalog;
-    }
 
     @GetMapping("/categories")
     public List<Category> categories() {

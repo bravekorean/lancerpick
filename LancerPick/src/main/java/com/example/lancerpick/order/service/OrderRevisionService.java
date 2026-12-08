@@ -14,6 +14,7 @@ import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import com.example.lancerpick.order.repository.RevisionRequestRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderRevisionService {
     private final OrderCommandLocks locks;
     private final DeliveryRepository deliveries;
@@ -33,29 +35,6 @@ public class OrderRevisionService {
     private final ReviewTimers reviewTimers;
     private final DeadlineNotices deadlineNotices;
     private final Clock clock;
-
-    public OrderRevisionService(
-            OrderCommandLocks locks,
-            DeliveryRepository deliveries,
-            RevisionRequestRepository revisions,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            OrderDetailQueries details,
-            OrderFundingGuard funding,
-            ReviewTimers reviewTimers,
-            DeadlineNotices deadlineNotices,
-            Clock clock) {
-        this.locks = locks;
-        this.deliveries = deliveries;
-        this.revisions = revisions;
-        this.histories = histories;
-        this.events = events;
-        this.details = details;
-        this.funding = funding;
-        this.reviewTimers = reviewTimers;
-        this.deadlineNotices = deadlineNotices;
-        this.clock = clock;
-    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderDetailResponse request(long memberId, String id, CreateRevisionRequest input) {

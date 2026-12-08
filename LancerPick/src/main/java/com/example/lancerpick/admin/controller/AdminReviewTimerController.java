@@ -9,6 +9,7 @@ import com.example.lancerpick.order.dto.ReviewTimerResponse;
 import com.example.lancerpick.order.service.ReviewTimerService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -26,17 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AdminReviewTimerController {
     private final AdminReviewTimerService timers;
     private final ReviewTimerService reviewTimers;
     private final CurrentMemberId currentMemberId;
-
-    public AdminReviewTimerController(
-            AdminReviewTimerService timers, ReviewTimerService reviewTimers, CurrentMemberId currentMemberId) {
-        this.timers = timers;
-        this.reviewTimers = reviewTimers;
-        this.currentMemberId = currentMemberId;
-    }
 
     @GetMapping("/api/admin/review-timers")
     public ResponseEntity<PageResponse<ActiveTimer>> active(

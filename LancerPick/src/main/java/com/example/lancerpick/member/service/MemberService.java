@@ -19,6 +19,7 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo") // demo 프로필은 DB를 쓰지 않으므로 회원 기능을 만들지 않는다 (지갑 서비스와 동일 기준)
+@RequiredArgsConstructor
 public class MemberService {
     /** V1__init.sql의 members 이메일 UNIQUE 제약 이름 */
     private static final String EMAIL_UNIQUE_CONSTRAINT = "uk_members_email";
@@ -42,19 +44,6 @@ public class MemberService {
     private final Clock clock;
     private final WalletInitializationService walletInitializationService;
     private final AccountChallengeRepository challengeRepository;
-
-    public MemberService(
-            MemberRepository memberRepository,
-            PasswordEncoder passwordEncoder,
-            Clock clock,
-            WalletInitializationService walletInitializationService,
-            AccountChallengeRepository challengeRepository) {
-        this.memberRepository = memberRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.clock = clock;
-        this.walletInitializationService = walletInitializationService;
-        this.challengeRepository = challengeRepository;
-    }
 
     /**
      * POST /api/members — 이메일 인증을 마친 가입(3인 설계 §5.1).

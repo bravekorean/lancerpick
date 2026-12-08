@@ -1,5 +1,6 @@
 package com.example.lancerpick.order.service;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -17,12 +18,9 @@ import org.springframework.scheduling.annotation.Scheduled;
         name = "lancerpick.order.review-timer.expiry-enabled",
         havingValue = "true",
         matchIfMissing = true)
+@RequiredArgsConstructor
 public class ReviewTimerExpiryScheduler {
     private final ReviewTimerService reviewTimers;
-
-    public ReviewTimerExpiryScheduler(ReviewTimerService reviewTimers) {
-        this.reviewTimers = reviewTimers;
-    }
 
     @Scheduled(
             initialDelayString = "${lancerpick.order.review-timer.expiry-delay-ms:30000}",

@@ -24,6 +24,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AdminInquiryService {
     public static final String APPROVE = "APPROVE";
     public static final String REJECT = "REJECT";
@@ -55,23 +57,6 @@ public class AdminInquiryService {
     private final MemberRepository members;
     private final AdminAuthorization authorization;
     private final Clock clock;
-
-    public AdminInquiryService(
-            AdminInquiryQueries queries,
-            SupportInquiryRepository inquiries,
-            OrderRepository orders,
-            CancellationRequestRepository requests,
-            MemberRepository members,
-            AdminAuthorization authorization,
-            Clock clock) {
-        this.queries = queries;
-        this.inquiries = inquiries;
-        this.orders = orders;
-        this.requests = requests;
-        this.members = members;
-        this.authorization = authorization;
-        this.clock = clock;
-    }
 
     @Transactional(readOnly = true)
     public PageResponse<Summary> list(long adminId, String status, String type, int page, int size) {

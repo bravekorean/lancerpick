@@ -3,6 +3,7 @@ package com.example.lancerpick.order.service;
 import com.example.lancerpick.member.dto.SecurityLockApplied;
 import com.example.lancerpick.member.service.SecurityLockTimerStopper;
 import com.example.lancerpick.order.repository.OrderResponseTimerRepository;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -18,16 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
+@RequiredArgsConstructor
 public class SecurityLockTimerStops implements SecurityLockTimerStopper {
     private static final Logger log = LoggerFactory.getLogger(SecurityLockTimerStops.class);
 
     private final OrderResponseTimerRepository timers;
     private final ReviewTimerService reviewTimers;
-
-    public SecurityLockTimerStops(OrderResponseTimerRepository timers, ReviewTimerService reviewTimers) {
-        this.timers = timers;
-        this.reviewTimers = reviewTimers;
-    }
 
     @Override
     public void stop(SecurityLockApplied lock) {

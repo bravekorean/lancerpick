@@ -17,6 +17,7 @@ import com.example.lancerpick.order.service.OrderRevisionService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/orders")
+@RequiredArgsConstructor
 public class OrderController {
     private final OrderCreationApiService orders;
     private final CurrentMemberId currentMember;
@@ -40,21 +42,6 @@ public class OrderController {
     private final OrderDecisionService decisions;
     private final OrderDeliveryService deliveries;
     private final OrderRevisionService revisions;
-
-    public OrderController(
-            OrderCreationApiService orders,
-            CurrentMemberId currentMember,
-            OrderQueryService queries,
-            OrderDecisionService decisions,
-            OrderDeliveryService deliveries,
-            OrderRevisionService revisions) {
-        this.orders = orders;
-        this.currentMember = currentMember;
-        this.queries = queries;
-        this.decisions = decisions;
-        this.deliveries = deliveries;
-        this.revisions = revisions;
-    }
 
     @PostMapping("/{id}/revision-request")
     public ResponseEntity<OrderDetailResponse> revision(

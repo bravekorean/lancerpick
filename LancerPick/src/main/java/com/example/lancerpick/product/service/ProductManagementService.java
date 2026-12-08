@@ -14,6 +14,7 @@ import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,19 +25,12 @@ import tools.jackson.databind.JsonNode;
 @Service
 @Profile("!demo")
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class ProductManagementService {
     private final EntityManager em;
     private final Clock clock;
     private final MemberSanctionQuery sanctions;
     private final NewOrderPolicy newOrderPolicy;
-
-    public ProductManagementService(
-            EntityManager em, Clock clock, MemberSanctionQuery sanctions, NewOrderPolicy newOrderPolicy) {
-        this.em = em;
-        this.clock = clock;
-        this.sanctions = sanctions;
-        this.newOrderPolicy = newOrderPolicy;
-    }
 
     public OwnedProductResponse getMine(long memberId, String id) {
         return response(owned(memberId, id, false));
