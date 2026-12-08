@@ -4,9 +4,8 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.wallet.dto.WalletBalanceResponse;
 import com.example.lancerpick.wallet.dto.WalletEntryResponse;
-import com.example.lancerpick.wallet.entity.WalletEntryType;
 import com.example.lancerpick.wallet.repository.WalletEntryRepository;
-import com.example.lancerpick.wallet.repository.WalletEntryView;
+import com.example.lancerpick.wallet.repository.WalletEntryHistoryRow;
 import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -55,11 +54,11 @@ public class WalletQueryService {
         return new PageResponse<>(items, page, size, total, totalPages);
     }
 
-    private static WalletEntryResponse toResponse(WalletEntryView entry) {
-        return new WalletEntryResponse(entry.getId().toString(), WalletEntryType.valueOf(entry.getType()),
-                entry.getAmountDelta(), entry.getBalanceAfter(),
-                entry.getOrderId() == null ? null : entry.getOrderId().toString(),
-                entry.getCreatedAt().atOffset(ZoneOffset.UTC));
+    private static WalletEntryResponse toResponse(WalletEntryHistoryRow entry) {
+        return new WalletEntryResponse(entry.id().toString(), entry.type(),
+                entry.amountDelta(), entry.balanceAfter(),
+                entry.orderId() == null ? null : entry.orderId().toString(),
+                entry.createdAt().atOffset(ZoneOffset.UTC));
     }
 
     private static void requireValidMemberId(long memberId) {
