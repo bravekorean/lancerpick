@@ -8,6 +8,7 @@ import { Button } from '../../../shared/components/Button'
 import { Icon } from '../../../shared/components/Icon'
 import styles from './ProductListPage.module.css'
 import { Pager } from '../../../shared/components/Pager'
+import { parsePageParam } from '../../../shared/lib/pageParam'
 
 const filterKeys = ['minPrice', 'maxPrice', 'maxDurationDays', 'sort'] as const
 
@@ -68,8 +69,7 @@ export function ProductListPage({ view = 'home' }: { view?: 'home' | 'catalog' }
   const navigate = useNavigate()
   const keyword = params.get('keyword') ?? ''
   const categoryId = params.get('categoryId') ?? ''
-  const pageInput = Number(params.get('page') ?? 0)
-  const page = Number.isInteger(pageInput) && pageInput >= 0 && pageInput <= 2147483647 ? pageInput : 0
+  const page = parsePageParam(params.get('page'))
   const categories = useCategories()
   const filters = {
     minPrice: params.get('minPrice') ?? undefined,

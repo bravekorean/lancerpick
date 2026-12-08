@@ -136,8 +136,7 @@ public class FullFundingService {
       if (order.getStatus() == OrderStatus.COMPLETED) {
         records.requireCompletedRecords(order, payment, orderFunds);
       } else if (orderFunds.getStatus() != OrderFundsStatus.HELD
-          || orderClosureRepository.findByOrderId(orderId).isPresent()
-          || settlementRepository.findByOrderId(orderId).isPresent()) {
+          || hasClosureOrSettlement(orderId)) {
         throw integrityError();
       }
       return orderResponse(order, memberId);
@@ -145,8 +144,7 @@ public class FullFundingService {
     if (order.getStatus() != OrderStatus.AWAITING_PAYMENT
         || order.getPaidAt() != null
         || orderFundsRepository.existsById(orderId)
-        || orderClosureRepository.findByOrderId(orderId).isPresent()
-        || settlementRepository.findByOrderId(orderId).isPresent()) {
+        || hasClosureOrSettlement(orderId)) {
       throw invalidState();
     }
     records.requireSignedContract(order);
@@ -197,8 +195,7 @@ public class FullFundingService {
             && !deliveryRepository.existsByOrderIdAndSequenceNo(orderId, 2))) {
       throw integrityError();
     }
-    if (orderClosureRepository.findByOrderId(orderId).isPresent()
-        || settlementRepository.findByOrderId(orderId).isPresent()) {
+    if (hasClosureOrSettlement(orderId)) {
       throw integrityError();
     }
     var wallet =
@@ -261,8 +258,7 @@ public class FullFundingService {
       throw integrityError();
     }
     reviewTimers.requireNoActive(order);
-    if (orderClosureRepository.findByOrderId(orderId).isPresent()
-        || settlementRepository.findByOrderId(orderId).isPresent()) {
+    if (hasClosureOrSettlement(orderId)) {
       throw integrityError();
     }
     var wallet =
@@ -307,8 +303,7 @@ public class FullFundingService {
     }
     // 취소 요청 접수 시 활성 타이머는 이미 끝났다. 남아 있으면 기록 불일치다.
     reviewTimers.requireNoActive(order);
-    if (orderClosureRepository.findByOrderId(orderId).isPresent()
-        || settlementRepository.findByOrderId(orderId).isPresent()) {
+    if (hasClosureOrSettlement(orderId)) {
       throw integrityError();
     }
     var wallet =
@@ -348,8 +343,7 @@ public class FullFundingService {
             .findFirstByOrderIdOrderBySequenceNoDesc(orderId)
             .map(delivery -> delivery.getId() != timer.getDeliveryId())
             .orElse(true)
-        || orderClosureRepository.findByOrderId(orderId).isPresent()
-        || settlementRepository.findByOrderId(orderId).isPresent()) {
+        || hasClosureOrSettlement(orderId)) {
       throw integrityError();
     }
     var wallet =
@@ -440,6 +434,12 @@ public class FullFundingService {
       throw conflict("ORDER_POLICY_NOT_READY", "결제 금액 보관 정책 주문이 아닙니다.");
     }
     FullFundingPolicy.requireAmount(order.getPriceAmount());
+  }
+
+  /** 종료 기록이나 정산이 이미 있는지. 오류 코드는 호출 경로마다 다르므로 판단만 돌려준다. */
+  private boolean hasClosureOrSettlement(long orderId) {
+    return orderClosureRepository.findByOrderId(orderId).isPresent()
+        || settlementRepository.findByOrderId(orderId).isPresent();
   }
 
   private void requireNoPendingCancellation(Order order) {

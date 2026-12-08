@@ -8,13 +8,13 @@ import styles from './Notifications.module.css'
 import { Pager } from '../../../shared/components/Pager'
 import { PageHeading } from '../../../shared/components/PageHeading'
 import { AsyncState } from '../../../shared/components/AsyncState'
+import { parsePageParam } from '../../../shared/lib/pageParam'
 
 export { NotificationReadError } from '../components/NotificationRow'
 
 export function NotificationsPage() {
   const [params, setParams] = useSearchParams()
-  const requested = Number(params.get('page') ?? 0)
-  const page = Number.isInteger(requested) && requested >= 0 && requested <= 2147483647 ? requested : 0
+  const page = parsePageParam(params.get('page'))
   // 알 수 없는 필터 값은 전체로 본다. 필터를 바꾸면 첫 페이지부터 다시 본다.
   const unreadOnly = params.get('filter') === 'unread'
   const showPage = (next: number, unread = unreadOnly) => {

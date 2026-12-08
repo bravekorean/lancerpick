@@ -1,5 +1,6 @@
 package com.example.lancerpick.admin.dto;
 
+import com.example.lancerpick.common.json.StrictJson;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -11,11 +12,11 @@ public record UpdateProductVisibilityRequest(
         Boolean hidden,
 
         @NotNull
-        @JsonDeserialize(using = AdminRequestJson.StringValue.class)
+        @JsonDeserialize(using = StrictJson.StringValue.class)
         String reason,
 
         @NotNull
         @PositiveOrZero
-        @JsonDeserialize(using = AdminRequestJson.VersionValue.class)
+        @JsonDeserialize(using = StrictJson.VersionValue.class)
         Long expectedVersion
 ) {}
