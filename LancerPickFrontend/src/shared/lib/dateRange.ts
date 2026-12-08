@@ -1,7 +1,10 @@
 /** 한국 날짜 기준 오늘. 브라우저 기본 시간대에 의존하지 않는다. */
 export function koreanToday(now: number = Date.now()) {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   }).format(new Date(now))
 }
 

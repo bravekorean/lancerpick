@@ -21,7 +21,9 @@ export function inquiryStatusLabel(status: InquiryStatus) {
  * 구매자의 대기 중 취소 요청(철회 버튼이 허용됨)이고, 결제 후 진행 중인 V3 주문일 때만 보인다.
  */
 export function canAskForReview(order: { policyVersion: string; status: string; allowedActions: string[] }) {
-  return order.policyVersion === 'CONTRACT_V3'
-    && ['IN_PROGRESS', 'AWAITING_CONFIRMATION', 'REVISION_IN_PROGRESS'].includes(order.status)
-    && order.allowedActions.includes('WITHDRAW_CANCELLATION')
+  return (
+    order.policyVersion === 'CONTRACT_V3' &&
+    ['IN_PROGRESS', 'AWAITING_CONFIRMATION', 'REVISION_IN_PROGRESS'].includes(order.status) &&
+    order.allowedActions.includes('WITHDRAW_CANCELLATION')
+  )
 }

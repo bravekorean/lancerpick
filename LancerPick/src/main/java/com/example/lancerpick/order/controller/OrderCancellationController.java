@@ -10,13 +10,23 @@ import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-@RestController @Profile("!demo") @RequestMapping("/api/orders")
+@RestController
+@Profile("!demo")
+@RequestMapping("/api/orders")
 public class OrderCancellationController {
     private final OrderCancellationService cancellations;
     private final CurrentMemberId members;
-    public OrderCancellationController(OrderCancellationService cancellations,CurrentMemberId members){this.cancellations=cancellations;this.members=members;}
+
+    public OrderCancellationController(OrderCancellationService cancellations, CurrentMemberId members) {
+        this.cancellations = cancellations;
+        this.members = members;
+    }
+
     @PostMapping("/{id}/cancel")
-    public ResponseEntity<OrderDetailResponse> cancel(Authentication authentication,@PathVariable String id,@Valid @RequestBody RejectOrderRequest request){
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cancellations.cancel(members.require(authentication),id,request.reason()));
+    public ResponseEntity<OrderDetailResponse> cancel(
+            Authentication authentication, @PathVariable String id, @Valid @RequestBody RejectOrderRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(cancellations.cancel(members.require(authentication), id, request.reason()));
     }
 }

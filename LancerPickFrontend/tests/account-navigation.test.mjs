@@ -6,15 +6,23 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createServer } from 'vite'
 
-const server = await createServer({ configFile: false, cacheDir: 'node_modules/.vite-test-account-navigation',
-  server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom' })
-const { WalletPreviewPage, ConnectedWalletPage } = await server.ssrLoadModule('/src/features/wallet/pages/WalletPage.tsx')
+const server = await createServer({
+  configFile: false,
+  cacheDir: 'node_modules/.vite-test-account-navigation',
+  server: { middlewareMode: true, ws: false, watch: null },
+  appType: 'custom',
+})
+const { WalletPreviewPage, ConnectedWalletPage } = await server.ssrLoadModule(
+  '/src/features/wallet/pages/WalletPage.tsx',
+)
 const { WalletTopupPreviewPage } = await server.ssrLoadModule('/src/features/wallet/pages/WalletTopupPage.tsx')
 const { SettlementPage } = await server.ssrLoadModule('/src/features/settlements/pages/SettlementPage.tsx')
 const { OrderListPage } = await server.ssrLoadModule('/src/features/orders/pages/OrderListPage.tsx')
 const { OrderDetailPage } = await server.ssrLoadModule('/src/features/orders/pages/OrderDetailPage.tsx')
 const { ApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
-after(async () => { await server.close() })
+after(async () => {
+  await server.close()
+})
 
 test('wallet content leaves account navigation to the shared layout', () => {
   const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(WalletPreviewPage)))
@@ -22,17 +30,42 @@ test('wallet content leaves account navigation to the shared layout', () => {
   assert.doesNotMatch(html, /aria-label="마이페이지 메뉴"|TEST CREDIT|테스트 적립금/)
 })
 
-function renderOrders(url, side, page, status = '', { q = '', from = '', to = '', sort = 'latest', totalPages = 3 } = {}) {
+function renderOrders(
+  url,
+  side,
+  page,
+  status = '',
+  { q = '', from = '', to = '', sort = 'latest', totalPages = 3 } = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['wallet', 'orders', side, status, page, q, from, to, sort], {
-    items: [{ id: '9007199254740993', productTitle: `${side} saved page ${page}`, priceAmount: 999,
-      status: 'COMPLETED', counterparty: { id: '2', displayName: 'counterparty' }, createdAt: '2026-11-03T00:00:00Z', currentDueAt: null }],
-    page, size: 20, totalElements: totalPages * 20, totalPages,
+    items: [
+      {
+        id: '9007199254740993',
+        productTitle: `${side} saved page ${page}`,
+        priceAmount: 999,
+        status: 'COMPLETED',
+        counterparty: { id: '2', displayName: 'counterparty' },
+        createdAt: '2026-11-03T00:00:00Z',
+        currentDueAt: null,
+      },
+    ],
+    page,
+    size: 20,
+    totalElements: totalPages * 20,
+    totalPages,
   })
   try {
-    return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] },
-      createElement(QueryClientProvider, { client }, createElement(OrderListPage))))
-  } finally { client.clear() }
+    return renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [url] },
+        createElement(QueryClientProvider, { client }, createElement(OrderListPage)),
+      ),
+    )
+  } finally {
+    client.clear()
+  }
 }
 
 test('direct seller URL restores selected tab and page without converting order IDs', () => {
@@ -53,11 +86,18 @@ test('direct search URL restores keyword, dates and sort and keeps them on detai
   assert.match(html, /value="oldest" selected=""/)
   assert.match(html, /전체 거래 <strong[^>]*>60<\/strong>건/)
   assert.match(html, /주문번호 9007199254740993/)
-  assert.match(html, /href="\/orders\/9007199254740993\?side=SELLER&amp;q=%EB%A1%9C%EA%B3%A0&amp;from=2026-10-01&amp;to=2026-10-31&amp;sort=oldest&amp;page=1"/)
+  assert.match(
+    html,
+    /href="\/orders\/9007199254740993\?side=SELLER&amp;q=%EB%A1%9C%EA%B3%A0&amp;from=2026-10-01&amp;to=2026-10-31&amp;sort=oldest&amp;page=1"/,
+  )
 })
 
 test('invalid search URL values fall back to no condition instead of an API error', () => {
-  const html = renderOrders(`/orders?side=BUYER&q=${'a'.repeat(101)}&from=2026-02-30&to=2026-1-01&sort=price`, 'BUYER', 0)
+  const html = renderOrders(
+    `/orders?side=BUYER&q=${'a'.repeat(101)}&from=2026-02-30&to=2026-1-01&sort=price`,
+    'BUYER',
+    0,
+  )
   assert.match(html, /BUYER saved page 0/)
   assert.match(html, /value="latest" selected=""/)
   const reversed = renderOrders('/orders?side=BUYER&from=2026-11-02&to=2026-11-01', 'BUYER', 0)
@@ -87,44 +127,117 @@ test('direct filtered URL restores status and page while invalid status selects 
 test('order detail returns to the filtered list and displays a Korean status', () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['wallet', 'order', '1'], {
-    id: '1', policyVersion: 'LEGACY_V1', status: 'COMPLETED', priceAmount: 1000, requirements: '요구사항',
-    buyer: { id: '2', displayName: '구매자' }, seller: { id: '3', displayName: '판매자' },
-    productSnapshot: { title: '상품', description: '설명', scopeDescription: '범위', preparationDescription: '준비', productVersion: 0 },
-    termsSnapshot: '거래 규칙', durationDays: 1, originalDueAt: null, revisionDueAt: null, currentDueAt: null,
-    allowedActions: [], deliveries: [], revisionRequest: null, histories: [], payment: null, review: null, cancellationRequests: [],
+    id: '1',
+    policyVersion: 'LEGACY_V1',
+    status: 'COMPLETED',
+    priceAmount: 1000,
+    requirements: '요구사항',
+    buyer: { id: '2', displayName: '구매자' },
+    seller: { id: '3', displayName: '판매자' },
+    productSnapshot: {
+      title: '상품',
+      description: '설명',
+      scopeDescription: '범위',
+      preparationDescription: '준비',
+      productVersion: 0,
+    },
+    termsSnapshot: '거래 규칙',
+    durationDays: 1,
+    originalDueAt: null,
+    revisionDueAt: null,
+    currentDueAt: null,
+    allowedActions: [],
+    deliveries: [],
+    revisionRequest: null,
+    histories: [],
+    payment: null,
+    review: null,
+    cancellationRequests: [],
   })
   try {
-    const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/orders/1?side=SELLER&status=COMPLETED&page=2'] },
-      createElement(QueryClientProvider, { client },
-        createElement(Routes, null, createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) })))))
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/orders/1?side=SELLER&status=COMPLETED&page=2'] },
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            Routes,
+            null,
+            createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) }),
+          ),
+        ),
+      ),
+    )
     assert.match(html, /href="\/orders\?side=SELLER&amp;status=COMPLETED&amp;page=2"/)
     assert.match(html, /주문 #1/)
     assert.match(html, /<span[^>]*>구매 확정<\/span>/)
-  } finally { client.clear() }
+  } finally {
+    client.clear()
+  }
 })
 
 test('direct cancellation explains whether a paid amount will be refunded', () => {
   for (const [status, payment, expected, absent] of [
     ['REQUESTED', null, /결제 전 주문은 적립금 차감·환불 없이 취소돼요/, /전액 적립금 환불과 함께 취소돼요/],
     ['AWAITING_PAYMENT', null, /결제 전 주문은 적립금 차감·환불 없이 취소돼요/, /전액 적립금 환불과 함께 취소돼요/],
-    ['IN_PROGRESS', { status: 'PAID', amount: 1000, paidAt: '2026-11-04T00:00:00Z', refundedAt: null },
-      /결제된 주문은 전액 적립금 환불과 함께 취소돼요/, /결제 전 주문은 적립금 차감·환불 없이 취소돼요/],
+    [
+      'IN_PROGRESS',
+      { status: 'PAID', amount: 1000, paidAt: '2026-11-04T00:00:00Z', refundedAt: null },
+      /결제된 주문은 전액 적립금 환불과 함께 취소돼요/,
+      /결제 전 주문은 적립금 차감·환불 없이 취소돼요/,
+    ],
   ]) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     client.setQueryData(['wallet', 'order', '1'], {
-      id: '1', status, priceAmount: 1000, requirements: '요구사항',
-      buyer: { id: '2', displayName: '구매자' }, seller: { id: '3', displayName: '판매자' },
-      productSnapshot: { title: '상품', description: '설명', scopeDescription: '범위', preparationDescription: '준비', productVersion: 0 },
-      termsSnapshot: '거래 규칙', durationDays: 1, originalDueAt: null, revisionDueAt: null, currentDueAt: null,
-      allowedActions: ['CANCEL'], deliveries: [], revisionRequest: null, histories: [], payment, review: null, cancellationRequests: [],
+      id: '1',
+      status,
+      priceAmount: 1000,
+      requirements: '요구사항',
+      buyer: { id: '2', displayName: '구매자' },
+      seller: { id: '3', displayName: '판매자' },
+      productSnapshot: {
+        title: '상품',
+        description: '설명',
+        scopeDescription: '범위',
+        preparationDescription: '준비',
+        productVersion: 0,
+      },
+      termsSnapshot: '거래 규칙',
+      durationDays: 1,
+      originalDueAt: null,
+      revisionDueAt: null,
+      currentDueAt: null,
+      allowedActions: ['CANCEL'],
+      deliveries: [],
+      revisionRequest: null,
+      histories: [],
+      payment,
+      review: null,
+      cancellationRequests: [],
     })
     try {
-      const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/orders/1?side=BUYER'] },
-        createElement(QueryClientProvider, { client },
-          createElement(Routes, null, createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) })))))
+      const html = renderToStaticMarkup(
+        createElement(
+          MemoryRouter,
+          { initialEntries: ['/orders/1?side=BUYER'] },
+          createElement(
+            QueryClientProvider,
+            { client },
+            createElement(
+              Routes,
+              null,
+              createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) }),
+            ),
+          ),
+        ),
+      )
       assert.match(html, expected)
       assert.doesNotMatch(html, absent)
-    } finally { client.clear() }
+    } finally {
+      client.clear()
+    }
   }
 })
 
@@ -132,25 +245,45 @@ function renderFinance(kind, url, page, empty = false, totalPages = 3) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const orderId = '9007199254740993'
   const createdAt = '2026-11-04T00:00:00Z'
-  const items = kind === 'wallet' ? [
-    { id: '1', orderId, type: 'PAYMENT', amountDelta: -999, balanceAfter: 999001, createdAt },
-    { id: '2', orderId, type: 'REFUND', amountDelta: 999, balanceAfter: 1000000, createdAt },
-    { id: '3', orderId: null, type: 'INITIAL_GRANT', amountDelta: 1000000, balanceAfter: 1000000, createdAt },
-    { id: '4', orderId: null, type: 'TOPUP', amountDelta: 50000, balanceAfter: 1050000, createdAt },
-  ] : [{ id: '1', orderId, grossAmount: 999, feeRateBps: 1000, feeAmount: 99, sellerAmount: 900, createdAt }]
+  const items =
+    kind === 'wallet'
+      ? [
+          { id: '1', orderId, type: 'PAYMENT', amountDelta: -999, balanceAfter: 999001, createdAt },
+          { id: '2', orderId, type: 'REFUND', amountDelta: 999, balanceAfter: 1000000, createdAt },
+          { id: '3', orderId: null, type: 'INITIAL_GRANT', amountDelta: 1000000, balanceAfter: 1000000, createdAt },
+          { id: '4', orderId: null, type: 'TOPUP', amountDelta: 50000, balanceAfter: 1050000, createdAt },
+        ]
+      : [{ id: '1', orderId, grossAmount: 999, feeRateBps: 1000, feeAmount: 99, sellerAmount: 900, createdAt }]
   const data = { items: empty ? [] : items, page, size: 20, totalElements: 60, totalPages }
   if (kind === 'wallet') {
     client.setQueryData(['wallet', 'member', 'balance'], { balance: 1050000, currency: 'KRW', isTest: true })
     client.setQueryData(['wallet', 'member', 'entries', { page, size: 20 }], data)
   } else {
     client.setQueryData(['wallet', 'settlements', page, '', '', 'latest'], data)
-    client.setQueryData(['wallet', 'settlement-summary', '', ''], { completedCount: 60, grossAmount: 59940, feeAmount: 5940, sellerAmount: 54000 })
+    client.setQueryData(['wallet', 'settlement-summary', '', ''], {
+      completedCount: 60,
+      grossAmount: 59940,
+      feeAmount: 5940,
+      sellerAmount: 54000,
+    })
   }
   try {
-    return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] },
-      createElement(QueryClientProvider, { client }, kind === 'wallet'
-        ? createElement(ConnectedWalletPage, { sessionKey: 'member' }) : createElement(SettlementPage))))
-  } finally { client.clear() }
+    return renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [url] },
+        createElement(
+          QueryClientProvider,
+          { client },
+          kind === 'wallet'
+            ? createElement(ConnectedWalletPage, { sessionKey: 'member' })
+            : createElement(SettlementPage),
+        ),
+      ),
+    )
+  } finally {
+    client.clear()
+  }
 }
 
 test('wallet restores URL page and links only entries associated with orders', () => {
@@ -208,29 +341,64 @@ test('preview order numbers never lead to real orders', () => {
 })
 test('empty filtered order list explains that no orders match', () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['wallet', 'orders', 'BUYER', 'COMPLETED', 0, '', '', '', 'latest'], { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
+  client.setQueryData(['wallet', 'orders', 'BUYER', 'COMPLETED', 0, '', '', '', 'latest'], {
+    items: [],
+    page: 0,
+    size: 20,
+    totalElements: 0,
+    totalPages: 0,
+  })
   try {
-    const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/orders?side=BUYER&status=COMPLETED'] },
-      createElement(QueryClientProvider, { client }, createElement(OrderListPage))))
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/orders?side=BUYER&status=COMPLETED'] },
+        createElement(QueryClientProvider, { client }, createElement(OrderListPage)),
+      ),
+    )
     assert.match(html, /조회된 거래 내역이 없어요/)
     assert.match(html, /value="COMPLETED" selected=""/)
-  } finally { client.clear() }
+  } finally {
+    client.clear()
+  }
 })
 
 test('order detail failure shows server error and a route back to the filtered list', () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
-  const query = client.getQueryCache().build(client, { queryKey: ['wallet', 'order', '1'], queryFn: async () => undefined })
-  query.setState({ status: 'error', fetchStatus: 'idle', error: new ApiError(502, {
-    code: 'HTTP_ERROR', message: '요청을 처리하지 못했어요. 다시 시도해 주세요.', fieldErrors: [],
-  }) })
+  const query = client
+    .getQueryCache()
+    .build(client, { queryKey: ['wallet', 'order', '1'], queryFn: async () => undefined })
+  query.setState({
+    status: 'error',
+    fetchStatus: 'idle',
+    error: new ApiError(502, {
+      code: 'HTTP_ERROR',
+      message: '요청을 처리하지 못했어요. 다시 시도해 주세요.',
+      fieldErrors: [],
+    }),
+  })
   try {
-    const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/orders/1?side=SELLER&status=COMPLETED&page=2'] },
-      createElement(QueryClientProvider, { client },
-        createElement(Routes, null, createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) })))))
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/orders/1?side=SELLER&status=COMPLETED&page=2'] },
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            Routes,
+            null,
+            createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) }),
+          ),
+        ),
+      ),
+    )
     assert.match(html, /요청을 처리하지 못했어요/)
     assert.match(html, /href="\/orders\?side=SELLER&amp;status=COMPLETED&amp;page=2"/)
     assert.doesNotMatch(html, /접근 권한이나 주문 상태/)
-  } finally { client.clear() }
+  } finally {
+    client.clear()
+  }
 })
 
 test('order list separates expired login from server failure while keeping filters', () => {
@@ -239,50 +407,118 @@ test('order list separates expired login from server failure while keeping filte
     [502, '요청을 처리하지 못했어요. 다시 시도해 주세요.', /요청을 처리하지 못했어요/],
   ]) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
-    const query = client.getQueryCache().build(client, { queryKey: ['wallet', 'orders', 'BUYER', 'COMPLETED', 0, '', '', '', 'latest'], queryFn: async () => undefined })
-    query.setState({ status: 'error', fetchStatus: 'idle', error: new ApiError(status, { code: 'HTTP_ERROR', message, fieldErrors: [] }) })
+    const query = client.getQueryCache().build(client, {
+      queryKey: ['wallet', 'orders', 'BUYER', 'COMPLETED', 0, '', '', '', 'latest'],
+      queryFn: async () => undefined,
+    })
+    query.setState({
+      status: 'error',
+      fetchStatus: 'idle',
+      error: new ApiError(status, { code: 'HTTP_ERROR', message, fieldErrors: [] }),
+    })
     try {
-      const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/orders?side=BUYER&status=COMPLETED'] },
-        createElement(QueryClientProvider, { client }, createElement(OrderListPage))))
+      const html = renderToStaticMarkup(
+        createElement(
+          MemoryRouter,
+          { initialEntries: ['/orders?side=BUYER&status=COMPLETED'] },
+          createElement(QueryClientProvider, { client }, createElement(OrderListPage)),
+        ),
+      )
       assert.match(html, expected)
       assert.match(html, /value="COMPLETED" selected=""/)
       if (status === 401) assert.match(html, /href="\/login\?next=%2Forders%3Fside%3DBUYER%26status%3DCOMPLETED"/)
       else assert.match(html, /다시 조회/)
-    } finally { client.clear() }
+    } finally {
+      client.clear()
+    }
   }
 })
 
 test('expired order detail session returns to the same order and list filters after login', () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
-  const query = client.getQueryCache().build(client, { queryKey: ['wallet', 'order', '1'], queryFn: async () => undefined })
-  query.setState({ status: 'error', fetchStatus: 'idle', error: new ApiError(401, {
-    code: 'UNAUTHORIZED', message: '로그인이 필요해요.', fieldErrors: [],
-  }) })
+  const query = client
+    .getQueryCache()
+    .build(client, { queryKey: ['wallet', 'order', '1'], queryFn: async () => undefined })
+  query.setState({
+    status: 'error',
+    fetchStatus: 'idle',
+    error: new ApiError(401, {
+      code: 'UNAUTHORIZED',
+      message: '로그인이 필요해요.',
+      fieldErrors: [],
+    }),
+  })
   try {
-    const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/orders/1?side=SELLER&status=COMPLETED&page=2'] },
-      createElement(QueryClientProvider, { client },
-        createElement(Routes, null, createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) })))))
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/orders/1?side=SELLER&status=COMPLETED&page=2'] },
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            Routes,
+            null,
+            createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) }),
+          ),
+        ),
+      ),
+    )
     assert.match(html, /href="\/login\?next=%2Forders%2F1%3Fside%3DSELLER%26status%3DCOMPLETED%26page%3D2"/)
     assert.match(html, /href="\/orders\?side=SELLER&amp;status=COMPLETED&amp;page=2"/)
-  } finally { client.clear() }
+  } finally {
+    client.clear()
+  }
 })
-
 
 function renderDeliveryLink(resultUrl) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['wallet', 'order', '1'], {
-    id: '1', status: 'AWAITING_CONFIRMATION', priceAmount: 1000, requirements: 'requirements',
-    buyer: { id: '2', displayName: 'buyer' }, seller: { id: '3', displayName: 'seller' },
-    productSnapshot: { title: 'product', description: 'description', scopeDescription: 'scope', preparationDescription: 'prep', productVersion: 0 },
-    termsSnapshot: 'terms', durationDays: 1, originalDueAt: null, revisionDueAt: null, currentDueAt: null,
-    allowedActions: [], deliveries: [{ id: '10', sequenceNo: 1, description: 'delivery', resultUrl, submittedAt: '2026-11-04T00:00:00Z' }],
-    revisionRequest: null, histories: [], payment: null, review: null, cancellationRequests: [],
+    id: '1',
+    status: 'AWAITING_CONFIRMATION',
+    priceAmount: 1000,
+    requirements: 'requirements',
+    buyer: { id: '2', displayName: 'buyer' },
+    seller: { id: '3', displayName: 'seller' },
+    productSnapshot: {
+      title: 'product',
+      description: 'description',
+      scopeDescription: 'scope',
+      preparationDescription: 'prep',
+      productVersion: 0,
+    },
+    termsSnapshot: 'terms',
+    durationDays: 1,
+    originalDueAt: null,
+    revisionDueAt: null,
+    currentDueAt: null,
+    allowedActions: [],
+    deliveries: [{ id: '10', sequenceNo: 1, description: 'delivery', resultUrl, submittedAt: '2026-11-04T00:00:00Z' }],
+    revisionRequest: null,
+    histories: [],
+    payment: null,
+    review: null,
+    cancellationRequests: [],
   })
   try {
-    return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/orders/1'] },
-      createElement(QueryClientProvider, { client },
-        createElement(Routes, null, createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) })))))
-  } finally { client.clear() }
+    return renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/orders/1'] },
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            Routes,
+            null,
+            createElement(Route, { path: '/orders/:id', element: createElement(OrderDetailPage) }),
+          ),
+        ),
+      ),
+    )
+  } finally {
+    client.clear()
+  }
 }
 
 test('delivery links preserve HTTPS schemes regardless of letter case', () => {
@@ -296,7 +532,13 @@ test('delivery links preserve HTTPS schemes regardless of letter case', () => {
 })
 
 test('delivery result display does not link non-HTTPS schemes', () => {
-  for (const url of ['http://example.com/result', 'javascript:alert(1)', 'data:text/html,example', '//example.com/result', 'httpsx://example.com']) {
+  for (const url of [
+    'http://example.com/result',
+    'javascript:alert(1)',
+    'data:text/html,example',
+    '//example.com/result',
+    'httpsx://example.com',
+  ]) {
     assert.doesNotMatch(renderDeliveryLink(url), /결과물 확인/)
   }
 })

@@ -30,8 +30,9 @@ public class AdminActionLogService {
 
     @Transactional(readOnly = true)
     public PageResponse<AdminActionReceipt> list(long adminId, Filter filter, int page, int size) {
-        var admin = members.findById(adminId).orElseThrow(() ->
-                new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+        var admin = members.findById(adminId)
+                .orElseThrow(
+                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 작업 이력을 조회할 수 있습니다.");
         if (filter.targetId() != null && filter.action() == null)

@@ -3,8 +3,10 @@ import { getSettlements, getSettlementSummary } from './api'
 import type { SettlementPeriod } from './filters'
 
 const settlementKeys = {
-  list: (page: number, period: SettlementPeriod, sort: 'latest' | 'oldest') => ['wallet', 'settlements', page, period.from, period.to, sort, ...(period.q ? [period.q] : [])] as const,
-  summary: (period: SettlementPeriod) => ['wallet', 'settlement-summary', period.from, period.to, ...(period.q ? [period.q] : [])] as const,
+  list: (page: number, period: SettlementPeriod, sort: 'latest' | 'oldest') =>
+    ['wallet', 'settlements', page, period.from, period.to, sort, ...(period.q ? [period.q] : [])] as const,
+  summary: (period: SettlementPeriod) =>
+    ['wallet', 'settlement-summary', period.from, period.to, ...(period.q ? [period.q] : [])] as const,
 }
 
 // wallet 하위 키로 두어 로그아웃·계정 전환 시 개인 캐시 정리에 참여한다.

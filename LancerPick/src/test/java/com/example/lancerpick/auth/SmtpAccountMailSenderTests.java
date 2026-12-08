@@ -47,9 +47,11 @@ class SmtpAccountMailSenderTests {
     void sendsOnTheMailThreadAndRecordsSent() {
         AtomicReference<String> sendingThread = new AtomicReference<>();
         doAnswer(inv -> {
-            sendingThread.set(Thread.currentThread().getName());
-            return null;
-        }).when(mailSender).send(any(SimpleMailMessage.class));
+                    sendingThread.set(Thread.currentThread().getName());
+                    return null;
+                })
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
         sender = new SmtpAccountMailSender(mailSender, recorder, FROM, 10);
 
         assertThat(sender.enqueue(mail(1L))).isTrue();
@@ -68,9 +70,11 @@ class SmtpAccountMailSenderTests {
     void enqueueReturnsWithoutWaitingForSmtp() throws Exception {
         CountDownLatch release = new CountDownLatch(1);
         doAnswer(inv -> {
-            release.await(5, TimeUnit.SECONDS);
-            return null;
-        }).when(mailSender).send(any(SimpleMailMessage.class));
+                    release.await(5, TimeUnit.SECONDS);
+                    return null;
+                })
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
         sender = new SmtpAccountMailSender(mailSender, recorder, FROM, 10);
 
         long started = System.nanoTime();
@@ -87,16 +91,18 @@ class SmtpAccountMailSenderTests {
         CountDownLatch inSend = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         doAnswer(inv -> {
-            inSend.countDown();
-            release.await(5, TimeUnit.SECONDS);
-            return null;
-        }).when(mailSender).send(any(SimpleMailMessage.class));
+                    inSend.countDown();
+                    release.await(5, TimeUnit.SECONDS);
+                    return null;
+                })
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
         sender = new SmtpAccountMailSender(mailSender, recorder, FROM, 1);
 
-        assertThat(sender.enqueue(mail(1L))).isTrue();   // 발송 스레드가 잡음
+        assertThat(sender.enqueue(mail(1L))).isTrue(); // 발송 스레드가 잡음
         assertThat(inSend.await(2, TimeUnit.SECONDS)).isTrue();
-        assertThat(sender.enqueue(mail(2L))).isTrue();   // 큐 1칸
-        assertThat(sender.enqueue(mail(3L))).isFalse();  // 가득 참 → Dispatcher가 MAIL_QUEUE_FULL 기록
+        assertThat(sender.enqueue(mail(2L))).isTrue(); // 큐 1칸
+        assertThat(sender.enqueue(mail(3L))).isFalse(); // 가득 참 → Dispatcher가 MAIL_QUEUE_FULL 기록
 
         release.countDown();
         verify(recorder, timeout(2000)).markSent(1L);
@@ -108,20 +114,23 @@ class SmtpAccountMailSenderTests {
     void untrackedMailIsSentWithoutRecordingTheResult() {
         sender = new SmtpAccountMailSender(mailSender, recorder, FROM, 10);
 
-        assertThat(sender.enqueue(AccountMail.untracked("user@example.com", "[랜서픽] 아이디 안내", "본문"))).isTrue();
+        assertThat(sender.enqueue(AccountMail.untracked("user@example.com", "[랜서픽] 아이디 안내", "본문")))
+                .isTrue();
 
         verify(mailSender, timeout(2000)).send(any(SimpleMailMessage.class));
         // 발송 스레드가 기록 단계까지 끝나도록 같은 큐에 기록 대상 메일을 하나 더 넣고 그 결과를 기다린다.
         sender.enqueue(mail(9L));
         verify(recorder, timeout(2000)).markSent(9L);
-        verify(recorder).markSent(anyLong());   // 기록 대상 메일 1건만 기록됨
+        verify(recorder).markSent(anyLong()); // 기록 대상 메일 1건만 기록됨
         verify(recorder, never()).markFailed(anyLong(), anyString());
     }
 
     @Test
     void untrackedMailFailureIsNotRecorded() {
-        doThrow(new MailSendException("connection refused")).doNothing()
-                .when(mailSender).send(any(SimpleMailMessage.class));
+        doThrow(new MailSendException("connection refused"))
+                .doNothing()
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
         sender = new SmtpAccountMailSender(mailSender, recorder, FROM, 10);
 
         sender.enqueue(AccountMail.untracked("user@example.com", "[랜서픽] 아이디 안내", "본문"));
@@ -134,7 +143,8 @@ class SmtpAccountMailSenderTests {
     @Test
     void smtpFailuresAreRecordedAsSafeCodes() {
         doThrow(new MailAuthenticationException("bad password for user@example.com"))
-                .when(mailSender).send(any(SimpleMailMessage.class));
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
         sender = new SmtpAccountMailSender(mailSender, recorder, FROM, 10);
         sender.enqueue(mail(1L));
         verify(recorder, timeout(2000)).markFailed(1L, "MAIL_AUTH_FAILED");
@@ -145,7 +155,8 @@ class SmtpAccountMailSenderTests {
         doThrow(new MailSendException("connection refused"))
                 .doThrow(new IllegalStateException("boom"))
                 .doNothing()
-                .when(mailSender).send(any(SimpleMailMessage.class));
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
         sender = new SmtpAccountMailSender(mailSender, recorder, FROM, 10);
 
         sender.enqueue(mail(1L));

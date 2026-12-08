@@ -22,41 +22,41 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("!demo")
 @RequestMapping("/api/notifications")
 public class NotificationController {
-  private final NotificationService notifications;
-  private final CurrentMemberId currentMember;
+    private final NotificationService notifications;
+    private final CurrentMemberId currentMember;
 
-  public NotificationController(NotificationService notifications, CurrentMemberId currentMember) {
-    this.notifications = notifications;
-    this.currentMember = currentMember;
-  }
+    public NotificationController(NotificationService notifications, CurrentMemberId currentMember) {
+        this.notifications = notifications;
+        this.currentMember = currentMember;
+    }
 
-  @GetMapping
-  public ResponseEntity<PageResponse<NotificationResponse>> list(
-      Authentication authentication,
-      @RequestParam(defaultValue = "0") @Min(0) int page,
-      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-      @RequestParam(defaultValue = "false") boolean unreadOnly) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(notifications.list(currentMember.require(authentication), page, size, unreadOnly));
-  }
+    @GetMapping
+    public ResponseEntity<PageResponse<NotificationResponse>> list(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "false") boolean unreadOnly) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(notifications.list(currentMember.require(authentication), page, size, unreadOnly));
+    }
 
-  @GetMapping("/unread-count")
-  public ResponseEntity<UnreadCountResponse> unreadCount(Authentication authentication) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(notifications.unreadCount(currentMember.require(authentication)));
-  }
+    @GetMapping("/unread-count")
+    public ResponseEntity<UnreadCountResponse> unreadCount(Authentication authentication) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(notifications.unreadCount(currentMember.require(authentication)));
+    }
 
-  @PostMapping("/{id}/read")
-  public ResponseEntity<Void> read(Authentication authentication, @PathVariable String id) {
-    notifications.markRead(currentMember.require(authentication), id);
-    return ResponseEntity.noContent().build();
-  }
+    @PostMapping("/{id}/read")
+    public ResponseEntity<Void> read(Authentication authentication, @PathVariable String id) {
+        notifications.markRead(currentMember.require(authentication), id);
+        return ResponseEntity.noContent().build();
+    }
 
-  @PostMapping("/read-all")
-  public ResponseEntity<Void> readAll(Authentication authentication) {
-    notifications.markAllRead(currentMember.require(authentication));
-    return ResponseEntity.noContent().build();
-  }
+    @PostMapping("/read-all")
+    public ResponseEntity<Void> readAll(Authentication authentication) {
+        notifications.markAllRead(currentMember.require(authentication));
+        return ResponseEntity.noContent().build();
+    }
 }

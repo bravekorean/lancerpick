@@ -17,7 +17,10 @@ import com.example.lancerpick.member.service.MemberSanctionQuery;
 import com.example.lancerpick.member.service.SecurityLockDelivery;
 import com.example.lancerpick.member.service.SecurityLockTimerStopper;
 import com.example.lancerpick.support.IntegrationTest;
-
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -31,11 +34,6 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.*;
 import org.springframework.transaction.support.*;
-
-import java.time.*;
-import java.util.*;
-import java.util.concurrent.*;
-import java.util.concurrent.atomic.*;
 
 @IntegrationTest
 @AutoConfigureMockMvc
@@ -62,27 +60,19 @@ class MemberSanctionIntegrationTests {
     static class Stopper implements SecurityLockTimerStopper {
         final AtomicInteger calls = new AtomicInteger();
         final AtomicBoolean fail = new AtomicBoolean();
-        final java.util.concurrent.atomic.AtomicLong failedId =
-                new java.util.concurrent.atomic.AtomicLong(-1);
+        final java.util.concurrent.atomic.AtomicLong failedId = new java.util.concurrent.atomic.AtomicLong(-1);
         JdbcTemplate jdbc;
 
         public void stop(SecurityLockApplied event) {
-            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
-            assertThat(
-                            jdbc.queryForObject(
-                                    "SELECT COUNT(*) FROM member_sanctions WHERE id=?",
-                                    Long.class,
-                                    event.sanctionId()))
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive())
+                    .isFalse();
+            assertThat(jdbc.queryForObject(
+                            "SELECT COUNT(*) FROM member_sanctions WHERE id=?", Long.class, event.sanctionId()))
                     .isEqualTo(1L);
-            assertThat(
-                            jdbc.queryForObject(
-                                    "SELECT auth_version FROM members WHERE id=?",
-                                    Long.class,
-                                    event.memberId()))
+            assertThat(jdbc.queryForObject("SELECT auth_version FROM members WHERE id=?", Long.class, event.memberId()))
                     .isGreaterThan(0);
             calls.incrementAndGet();
-            if (fail.get() || failedId.get() == event.sanctionId())
-                throw new IllegalStateException("injected failure");
+            if (fail.get() || failedId.get() == event.sanctionId()) throw new IllegalStateException("injected failure");
         }
     }
 
@@ -104,17 +94,39 @@ class MemberSanctionIntegrationTests {
         }
     }
 
-    @Autowired MemberSanctionCommandService commands;
-    @Autowired MemberSanctionQuery query;
-    @Autowired MemberSanctionRepository sanctions;
-    @Autowired MemberRepository members;
-    @Autowired SecurityLockDelivery delivery;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired Time clock;
-    @Autowired Stopper stopper;
-    @Autowired MockMvc mvc;
-    @Autowired PasswordEncoder encoder;
-    @Autowired PlatformTransactionManager manager;
+    @Autowired
+    MemberSanctionCommandService commands;
+
+    @Autowired
+    MemberSanctionQuery query;
+
+    @Autowired
+    MemberSanctionRepository sanctions;
+
+    @Autowired
+    MemberRepository members;
+
+    @Autowired
+    SecurityLockDelivery delivery;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    Time clock;
+
+    @Autowired
+    Stopper stopper;
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    PasswordEncoder encoder;
+
+    @Autowired
+    PlatformTransactionManager manager;
+
     long admin, target, other;
     String email;
 
@@ -132,12 +144,11 @@ class MemberSanctionIntegrationTests {
     }
 
     long member() {
-        return members.saveAndFlush(
-                        Member.create(
-                                UUID.randomUUID() + "@sanction.test",
-                                encoder.encode("abcd1234"),
-                                "fixture",
-                                LocalDateTime.ofInstant(BASE.minusSeconds(86400), ZoneOffset.UTC)))
+        return members.saveAndFlush(Member.create(
+                        UUID.randomUUID() + "@sanction.test",
+                        encoder.encode("abcd1234"),
+                        "fixture",
+                        LocalDateTime.ofInstant(BASE.minusSeconds(86400), ZoneOffset.UTC)))
                 .getId();
     }
 
@@ -177,7 +188,8 @@ class MemberSanctionIntegrationTests {
         assertThat(state.securityLocked()).isTrue();
         assertThat(state.adminId()).isEqualTo(admin);
         assertThat(stopper.calls).hasValue(1);
-        assertThat(sanctions.findById(lock).orElseThrow().getTimerStopDeliveredAt()).isNotNull();
+        assertThat(sanctions.findById(lock).orElseThrow().getTimerStopDeliveredAt())
+                .isNotNull();
         commands.revoke(admin, target, lock, "resolved");
         assertThat(query.restriction(target).kind()).isEqualTo(SanctionKind.GENERAL_RESTRICTION);
         assertThat(query.restriction(target).latestSecurityLock().sanctionId()).isEqualTo(lock);
@@ -191,7 +203,8 @@ class MemberSanctionIntegrationTests {
     void failedAfterCommitDeliveryRemainsRetryableEvenAfterUnlock() {
         stopper.fail.set(true);
         long id = apply(SanctionKind.SECURITY_LOCK);
-        assertThat(sanctions.findById(id).orElseThrow().getTimerStopDeliveredAt()).isNull();
+        assertThat(sanctions.findById(id).orElseThrow().getTimerStopDeliveredAt())
+                .isNull();
         assertThat(query.restriction(target).securityLocked()).isTrue();
         clock.value = BASE.plusSeconds(3601);
         stopper.fail.set(false);
@@ -209,12 +222,9 @@ class MemberSanctionIntegrationTests {
                 .isEqualTo(id);
         assertThat(members.findAuthVersionById(target)).contains(1L);
         assertThat(stopper.calls).hasValue(1);
-        assertThatThrownBy(() ->
-                        commands.apply(
-                                admin, target, SanctionKind.SECURITY_LOCK, "changed", end(), key))
+        assertThatThrownBy(() -> commands.apply(admin, target, SanctionKind.SECURITY_LOCK, "changed", end(), key))
                 .isInstanceOfSatisfying(
-                        BusinessException.class,
-                        e -> assertThat(e.code()).isEqualTo("SANCTION_REQUEST_CONFLICT"));
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("SANCTION_REQUEST_CONFLICT"));
     }
 
     @Test
@@ -229,8 +239,10 @@ class MemberSanctionIntegrationTests {
         var job = new SecurityLockRetrySchedulingConfiguration(delivery, 1);
         job.retry(); // Old failed row consumes only one bounded page.
         job.retry(); // The newer pending row is not starved.
-        assertThat(sanctions.findById(old).orElseThrow().getTimerStopDeliveredAt()).isNull();
-        assertThat(sanctions.findById(recent).orElseThrow().getTimerStopDeliveredAt()).isNotNull();
+        assertThat(sanctions.findById(old).orElseThrow().getTimerStopDeliveredAt())
+                .isNull();
+        assertThat(sanctions.findById(recent).orElseThrow().getTimerStopDeliveredAt())
+                .isNotNull();
         job.retry(); // Empty page wraps back to the start.
         stopper.failedId.set(-1);
         job.retry();
@@ -239,11 +251,9 @@ class MemberSanctionIntegrationTests {
         assertThat(recovered.getRevokedAt()).isNotNull();
         var firstMarker = recovered.getTimerStopDeliveredAt();
         clock.value = BASE.plusSeconds(3602);
-        Integer repeated =
-                new org.springframework.transaction.support.TransactionTemplate(manager)
-                        .execute(ignored ->
-                                sanctions.markTimerStopDelivered(
-                                        old, LocalDateTime.ofInstant(clock.value, ZoneOffset.UTC)));
+        Integer repeated = new org.springframework.transaction.support.TransactionTemplate(manager)
+                .execute(ignored ->
+                        sanctions.markTimerStopDelivered(old, LocalDateTime.ofInstant(clock.value, ZoneOffset.UTC)));
         assertThat(repeated).isZero();
         assertThat(sanctions.findById(old).orElseThrow().getTimerStopDeliveredAt())
                 .isEqualTo(firstMarker);
@@ -257,54 +267,26 @@ class MemberSanctionIntegrationTests {
     @Test
     void authorizationValidationAndCallerTransactionsCannotChangeState() {
         for (long actor : new long[] {other, target})
-            assertThatThrownBy(() ->
-                            commands.apply(
-                                    actor,
-                                    target,
-                                    SanctionKind.SECURITY_LOCK,
-                                    "reason",
-                                    end(),
-                                    UUID.randomUUID()))
+            assertThatThrownBy(() -> commands.apply(
+                            actor, target, SanctionKind.SECURITY_LOCK, "reason", end(), UUID.randomUUID()))
                     .isInstanceOf(BusinessException.class);
         assertThatThrownBy(() ->
-                        commands.apply(
-                                admin,
-                                admin,
-                                SanctionKind.SECURITY_LOCK,
-                                "reason",
-                                end(),
-                                UUID.randomUUID()))
+                        commands.apply(admin, admin, SanctionKind.SECURITY_LOCK, "reason", end(), UUID.randomUUID()))
                 .isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() ->
-                        commands.apply(
-                                admin,
-                                target,
-                                SanctionKind.NONE,
-                                "reason",
-                                end(),
-                                UUID.randomUUID()))
+        assertThatThrownBy(() -> commands.apply(admin, target, SanctionKind.NONE, "reason", end(), UUID.randomUUID()))
                 .isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() ->
-                        commands.apply(
-                                admin,
-                                target,
-                                SanctionKind.SECURITY_LOCK,
-                                " ",
-                                end(),
-                                UUID.randomUUID()))
+        assertThatThrownBy(
+                        () -> commands.apply(admin, target, SanctionKind.SECURITY_LOCK, " ", end(), UUID.randomUUID()))
                 .isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() ->
-                        commands.apply(
-                                admin,
-                                target,
-                                SanctionKind.SECURITY_LOCK,
-                                "reason",
-                                LocalDateTime.ofInstant(BASE, ZoneOffset.UTC),
-                                UUID.randomUUID()))
+        assertThatThrownBy(() -> commands.apply(
+                        admin,
+                        target,
+                        SanctionKind.SECURITY_LOCK,
+                        "reason",
+                        LocalDateTime.ofInstant(BASE, ZoneOffset.UTC),
+                        UUID.randomUUID()))
                 .isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() ->
-                        new TransactionTemplate(manager)
-                                .execute(ignored -> apply(SanctionKind.SECURITY_LOCK)))
+        assertThatThrownBy(() -> new TransactionTemplate(manager).execute(ignored -> apply(SanctionKind.SECURITY_LOCK)))
                 .isInstanceOf(IllegalTransactionStateException.class);
         assertThat(sanctions.count()).isZero();
         assertThat(members.findAuthVersionById(target)).contains(0L);
@@ -316,12 +298,10 @@ class MemberSanctionIntegrationTests {
         var pool = Executors.newFixedThreadPool(2);
         var start = new CountDownLatch(1);
         try {
-            Callable<Long> call =
-                    () -> {
-                        start.await();
-                        return commands.apply(
-                                admin, target, SanctionKind.SECURITY_LOCK, "reason", end(), key);
-                    };
+            Callable<Long> call = () -> {
+                start.await();
+                return commands.apply(admin, target, SanctionKind.SECURITY_LOCK, "reason", end(), key);
+            };
             var a = pool.submit(call);
             var b = pool.submit(call);
             start.countDown();
@@ -335,34 +315,27 @@ class MemberSanctionIntegrationTests {
 
     @Test
     void loginBlockedOldSessionInvalidatedAndExpiryRequiresFreshLogin() throws Exception {
-        var login =
-                mvc.perform(
-                                post("/api/auth/login")
-                                        .with(csrf())
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content(
-                                                "{\"email\":\""
-                                                        + email
-                                                        + "\",\"password\":\"abcd1234\"}"))
-                        .andExpect(status().isOk())
-                        .andReturn();
+        var login = mvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"abcd1234\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
         var session = (MockHttpSession) login.getRequest().getSession(false);
         apply(SanctionKind.GENERAL_RESTRICTION);
         mvc.perform(get("/api/me").session(session)).andExpect(status().isOk());
         apply(SanctionKind.SECURITY_LOCK);
         mvc.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
-        mvc.perform(
-                        post("/api/auth/login")
-                                .with(csrf())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"email\":\"" + email + "\",\"password\":\"abcd1234\"}"))
+        mvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"abcd1234\"}"))
                 .andExpect(status().isForbidden());
         clock.value = BASE.plusSeconds(3600);
-        mvc.perform(
-                        post("/api/auth/login")
-                                .with(csrf())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"email\":\"" + email + "\",\"password\":\"abcd1234\"}"))
+        mvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"abcd1234\"}"))
                 .andExpect(status().isOk());
         assertThat(members.findAuthVersionById(target)).contains(1L);
     }
@@ -370,8 +343,7 @@ class MemberSanctionIntegrationTests {
     @Test
     void failureToAdvanceAuthenticationRollsBackSanctionAndDoesNotPublish() {
         jdbc.update("UPDATE members SET auth_version=? WHERE id=?", Long.MAX_VALUE, target);
-        assertThatThrownBy(() -> apply(SanctionKind.SECURITY_LOCK))
-                .isInstanceOf(ArithmeticException.class);
+        assertThatThrownBy(() -> apply(SanctionKind.SECURITY_LOCK)).isInstanceOf(ArithmeticException.class);
         assertThat(sanctions.count()).isZero();
         assertThat(members.findAuthVersionById(target)).contains(Long.MAX_VALUE);
         assertThat(stopper.calls).hasValue(0);
@@ -383,20 +355,16 @@ class MemberSanctionIntegrationTests {
         var release = new CountDownLatch(1);
         var pool = Executors.newSingleThreadExecutor();
         try {
-            var writer =
-                    pool.submit(() ->
-                            new TransactionTemplate(manager)
-                                    .executeWithoutResult(ignored -> {
-                                        members.findByIdForUpdate(target).orElseThrow();
-                                        acquired.countDown();
-                                        try {
-                                            if (!release.await(10, TimeUnit.SECONDS))
-                                                throw new IllegalStateException("test timeout");
-                                        } catch (InterruptedException e) {
-                                            Thread.currentThread().interrupt();
-                                            throw new IllegalStateException(e);
-                                        }
-                                    }));
+            var writer = pool.submit(() -> new TransactionTemplate(manager).executeWithoutResult(ignored -> {
+                members.findByIdForUpdate(target).orElseThrow();
+                acquired.countDown();
+                try {
+                    if (!release.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("test timeout");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                }
+            }));
             assertThat(acquired.await(5, TimeUnit.SECONDS)).isTrue();
             assertThat(query.restriction(target).kind()).isEqualTo(SanctionKind.NONE);
             release.countDown();

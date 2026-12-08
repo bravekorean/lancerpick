@@ -16,7 +16,11 @@ export const adminKeys = {
 const fresh = { retry: false, staleTime: 0, gcTime: 0 } as const
 
 export function useAdminProducts(filter: AdminProductFilter, page: number) {
-  return useQuery({ queryKey: adminKeys.list(filter, page), queryFn: ({ signal }) => getAdminProducts(filter, page, signal), ...fresh })
+  return useQuery({
+    queryKey: adminKeys.list(filter, page),
+    queryFn: ({ signal }) => getAdminProducts(filter, page, signal),
+    ...fresh,
+  })
 }
 
 export function useAdminProduct(id: string) {
@@ -24,5 +28,9 @@ export function useAdminProduct(id: string) {
 }
 
 export function useModerationLogs(id: string, page: number) {
-  return useQuery({ queryKey: adminKeys.logs(id, page), queryFn: ({ signal }) => getModerationLogs(id, page, signal), ...fresh })
+  return useQuery({
+    queryKey: adminKeys.logs(id, page),
+    queryFn: ({ signal }) => getModerationLogs(id, page, signal),
+    ...fresh,
+  })
 }

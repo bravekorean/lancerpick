@@ -17,43 +17,46 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "notifications")
 public class Notification {
-  @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
-  private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-  @Column(name = "recipient_id", nullable = false, updatable = false)
-  private long recipientId;
+    @Column(name = "recipient_id", nullable = false, updatable = false)
+    private long recipientId;
 
-  @Column(name = "event_id", nullable = false, updatable = false, columnDefinition = "CHAR(36)")
-  private String eventId;
+    @Column(name = "event_id", nullable = false, updatable = false, columnDefinition = "CHAR(36)")
+    private String eventId;
 
-  @Column(nullable = false, updatable = false, length = 60)
-  private String type;
+    @Column(nullable = false, updatable = false, length = 60)
+    private String type;
 
-  @Column(name = "order_id", updatable = false)
-  private Long orderId;
+    @Column(name = "order_id", updatable = false)
+    private Long orderId;
 
-  @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
-  @Column(name = "read_at")
-  private LocalDateTime readAt;
+    @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
+    @Column(name = "read_at")
+    private LocalDateTime readAt;
 
-  @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private LocalDateTime createdAt;
+    @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
-  protected Notification() {}
+    protected Notification() {}
 
-  public static Notification of(
-      long recipientId, String eventId, String type, Long orderId, LocalDateTime at) {
-    if (recipientId <= 0 || eventId == null || type == null || type.isBlank() || type.length() > 60
-        || (orderId != null && orderId <= 0) || at == null)
-      throw new IllegalArgumentException("Invalid notification");
-    var notification = new Notification();
-    notification.recipientId = recipientId;
-    notification.eventId = eventId;
-    notification.type = type;
-    notification.orderId = orderId;
-    notification.createdAt = at.truncatedTo(ChronoUnit.MICROS);
-    return notification;
-  }
+    public static Notification of(long recipientId, String eventId, String type, Long orderId, LocalDateTime at) {
+        if (recipientId <= 0
+                || eventId == null
+                || type == null
+                || type.isBlank()
+                || type.length() > 60
+                || (orderId != null && orderId <= 0)
+                || at == null) throw new IllegalArgumentException("Invalid notification");
+        var notification = new Notification();
+        notification.recipientId = recipientId;
+        notification.eventId = eventId;
+        notification.type = type;
+        notification.orderId = orderId;
+        notification.createdAt = at.truncatedTo(ChronoUnit.MICROS);
+        return notification;
+    }
 }

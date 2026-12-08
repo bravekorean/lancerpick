@@ -20,13 +20,7 @@ interface Props {
   onMinimize: () => void
   onRestore: () => void
 }
-export function ChatDock({
-  state,
-  onSelect,
-  onClose,
-  onMinimize,
-  onRestore,
-}: Props) {
+export function ChatDock({ state, onSelect, onClose, onMinimize, onRestore }: Props) {
   const headerBottom = useHeaderBottom()
   const list = useRef<HTMLDivElement>(null)
   const conversation = useRef<HTMLDivElement>(null)
@@ -59,18 +53,9 @@ export function ChatDock({
           <Icon name="message" size={24} />
         </button>
       )}
-      <div
-        hidden={state.minimized}
-        className={`${styles.panes} ${state.orderId ? styles.selected : ''}`}
-      >
+      <div hidden={state.minimized} className={`${styles.panes} ${state.orderId ? styles.selected : ''}`}>
         {state.orderId && (
-          <div
-            ref={conversation}
-            role="dialog"
-            aria-label="주문 대화창"
-            tabIndex={-1}
-            className={styles.conversation}
-          >
+          <div ref={conversation} role="dialog" aria-label="주문 대화창" tabIndex={-1} className={styles.conversation}>
             <Conversation
               key={state.orderId}
               orderId={state.orderId}
@@ -81,21 +66,11 @@ export function ChatDock({
             />
           </div>
         )}
-        <div
-          ref={list}
-          role="dialog"
-          aria-label="메시지 목록"
-          tabIndex={-1}
-          className={styles.inbox}
-        >
+        <div ref={list} role="dialog" aria-label="메시지 목록" tabIndex={-1} className={styles.inbox}>
           <div className={styles.heading}>
             <h2>메시지</h2>
             <div>
-              <button
-                type="button"
-                onClick={onMinimize}
-                aria-label="메시지 최소화"
-              >
+              <button type="button" onClick={onMinimize} aria-label="메시지 최소화">
                 ―
               </button>
               <button type="button" onClick={onClose} aria-label="메시지 닫기">
@@ -168,9 +143,7 @@ function ThreadList({
         {query.isError ? (
           <div role="alert">
             <p>
-              {isUnauthorized(query.error)
-                ? '로그인 상태를 다시 확인해 주세요.'
-                : '대화 목록을 불러오지 못했어요.'}
+              {isUnauthorized(query.error) ? '로그인 상태를 다시 확인해 주세요.' : '대화 목록을 불러오지 못했어요.'}
             </p>
             <button type="button" onClick={() => void query.refetch()}>
               다시 조회
@@ -196,11 +169,12 @@ function ThreadList({
                       onClick={() => onSelect(thread.orderId)}
                     >
                       <strong>
-                        {workspace?.newOrderIds.includes(thread.orderId) && <span className={styles.newLabel}>새 메시지</span>}
+                        {workspace?.newOrderIds.includes(thread.orderId) && (
+                          <span className={styles.newLabel}>새 메시지</span>
+                        )}
                         {thread.counterparty.displayName}{' '}
                         <small>
-                          {thread.side === 'BUYER' ? '구매' : '판매'} · 주문 #
-                          {thread.orderId}
+                          {thread.side === 'BUYER' ? '구매' : '판매'} · 주문 #{thread.orderId}
                         </small>
                       </strong>
                       <span>{thread.productTitle}</span>
@@ -211,9 +185,7 @@ function ThreadList({
                       </span>
                       <small>
                         {formatDateTime(thread.activityAt)} ·{' '}
-                        {thread.canSend
-                          ? orderStatusLabel(thread.orderStatus)
-                          : '조회 전용'}
+                        {thread.canSend ? orderStatusLabel(thread.orderStatus) : '조회 전용'}
                       </small>
                     </button>
                   </li>
@@ -221,11 +193,7 @@ function ThreadList({
               </ul>
             )}
             <div className={styles.pager}>
-              <button
-                type="button"
-                disabled={page === 0 || query.isFetching}
-                onClick={() => setPage(page - 1)}
-              >
+              <button type="button" disabled={page === 0 || query.isFetching} onClick={() => setPage(page - 1)}>
                 이전
               </button>
               <span>{page + 1}페이지</span>
@@ -263,8 +231,7 @@ function Conversation({
   onMinimize: () => void
 }) {
   const query = useOrder(orderId)
-  const other =
-    query.data?.buyer.id === memberId ? query.data.seller : query.data?.buyer
+  const other = query.data?.buyer.id === memberId ? query.data.seller : query.data?.buyer
   return (
     <>
       <div className={styles.heading}>
@@ -284,8 +251,7 @@ function Conversation({
         </div>
       </div>
       <Link className={styles.orderLink} to={`/orders/${orderId}`}>
-        주문 #{orderId} ·{' '}
-        {query.data?.productSnapshot.title ?? '주문 상세 보기'} ↗
+        주문 #{orderId} · {query.data?.productSnapshot.title ?? '주문 상세 보기'} ↗
       </Link>
       <div className={styles.conversationBody}>
         {query.isError ? (

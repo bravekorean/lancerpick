@@ -19,8 +19,8 @@ let accountGeneration = 0
 export function captureAccountScope(queryClient: QueryClient): () => boolean {
   const generation = accountGeneration
   const memberId = queryClient.getQueryData<Member | null>(memberQueryKey)?.id
-  return () => generation === accountGeneration
-    && memberId === queryClient.getQueryData<Member | null>(memberQueryKey)?.id
+  return () =>
+    generation === accountGeneration && memberId === queryClient.getQueryData<Member | null>(memberQueryKey)?.id
 }
 
 /**
@@ -106,7 +106,10 @@ const lastRecheckedAt = new WeakMap<QueryClient, number>()
  * - 재확인이 실패해 로그인 상태가 그대로면 같은 상태로는 다시 묻지 않는다(캐시 정리 → 재조회 → 401 반복 방지).
  * 변경 요청(mutation)의 401은 각 화면이 결과를 안내하며 정리하므로 여기서 다루지 않는다.
  */
-export function recheckAfterUnauthorized(queryClient: QueryClient, error: unknown): Promise<RecheckOutcome | undefined> {
+export function recheckAfterUnauthorized(
+  queryClient: QueryClient,
+  error: unknown,
+): Promise<RecheckOutcome | undefined> {
   if (!isUnauthorized(error)) return Promise.resolve(undefined)
   const pending = pendingRechecks.get(queryClient)
   if (pending) return pending

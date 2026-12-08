@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Profile("!demo")   // demo 프로필에서는 인증 기능을 만들지 않는다
+@Profile("!demo") // demo 프로필에서는 인증 기능을 만들지 않는다
 @RequestMapping("/api/auth")
 public class AuthController {
 
@@ -31,8 +31,8 @@ public class AuthController {
 
     /** POST /api/auth/login — 성공 시 200 Member, 실패 시 401 INVALID_CREDENTIALS */
     @PostMapping("/login")
-    public ResponseEntity<MemberResponse> login(@Valid @RequestBody LoginRequest loginRequest,
-            HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<MemberResponse> login(
+            @Valid @RequestBody LoginRequest loginRequest, HttpServletRequest request, HttpServletResponse response) {
         MemberResponse member = authService.login(loginRequest, request, response);
         // 로그인 트랜잭션·세션 저장이 끝난 뒤 별도 트랜잭션으로 비밀번호 변경 권고(U6). 실패해도 로그인은 성공으로 둔다.
         passwordRecommendations.issueAfterLogin(Long.parseLong(member.id()));
@@ -41,8 +41,8 @@ public class AuthController {
 
     /** POST /api/auth/logout — 로그인한 회원만. 성공 시 204 */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response,
-            Authentication authentication) {
+    public ResponseEntity<Void> logout(
+            HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         authService.logout(request, response, authentication);
         return ResponseEntity.noContent().build();
     }

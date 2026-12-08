@@ -33,8 +33,8 @@ public class SmtpAccountMailSender implements AccountMailSender {
     private final String from;
     private final ThreadPoolExecutor worker;
 
-    public SmtpAccountMailSender(JavaMailSender mailSender, AccountMailDeliveryRecorder recorder, String from,
-            int queueCapacity) {
+    public SmtpAccountMailSender(
+            JavaMailSender mailSender, AccountMailDeliveryRecorder recorder, String from, int queueCapacity) {
         if (from == null || from.isBlank()) {
             throw new IllegalStateException("lancerpick.mail.from must not be blank when mail is enabled");
         }
@@ -45,12 +45,18 @@ public class SmtpAccountMailSender implements AccountMailSender {
         this.recorder = recorder;
         this.from = from.trim();
         // 스레드 1개 + 고정 크기 큐. 가득 차면 AbortPolicy로 RejectedExecutionException → false.
-        this.worker = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
-                new ArrayBlockingQueue<>(queueCapacity), runnable -> {
+        this.worker = new ThreadPoolExecutor(
+                1,
+                1,
+                0L,
+                TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(queueCapacity),
+                runnable -> {
                     Thread thread = new Thread(runnable, "account-mail-sender");
                     thread.setDaemon(true);
                     return thread;
-                }, new ThreadPoolExecutor.AbortPolicy());
+                },
+                new ThreadPoolExecutor.AbortPolicy());
     }
 
     @Override
@@ -84,7 +90,7 @@ public class SmtpAccountMailSender implements AccountMailSender {
         if (failure != null) {
             log.warn("account mail send failed challengeId={} code={}", mail.challengeId(), failure);
         }
-        if (mail.tracked()) record(mail.challengeId(), failure);   // 안내 메일(challengeId 없음)은 기록하지 않는다.
+        if (mail.tracked()) record(mail.challengeId(), failure); // 안내 메일(challengeId 없음)은 기록하지 않는다.
     }
 
     private void record(long challengeId, String failure) {
@@ -96,7 +102,9 @@ public class SmtpAccountMailSender implements AccountMailSender {
             }
         } catch (RuntimeException e) {
             // 기록 실패로 발송 스레드가 멈추지 않게 한다. 행은 PENDING으로 남는다.
-            log.error("account mail delivery status not recorded challengeId={} type={}", challengeId,
+            log.error(
+                    "account mail delivery status not recorded challengeId={} type={}",
+                    challengeId,
                     e.getClass().getName());
         }
     }

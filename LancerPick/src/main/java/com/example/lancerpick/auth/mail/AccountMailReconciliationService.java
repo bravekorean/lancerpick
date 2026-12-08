@@ -15,21 +15,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 public class AccountMailReconciliationService {
-  private final AccountChallengeRepository challenges;
-  private final Clock clock;
+    private final AccountChallengeRepository challenges;
+    private final Clock clock;
 
-  public AccountMailReconciliationService(AccountChallengeRepository challenges, Clock clock) {
-    this.challenges = challenges;
-    this.clock = clock;
-  }
+    public AccountMailReconciliationService(AccountChallengeRepository challenges, Clock clock) {
+        this.challenges = challenges;
+        this.clock = clock;
+    }
 
-  @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
-  public int reconcile(int staleMinutes, int limit) {
-    if (staleMinutes < 1 || limit < 1 || limit > 100)
-      throw new IllegalArgumentException("Invalid mail reconciliation bounds");
-    var cutoff = UtcTimes.nowMicros(clock).minusMinutes(staleMinutes);
-    if (cutoff.isBefore(LocalDateTime.of(1000, 1, 1, 0, 0))) return 0;
-    var ids = challenges.stalePendingIds(cutoff, PageRequest.of(0, limit));
-    return ids.isEmpty() ? 0 : challenges.markDeliveryUnknown(ids, cutoff);
-  }
+    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+    public int reconcile(int staleMinutes, int limit) {
+        if (staleMinutes < 1 || limit < 1 || limit > 100)
+            throw new IllegalArgumentException("Invalid mail reconciliation bounds");
+        var cutoff = UtcTimes.nowMicros(clock).minusMinutes(staleMinutes);
+        if (cutoff.isBefore(LocalDateTime.of(1000, 1, 1, 0, 0))) return 0;
+        var ids = challenges.stalePendingIds(cutoff, PageRequest.of(0, limit));
+        return ids.isEmpty() ? 0 : challenges.markDeliveryUnknown(ids, cutoff);
+    }
 }

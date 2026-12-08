@@ -1,13 +1,13 @@
 package com.example.lancerpick.order.entity;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.example.lancerpick.common.exception.BusinessException;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OrderHistoryTests {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 2, 6, 0);
@@ -28,33 +28,32 @@ class OrderHistoryTests {
 
     @Test
     void 주문ID가_없거나_양수가_아니면_거절한다() {
-        for (Long id : new Long[]{null, 0L, -1L}) {
+        for (Long id : new Long[] {null, 0L, -1L}) {
             assertInvalid(() -> OrderHistory.created(id, 3L, NOW));
         }
     }
 
     @Test
     void 구매자ID가_없거나_양수가_아니면_거절한다() {
-        for (Long id : new Long[]{null, 0L, -1L}) {
+        for (Long id : new Long[] {null, 0L, -1L}) {
             assertInvalid(() -> OrderHistory.created(15L, id, NOW));
         }
     }
 
     @Test
     void 시각이_없거나_DB범위를_벗어나면_거절한다() {
-        for (LocalDateTime time : new LocalDateTime[]{null,
-                LocalDateTime.of(999, 12, 31, 23, 59),
-                LocalDateTime.of(10000, 1, 1, 0, 0)}) {
+        for (LocalDateTime time :
+                new LocalDateTime[] {null, LocalDateTime.of(999, 12, 31, 23, 59), LocalDateTime.of(10000, 1, 1, 0, 0)
+                }) {
             assertInvalid(() -> OrderHistory.created(15L, 3L, time));
         }
     }
 
     @Test
     void DB시각_범위의_양끝을_허용한다() {
-        assertThatCode(() -> OrderHistory.created(15L, 3L,
-                LocalDateTime.of(1000, 1, 1, 0, 0))).doesNotThrowAnyException();
-        assertThatCode(() -> OrderHistory.created(15L, 3L,
-                LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999999000)))
+        assertThatCode(() -> OrderHistory.created(15L, 3L, LocalDateTime.of(1000, 1, 1, 0, 0)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> OrderHistory.created(15L, 3L, LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999999000)))
                 .doesNotThrowAnyException();
     }
 
@@ -66,10 +65,9 @@ class OrderHistoryTests {
     }
 
     private void assertInvalid(Runnable action) {
-        assertThatThrownBy(action::run)
-                .isInstanceOfSatisfying(BusinessException.class, exception -> {
-                    assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
-                    assertThat(exception.code()).isEqualTo("VALIDATION_FAILED");
-                });
+        assertThatThrownBy(action::run).isInstanceOfSatisfying(BusinessException.class, exception -> {
+            assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(exception.code()).isEqualTo("VALIDATION_FAILED");
+        });
     }
 }

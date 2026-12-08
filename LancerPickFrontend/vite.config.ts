@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
   const personal = existsSync(keysPath) ? parseEnv(readFileSync(keysPath, 'utf8')) : {}
   const standard = loadEnv(mode, root, 'VITE_TOSS_CLIENT_KEY')
   // 개인 파일 전체나 서버 시크릿을 브라우저에 주입하지 않는다. 빈 셸 값은 검사 시 SDK를 끈다.
-  const clientKey = process.env.VITE_TOSS_CLIENT_KEY ?? personal.VITE_TOSS_CLIENT_KEY ?? standard.VITE_TOSS_CLIENT_KEY ?? ''
+  const clientKey =
+    process.env.VITE_TOSS_CLIENT_KEY ?? personal.VITE_TOSS_CLIENT_KEY ?? standard.VITE_TOSS_CLIENT_KEY ?? ''
   if (clientKey && clientKey !== 'CHANGE_ME' && !/^test_gck_[A-Za-z0-9_]+$/.test(clientKey)) {
     throw new Error('VITE_TOSS_CLIENT_KEY에는 토스 테스트 gck 클라이언트 키만 설정해 주세요.')
   }
@@ -23,7 +24,15 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       fs: {
         // 기본 민감 파일 차단을 유지하면서 사용자 지정 개인 파일도 원문 제공하지 않는다.
-        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '**/keys.env'],
+        deny: [
+          '.env',
+          '.env.*',
+          '*.{crt,pem,key,p12,pfx,cer,der}',
+          '.npmrc',
+          '.yarnrc.yml',
+          '**/.git/**',
+          '**/keys.env',
+        ],
       },
       proxy: {
         '/ws': {

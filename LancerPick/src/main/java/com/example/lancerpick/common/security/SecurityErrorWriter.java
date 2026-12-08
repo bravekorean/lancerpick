@@ -14,13 +14,16 @@ import tools.jackson.databind.json.JsonMapper;
 public class SecurityErrorWriter {
     private final JsonMapper mapper;
 
-    public SecurityErrorWriter(JsonMapper mapper) { this.mapper = mapper; }
+    public SecurityErrorWriter(JsonMapper mapper) {
+        this.mapper = mapper;
+    }
 
-    public void write(HttpServletRequest request, HttpServletResponse response,
-            int status, String code, String message) throws IOException {
+    public void write(HttpServletRequest request, HttpServletResponse response, int status, String code, String message)
+            throws IOException {
         response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write(mapper.writeValueAsString(
-                new ApiError(code, message, List.of(), TraceIdFilter.traceId(request))));
+        response.getWriter()
+                .write(mapper.writeValueAsString(
+                        new ApiError(code, message, List.of(), TraceIdFilter.traceId(request))));
     }
 }

@@ -39,8 +39,8 @@ public class ProductFavoriteService {
         long count = queries.count(memberId);
         long offset = (long) page * size;
         var items = offset < count ? queries.find(memberId, size, offset) : List.<ProductSummaryResponse>of();
-        return new PageResponse<>(items, page, size, count,
-                (int) Math.min(Integer.MAX_VALUE, count / size + (count % size == 0 ? 0 : 1)));
+        return new PageResponse<>(items, page, size, count, (int)
+                Math.min(Integer.MAX_VALUE, count / size + (count % size == 0 ? 0 : 1)));
     }
 
     @Transactional(readOnly = true)

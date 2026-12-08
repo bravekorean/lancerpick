@@ -45,7 +45,7 @@ public class SessionAuthVersionFilter extends OncePerRequestFilter {
                 && isStale(member)) {
             HttpSession session = request.getSession(false);
             if (session != null) {
-                session.invalidate();   // 세션에 있던 CSRF 토큰도 함께 사라진다
+                session.invalidate(); // 세션에 있던 CSRF 토큰도 함께 사라진다
             }
             contextHolder.clearContext();
         }
@@ -55,7 +55,7 @@ public class SessionAuthVersionFilter extends OncePerRequestFilter {
     private boolean isStale(LoginMember member) {
         Optional<Long> current = authVersionLookup.currentAuthVersion(member.memberId());
         if (current.isEmpty()) {
-            return true;   // 회원이 없어졌으면 세션도 유효하지 않다
+            return true; // 회원이 없어졌으면 세션도 유효하지 않다
         }
         return !current.get().equals(member.authVersion());
     }

@@ -27,12 +27,14 @@ public class AdminOutboxController {
     }
 
     @GetMapping("/api/admin/outbox-events")
-    public ResponseEntity<PageResponse<OutboxIssue>> issues(Authentication authentication,
+    public ResponseEntity<PageResponse<OutboxIssue>> issues(
+            Authentication authentication,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long orderId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(outbox.issues(currentMemberId.require(authentication), status, orderId, page, size));
     }
 }

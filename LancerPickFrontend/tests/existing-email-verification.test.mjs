@@ -8,18 +8,35 @@ import { createServer } from 'vite'
 import { requestExistingEmailVerification, verifyExistingEmail } from '../src/features/auth/api.ts'
 import { clearCsrfToken } from '../src/shared/api/client.ts'
 
-const server = await createServer({ configFile: false, cacheDir: 'node_modules/.vite-test-existing-email',
-  server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom' })
+const server = await createServer({
+  configFile: false,
+  cacheDir: 'node_modules/.vite-test-existing-email',
+  server: { middlewareMode: true, ws: false, watch: null },
+  appType: 'custom',
+})
 const { EmailVerificationCard } = await server.ssrLoadModule('/src/features/auth/components/EmailVerificationCard.tsx')
 const { EmailVerificationPage } = await server.ssrLoadModule('/src/features/auth/pages/EmailVerificationPage.tsx')
-after(async () => { await server.close() })
+after(async () => {
+  await server.close()
+})
 
 const original = globalThis.fetch
-afterEach(() => { globalThis.fetch = original; clearCsrfToken() })
-const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+afterEach(() => {
+  globalThis.fetch = original
+  clearCsrfToken()
+})
+const json = (value, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const TOKEN = 'A'.repeat(42) + 'g'
-const member = { id: '9007199254740993', email: 'old@example.com', displayName: '기존 회원', role: 'USER',
-  hasSellerProfile: false, displayNameChangeAvailableAt: null, emailVerified: false }
+const member = {
+  id: '9007199254740993',
+  email: 'old@example.com',
+  displayName: '기존 회원',
+  role: 'USER',
+  hasSellerProfile: false,
+  displayNameChangeAvailableAt: null,
+  emailVerified: false,
+}
 
 test('request and verify are single CSRF POSTs to the documented paths', async () => {
   const calls = []
@@ -49,9 +66,18 @@ test('a network failure during verification is not retried', async () => {
 
 test('commands are not sent when the account changed after the click', async () => {
   let calls = 0
-  globalThis.fetch = async () => { calls++; return json({}) }
-  await assert.rejects(requestExistingEmailVerification(() => false), (e) => e.name === 'AbortError')
-  await assert.rejects(verifyExistingEmail(TOKEN, () => false), (e) => e.name === 'AbortError')
+  globalThis.fetch = async () => {
+    calls++
+    return json({})
+  }
+  await assert.rejects(
+    requestExistingEmailVerification(() => false),
+    (e) => e.name === 'AbortError',
+  )
+  await assert.rejects(
+    verifyExistingEmail(TOKEN, () => false),
+    (e) => e.name === 'AbortError',
+  )
   assert.equal(calls, 0)
 })
 
@@ -59,19 +85,39 @@ function render(url, path, element, me) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
   client.setQueryData(['auth', 'me'], me)
   try {
-    return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] },
-      createElement(QueryClientProvider, { client }, createElement(Routes, null, createElement(Route, { path, element })))))
-  } finally { client.clear() }
+    return renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [url] },
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(Routes, null, createElement(Route, { path, element })),
+        ),
+      ),
+    )
+  } finally {
+    client.clear()
+  }
 }
 
 test('profile card offers the mail only to unverified members and keeps trading available', () => {
-  const unverified = render('/mypage/profile', '/mypage/profile', createElement(EmailVerificationCard, { member }), member)
+  const unverified = render(
+    '/mypage/profile',
+    '/mypage/profile',
+    createElement(EmailVerificationCard, { member }),
+    member,
+  )
   assert.match(unverified, /아직 인증하지 않았어요/)
   assert.match(unverified, /로그인과 거래는 그대로/)
   assert.match(unverified, /<button[^>]*>인증 메일 받기<\/button>/)
 
-  const verified = render('/mypage/profile', '/mypage/profile',
-    createElement(EmailVerificationCard, { member: { ...member, emailVerified: true } }), member)
+  const verified = render(
+    '/mypage/profile',
+    '/mypage/profile',
+    createElement(EmailVerificationCard, { member: { ...member, emailVerified: true } }),
+    member,
+  )
   assert.match(verified, /인증 완료/)
   assert.doesNotMatch(verified, /<button/)
 })
@@ -88,7 +134,12 @@ test('link page needs a click to verify, asks to sign in when logged out and nev
   assert.match(signedOut, /href="\/login"/)
   assert.doesNotMatch(signedOut, /<button/)
 
-  const broken = render('/mypage/email-verification#token=short', '/mypage/email-verification', createElement(EmailVerificationPage), member)
+  const broken = render(
+    '/mypage/email-verification#token=short',
+    '/mypage/email-verification',
+    createElement(EmailVerificationPage),
+    member,
+  )
   assert.match(broken, /이 링크로는 인증할 수 없어요/)
   assert.match(broken, /href="\/mypage\/profile"/)
 })

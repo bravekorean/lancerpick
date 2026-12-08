@@ -46,8 +46,7 @@ public class AdminInquiryService {
     private static final String FORBIDDEN_MESSAGE = "관리자만 운영 문의를 처리할 수 있습니다.";
     private static final Set<String> STATUSES =
             Set.of(SupportInquiry.OPEN, SupportInquiry.IN_REVIEW, SupportInquiry.CLOSED);
-    private static final Set<String> TYPES =
-            Set.of(SupportInquiry.CANCELLATION_REVIEW, SupportInquiry.GENERAL);
+    private static final Set<String> TYPES = Set.of(SupportInquiry.CANCELLATION_REVIEW, SupportInquiry.GENERAL);
 
     private final AdminInquiryQueries queries;
     private final SupportInquiryRepository inquiries;
@@ -105,8 +104,8 @@ public class AdminInquiryService {
         if (!inquiry.isOpen()) return detailOf(inquiry);
         var request = request(inquiry);
         if (request != null && request.getStatus() == CancellationRequestStatus.PENDING)
-            throw new BusinessException(HttpStatus.CONFLICT, "REQUEST_STILL_PENDING",
-                    "대기 중인 취소 요청은 승인 또는 거절로 처리해 주세요.");
+            throw new BusinessException(
+                    HttpStatus.CONFLICT, "REQUEST_STILL_PENDING", "대기 중인 취소 요청은 승인 또는 거절로 처리해 주세요.");
         LocalDateTime at = UtcTimes.nowMicros(clock);
         inquiry.close(adminId, at);
         inquiries.flush();
@@ -115,7 +114,8 @@ public class AdminInquiryService {
 
     private Detail detailOf(SupportInquiry inquiry) {
         var request = request(inquiry);
-        OrderSummary order = inquiry.getOrderId() == null ? null
+        OrderSummary order = inquiry.getOrderId() == null
+                ? null
                 : orders.findById(inquiry.getOrderId())
                         .map(o -> new OrderSummary(
                                 o.getId().toString(),
@@ -126,7 +126,8 @@ public class AdminInquiryService {
                                 party(o.getBuyerId()),
                                 party(o.getSellerId())))
                         .orElse(null);
-        CancellationSummary cancellation = request == null ? null
+        CancellationSummary cancellation = request == null
+                ? null
                 : new CancellationSummary(
                         request.getId().toString(),
                         request.getStatus().name(),
@@ -141,7 +142,9 @@ public class AdminInquiryService {
                 inquiry.getStatus(),
                 inquiry.getSubject(),
                 party(inquiry.getRequesterId()),
-                inquiry.getAssignedAdminId() == null ? null : inquiry.getAssignedAdminId().toString(),
+                inquiry.getAssignedAdminId() == null
+                        ? null
+                        : inquiry.getAssignedAdminId().toString(),
                 at(inquiry.getCreatedAt()),
                 at(inquiry.getUpdatedAt()),
                 at(inquiry.getResolvedAt()),
@@ -152,26 +155,28 @@ public class AdminInquiryService {
 
     private static List<String> allowedActions(SupportInquiry inquiry, CancellationRequest request) {
         if (!inquiry.isOpen()) return List.of();
-        if (inquiry.isCancellationReview() && request != null
+        if (inquiry.isCancellationReview()
+                && request != null
                 && request.getStatus() == CancellationRequestStatus.PENDING) return List.of(APPROVE, REJECT);
         return List.of(CLOSE);
     }
 
     private CancellationRequest request(SupportInquiry inquiry) {
-        return inquiry.getCancellationRequestId() == null ? null
+        return inquiry.getCancellationRequestId() == null
+                ? null
                 : requests.findById(inquiry.getCancellationRequestId()).orElse(null);
     }
 
     private Party party(long memberId) {
-        return new Party(Long.toString(memberId),
+        return new Party(
+                Long.toString(memberId),
                 members.findById(memberId).map(m -> m.getDisplayName()).orElse(null));
     }
 
     private static String option(String raw, Set<String> allowed, String field) {
         if (raw == null) return null;
         if (!allowed.contains(raw))
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
-                    field + " 값이 올바르지 않습니다.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", field + " 값이 올바르지 않습니다.");
         return raw;
     }
 

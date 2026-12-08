@@ -1,7 +1,5 @@
 package com.example.lancerpick.auth;
 
-import com.example.lancerpick.support.TestMembers;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.lancerpick.common.security.AuthenticatedMember;
 import com.example.lancerpick.support.IntegrationTest;
+import com.example.lancerpick.support.TestMembers;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -40,8 +39,11 @@ class AuthLoginIntegrationTests {
     private static final String EMAIL_PREFIX = "login-it-";
     private static final String PASSWORD = "abcd1234";
 
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @AfterEach
     void removeOnlyThisTestsMembers() {
@@ -88,8 +90,10 @@ class AuthLoginIntegrationTests {
 
         Authentication authentication = savedAuthentication(session);
         assertThat(authentication.getPrincipal()).isInstanceOf(AuthenticatedMember.class);
-        assertThat(((AuthenticatedMember) authentication.getPrincipal()).memberId()).isEqualTo(id);
-        assertThat(authentication.getAuthorities()).extracting(GrantedAuthority::getAuthority)
+        assertThat(((AuthenticatedMember) authentication.getPrincipal()).memberId())
+                .isEqualTo(id);
+        assertThat(authentication.getAuthorities())
+                .extracting(GrantedAuthority::getAuthority)
                 .containsExactly("ROLE_ADMIN");
         assertThat(authentication.getCredentials()).isNull();
     }
@@ -100,8 +104,11 @@ class AuthLoginIntegrationTests {
         MockHttpSession session = new MockHttpSession();
         String before = session.getId();
 
-        mvc.perform(post("/api/auth/login").session(session).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content(body(email, PASSWORD)))
+        mvc.perform(post("/api/auth/login")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(email, PASSWORD)))
                 .andExpect(status().isOk());
 
         assertThat(session.getId()).isNotEqualTo(before);
@@ -137,13 +144,17 @@ class AuthLoginIntegrationTests {
     @Test
     void passwordIsNotTrimmed() throws Exception {
         String email = signupMember("공백");
-        login(email, " " + PASSWORD).andExpect(status().isUnauthorized())
+        login(email, " " + PASSWORD)
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
     }
 
     @Test
     void missingFieldsAreRejected() throws Exception {
-        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
@@ -151,7 +162,9 @@ class AuthLoginIntegrationTests {
     @Test
     void loginWithoutCsrfTokenIsForbidden() throws Exception {
         String email = signupMember("CSRF");
-        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body(email, PASSWORD)))
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(email, PASSWORD)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
     }
@@ -159,18 +172,25 @@ class AuthLoginIntegrationTests {
     @Test
     void patchMeChangesDisplayNameOfLoggedInMemberOnly() throws Exception {
         String email = signupMember("변경전");
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
 
-        mvc.perform(patch("/api/me").session(session).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"displayName\":\"  변경후  \"}"))
+        mvc.perform(patch("/api/me")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"  변경후  \"}"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.displayName").value("변경후"));
         assertThat(jdbc.queryForObject("SELECT display_name FROM members WHERE email = ?", String.class, email))
                 .isEqualTo("변경후");
 
-        mvc.perform(patch("/api/me").session(session).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"displayName\":\"   \"}"))
+        mvc.perform(patch("/api/me")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"   \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         assertThat(jdbc.queryForObject("SELECT display_name FROM members WHERE email = ?", String.class, email))
@@ -180,10 +200,10 @@ class AuthLoginIntegrationTests {
     @Test
     void logoutEndsSession() throws Exception {
         String email = signupMember("로그아웃");
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
 
-        mvc.perform(post("/api/auth/logout").session(session).with(csrf()))
-                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/logout").session(session).with(csrf())).andExpect(status().isNoContent());
 
         assertThat(session.isInvalid()).isTrue();
         mvc.perform(get("/api/me").session(session))
@@ -194,7 +214,9 @@ class AuthLoginIntegrationTests {
     @Test
     void anonymousCannotUseMeOrLogout() throws Exception {
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
-        mvc.perform(patch("/api/me").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/me")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"displayName\":\"익명\"}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/logout").with(csrf())).andExpect(status().isUnauthorized());
@@ -202,15 +224,19 @@ class AuthLoginIntegrationTests {
 
     private String signupMember(String displayName) throws Exception {
         String email = EMAIL_PREFIX + UUID.randomUUID().toString().substring(0, 12) + "@example.com";
-        mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/members")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(TestMembers.signupJson(jdbc, email, PASSWORD, displayName)))
                 .andExpect(status().isCreated());
         return email;
     }
 
     private ResultActions login(String email, String password) throws Exception {
-        return mvc.perform(post("/api/auth/login").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(body(email, password)));
+        return mvc.perform(post("/api/auth/login")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body(email, password)));
     }
 
     private static String body(String email, String password) {
@@ -226,13 +252,12 @@ class AuthLoginIntegrationTests {
     private static SecurityContext savedContextOrNull(MvcResult result) {
         var session = result.getRequest().getSession(false);
         if (session == null) return null;
-        return (SecurityContext) session.getAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        return (SecurityContext) session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
     }
 
     private static Authentication savedAuthentication(MockHttpSession session) {
-        SecurityContext context = (SecurityContext) session.getAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        SecurityContext context = (SecurityContext)
+                session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
         assertThat(context).isNotNull();
         return context.getAuthentication();
     }

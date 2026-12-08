@@ -1,13 +1,17 @@
 import { apiRequest, isUnauthorized } from '../../shared/api/client.ts'
 import type {
-  ChangePasswordInput, LoginInput, Member, PasswordResetAccepted, PasswordResetInput, SignupEmailVerification,
-  SignupInput, UpdateMeInput,
+  ChangePasswordInput,
+  LoginInput,
+  Member,
+  PasswordResetAccepted,
+  PasswordResetInput,
+  SignupEmailVerification,
+  SignupInput,
+  UpdateMeInput,
 } from './types.ts'
 
 /** 로그인 안 한 상태(401)는 오류가 아니라 null로 돌려준다. 그 밖의 오류는 그대로 던진다. */
-export async function getCurrentMember(
-  signal?: AbortSignal,
-): Promise<Member | null> {
+export async function getCurrentMember(signal?: AbortSignal): Promise<Member | null> {
   try {
     return await getMemberSession(signal)
   } catch (error) {

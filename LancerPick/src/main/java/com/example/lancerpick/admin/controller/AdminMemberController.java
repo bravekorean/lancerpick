@@ -23,70 +23,69 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("!demo")
 @RequestMapping("/api/admin/members")
 public class AdminMemberController {
-  private final AdminMemberService queries;
-  private final MemberSanctionCommandService commands;
-  private final CurrentMemberId members;
+    private final AdminMemberService queries;
+    private final MemberSanctionCommandService commands;
+    private final CurrentMemberId members;
 
-  public AdminMemberController(
-      AdminMemberService queries, MemberSanctionCommandService commands, CurrentMemberId members) {
-    this.queries = queries;
-    this.commands = commands;
-    this.members = members;
-  }
+    public AdminMemberController(
+            AdminMemberService queries, MemberSanctionCommandService commands, CurrentMemberId members) {
+        this.queries = queries;
+        this.commands = commands;
+        this.members = members;
+    }
 
-  @GetMapping
-  public ResponseEntity<PageResponse<AdminMemberResponses.Summary>> list(
-      Authentication authentication,
-      @RequestParam(required = false) String q,
-      @RequestParam(required = false) String restriction,
-      @RequestParam(defaultValue = "0") int page,
-      @RequestParam(defaultValue = "20") int size) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(queries.list(members.require(authentication), q, restriction, page, size));
-  }
+    @GetMapping
+    public ResponseEntity<PageResponse<AdminMemberResponses.Summary>> list(
+            Authentication authentication,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String restriction,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(queries.list(members.require(authentication), q, restriction, page, size));
+    }
 
-  @GetMapping("/{memberId}")
-  public ResponseEntity<AdminMemberResponses.Detail> detail(
-      Authentication authentication, @PathVariable long memberId) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(queries.detail(members.require(authentication), memberId));
-  }
+    @GetMapping("/{memberId}")
+    public ResponseEntity<AdminMemberResponses.Detail> detail(
+            Authentication authentication, @PathVariable long memberId) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(queries.detail(members.require(authentication), memberId));
+    }
 
-  @GetMapping("/{memberId}/sanctions")
-  public ResponseEntity<PageResponse<AdminMemberResponses.Sanction>> history(
-      Authentication authentication,
-      @PathVariable long memberId,
-      @RequestParam(defaultValue = "0") int page,
-      @RequestParam(defaultValue = "20") int size) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(queries.history(members.require(authentication), memberId, page, size));
-  }
+    @GetMapping("/{memberId}/sanctions")
+    public ResponseEntity<PageResponse<AdminMemberResponses.Sanction>> history(
+            Authentication authentication,
+            @PathVariable long memberId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(queries.history(members.require(authentication), memberId, page, size));
+    }
 
-  @PostMapping("/{memberId}/sanctions")
-  public ResponseEntity<AdminMemberResponses.Applied> apply(
-      Authentication authentication,
-      @PathVariable long memberId,
-      @RequestBody AdminMemberSanctionRequest request) {
-    long actor = members.require(authentication);
-    var parsed = request.parse();
-    long id =
-        commands.apply(
-            actor, memberId, parsed.kind(), request.reason(), parsed.endsAt(), parsed.requestKey());
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(new AdminMemberResponses.Applied(Long.toString(memberId), Long.toString(id)));
-  }
+    @PostMapping("/{memberId}/sanctions")
+    public ResponseEntity<AdminMemberResponses.Applied> apply(
+            Authentication authentication,
+            @PathVariable long memberId,
+            @RequestBody AdminMemberSanctionRequest request) {
+        long actor = members.require(authentication);
+        var parsed = request.parse();
+        long id =
+                commands.apply(actor, memberId, parsed.kind(), request.reason(), parsed.endsAt(), parsed.requestKey());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new AdminMemberResponses.Applied(Long.toString(memberId), Long.toString(id)));
+    }
 
-  @PostMapping("/{memberId}/sanctions/{sanctionId}/revoke")
-  public ResponseEntity<Void> revoke(
-      Authentication authentication,
-      @PathVariable long memberId,
-      @PathVariable long sanctionId,
-      @RequestBody AdminMemberSanctionRequest.Revoke request) {
-    commands.revoke(members.require(authentication), memberId, sanctionId, request.reason());
-    return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
-  }
+    @PostMapping("/{memberId}/sanctions/{sanctionId}/revoke")
+    public ResponseEntity<Void> revoke(
+            Authentication authentication,
+            @PathVariable long memberId,
+            @PathVariable long sanctionId,
+            @RequestBody AdminMemberSanctionRequest.Revoke request) {
+        commands.revoke(members.require(authentication), memberId, sanctionId, request.reason());
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
 }

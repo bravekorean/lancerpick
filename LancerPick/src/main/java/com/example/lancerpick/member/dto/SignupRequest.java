@@ -12,19 +12,13 @@ import jakarta.validation.constraints.Pattern;
  * toString에 비밀번호·증명이 찍히지 않도록 record 기본 toString을 덮어쓴다.
  */
 public record SignupRequest(
-        @NotNull
-        String email,
+        @NotNull String email,
 
-        @NotNull
-        @Pattern(regexp = PasswordRules.PATTERN)
-        String password,
+        @NotNull @Pattern(regexp = PasswordRules.PATTERN) String password,
 
-        @NotNull
-        String displayName,
+        @NotNull String displayName,
 
-        @NotNull
-        String emailVerificationProof
-) {
+        @NotNull String emailVerificationProof) {
     @Override
     public String toString() {
         return "SignupRequest[email=***, password=***, displayName=" + displayName + ", emailVerificationProof=***]";

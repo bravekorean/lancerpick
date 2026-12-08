@@ -34,47 +34,57 @@ public class AdminInquiryController {
     private final AdminCancellationReviewService reviews;
     private final CurrentMemberId currentMemberId;
 
-    public AdminInquiryController(AdminInquiryService inquiries, AdminCancellationReviewService reviews,
-            CurrentMemberId currentMemberId) {
+    public AdminInquiryController(
+            AdminInquiryService inquiries, AdminCancellationReviewService reviews, CurrentMemberId currentMemberId) {
         this.inquiries = inquiries;
         this.reviews = reviews;
         this.currentMemberId = currentMemberId;
     }
 
     @GetMapping
-    public ResponseEntity<PageResponse<Summary>> list(Authentication authentication,
+    public ResponseEntity<PageResponse<Summary>> list(
+            Authentication authentication,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String type,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(inquiries.list(currentMemberId.require(authentication), status, type, page, size));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Detail> detail(Authentication authentication, @PathVariable("id") @Min(1) long id) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(inquiries.detail(currentMemberId.require(authentication), id));
     }
 
     @PostMapping("/{id}/approve")
-    public ResponseEntity<AdminCancellationReviewResponse> approve(Authentication authentication,
-            @PathVariable("id") @Min(1) long id, @RequestBody AdminInquiryDecisionRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+    public ResponseEntity<AdminCancellationReviewResponse> approve(
+            Authentication authentication,
+            @PathVariable("id") @Min(1) long id,
+            @RequestBody AdminInquiryDecisionRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(reviews.approve(currentMemberId.require(authentication), id, request.reason()));
     }
 
     @PostMapping("/{id}/reject")
-    public ResponseEntity<AdminCancellationReviewResponse> reject(Authentication authentication,
-            @PathVariable("id") @Min(1) long id, @RequestBody AdminInquiryDecisionRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+    public ResponseEntity<AdminCancellationReviewResponse> reject(
+            Authentication authentication,
+            @PathVariable("id") @Min(1) long id,
+            @RequestBody AdminInquiryDecisionRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(reviews.reject(currentMemberId.require(authentication), id, request.reason()));
     }
 
     /** 승인·거절할 수 없게 된 문의 종료. 본문 없음. */
     @PostMapping("/{id}/close")
     public ResponseEntity<Detail> close(Authentication authentication, @PathVariable("id") @Min(1) long id) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(inquiries.close(currentMemberId.require(authentication), id));
     }
 }

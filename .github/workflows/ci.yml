@@ -74,6 +74,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Test API clients
         run: npm run test:api
 

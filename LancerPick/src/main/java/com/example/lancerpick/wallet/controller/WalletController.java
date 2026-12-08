@@ -31,15 +31,18 @@ public class WalletController {
 
     @GetMapping
     public ResponseEntity<WalletBalanceResponse> balance(Authentication authentication) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(wallets.getBalance(currentMemberId.require(authentication)));
     }
 
     @GetMapping("/entries")
-    public ResponseEntity<PageResponse<WalletEntryResponse>> entries(Authentication authentication,
+    public ResponseEntity<PageResponse<WalletEntryResponse>> entries(
+            Authentication authentication,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(wallets.getEntries(currentMemberId.require(authentication), page, size));
     }
 }

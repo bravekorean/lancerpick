@@ -41,8 +41,12 @@ public class ApiExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력값을 확인해 주세요.", fields, request);
     }
 
-    @ExceptionHandler({MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class,
-            HandlerMethodValidationException.class, MissingServletRequestParameterException.class})
+    @ExceptionHandler({
+        MethodArgumentTypeMismatchException.class,
+        HttpMessageNotReadableException.class,
+        HandlerMethodValidationException.class,
+        MissingServletRequestParameterException.class
+    })
     ResponseEntity<ApiError> invalidInput(Exception exception, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력 형식과 범위를 확인해 주세요.", List.of(), request);
     }
@@ -64,16 +68,26 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    ResponseEntity<ApiError> methodNotAllowed(HttpRequestMethodNotSupportedException exception, HttpServletRequest request) {
-        var response = error(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "지원하지 않는 요청 방식입니다.", List.of(), request);
+    ResponseEntity<ApiError> methodNotAllowed(
+            HttpRequestMethodNotSupportedException exception, HttpServletRequest request) {
+        var response =
+                error(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "지원하지 않는 요청 방식입니다.", List.of(), request);
         var allowed = exception.getSupportedHttpMethods();
         if (allowed == null || allowed.isEmpty()) return response;
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).allow(allowed.toArray(HttpMethod[]::new)).body(response.getBody());
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .allow(allowed.toArray(HttpMethod[]::new))
+                .body(response.getBody());
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    ResponseEntity<ApiError> unsupportedMediaType(HttpMediaTypeNotSupportedException exception, HttpServletRequest request) {
-        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 요청 본문 형식입니다.", List.of(), request);
+    ResponseEntity<ApiError> unsupportedMediaType(
+            HttpMediaTypeNotSupportedException exception, HttpServletRequest request) {
+        return error(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "UNSUPPORTED_MEDIA_TYPE",
+                "지원하지 않는 요청 본문 형식입니다.",
+                List.of(),
+                request);
     }
 
     /**
@@ -87,31 +101,52 @@ public class ApiExceptionHandler {
      * </ul>
      * 커밋 여부는 {@link RequestCommitTracker}가 트랜잭션 관리자에서 기록한다.
      */
-    @ExceptionHandler({PessimisticLockingFailureException.class, jakarta.persistence.LockTimeoutException.class,
-            jakarta.persistence.PessimisticLockException.class})
+    @ExceptionHandler({
+        PessimisticLockingFailureException.class,
+        jakarta.persistence.LockTimeoutException.class,
+        jakarta.persistence.PessimisticLockException.class
+    })
     ResponseEntity<ApiError> resourceBusy(Exception exception, HttpServletRequest request) {
         boolean earlierCommit = RequestCommitTracker.writeCommitAttempted(request);
-        log.warn("Lock wait failed traceId={} type={} earlierCommit={}",
-                TraceIdFilter.traceId(request), exception.getClass().getName(), earlierCommit);
+        log.warn(
+                "Lock wait failed traceId={} type={} earlierCommit={}",
+                TraceIdFilter.traceId(request),
+                exception.getClass().getName(),
+                earlierCommit);
         if (earlierCommit) {
-            return error(HttpStatus.SERVICE_UNAVAILABLE, "RESULT_UNCONFIRMED",
+            return error(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "RESULT_UNCONFIRMED",
                     "같은 대상을 다른 요청이 처리하고 있어 요청을 끝까지 처리하지 못했습니다. 일부 단계는 이미 반영됐을 수 있으니 현재 상태를 먼저 확인해 주세요.",
-                    List.of(), request);
+                    List.of(),
+                    request);
         }
-        var body = new ApiError("RESOURCE_BUSY", "같은 대상을 다른 요청이 처리하고 있어 이번 요청은 반영되지 않았습니다. 잠시 후 다시 시도해 주세요.",
-                List.of(), TraceIdFilter.traceId(request));
-        return ResponseEntity.status(HttpStatus.CONFLICT).header(HttpHeaders.RETRY_AFTER, "1").body(body);
+        var body = new ApiError(
+                "RESOURCE_BUSY",
+                "같은 대상을 다른 요청이 처리하고 있어 이번 요청은 반영되지 않았습니다. 잠시 후 다시 시도해 주세요.",
+                List.of(),
+                TraceIdFilter.traceId(request));
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .header(HttpHeaders.RETRY_AFTER, "1")
+                .body(body);
     }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception exception, HttpServletRequest request) {
         // 비밀번호·세션·요청 본문과 예외 메시지는 기록하지 않는다.
-        log.error("Unhandled failure traceId={} type={}", TraceIdFilter.traceId(request), exception.getClass().getName());
+        log.error(
+                "Unhandled failure traceId={} type={}",
+                TraceIdFilter.traceId(request),
+                exception.getClass().getName());
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "처리 중 오류가 발생했습니다.", List.of(), request);
     }
 
-    private ResponseEntity<ApiError> error(HttpStatus status, String code, String message,
-            List<ApiError.FieldError> fields, HttpServletRequest request) {
+    private ResponseEntity<ApiError> error(
+            HttpStatus status,
+            String code,
+            String message,
+            List<ApiError.FieldError> fields,
+            HttpServletRequest request) {
         return ResponseEntity.status(status).body(new ApiError(code, message, fields, TraceIdFilter.traceId(request)));
     }
 }

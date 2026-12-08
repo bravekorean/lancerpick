@@ -32,11 +32,16 @@ export function EmailVerificationCard({ member }: { member: Member }) {
   const send = useMutation({
     retry: false,
     mutationFn: (scope: () => boolean) => requestExistingEmailVerification(scope),
-    onSettled: () => { sending.current = false },
+    onSettled: () => {
+      sending.current = false
+    },
     onSuccess: (_result, scope) => {
       if (!scope() || !active.current) return
       setCooldown(MAIL_REQUEST_COOLDOWN_SECONDS)
-      setMessage({ kind: 'success', text: `${member.email}로 인증 메일을 보냈어요. 15분 안에 이 브라우저에서 로그인한 채로 링크를 열어 주세요. 메일이 오지 않으면 스팸함을 확인해 주세요.` })
+      setMessage({
+        kind: 'success',
+        text: `${member.email}로 인증 메일을 보냈어요. 15분 안에 이 브라우저에서 로그인한 채로 링크를 열어 주세요. 메일이 오지 않으면 스팸함을 확인해 주세요.`,
+      })
     },
     onError: async (failure, scope) => {
       if (!scope()) return
@@ -47,18 +52,26 @@ export function EmailVerificationCard({ member }: { member: Member }) {
       if (!active.current) return
       if (isUnclearResult(failure)) {
         setCooldown(MAIL_REQUEST_COOLDOWN_SECONDS)
-        setMessage({ kind: 'error', text: '요청 결과를 확인하지 못했어요. 메일함을 먼저 확인하고, 메일이 없으면 잠시 후 다시 요청해 주세요.' })
+        setMessage({
+          kind: 'error',
+          text: '요청 결과를 확인하지 못했어요. 메일함을 먼저 확인하고, 메일이 없으면 잠시 후 다시 요청해 주세요.',
+        })
         return
       }
-      setMessage({ kind: 'error', text: failure instanceof ApiError ? failure.message : '요청하지 못했어요. 잠시 후 다시 시도해 주세요.' })
+      setMessage({
+        kind: 'error',
+        text: failure instanceof ApiError ? failure.message : '요청하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      })
     },
   })
 
   if (member.emailVerified) {
-    return <section aria-labelledby="email-verification-title">
-      <h2 id="email-verification-title">이메일 인증</h2>
-      <p>{member.email} · 인증 완료</p>
-    </section>
+    return (
+      <section aria-labelledby="email-verification-title">
+        <h2 id="email-verification-title">이메일 인증</h2>
+        <p>{member.email} · 인증 완료</p>
+      </section>
+    )
   }
 
   function request() {
@@ -69,13 +82,24 @@ export function EmailVerificationCard({ member }: { member: Member }) {
   }
 
   const waiting = cooldown > 0
-  return <section aria-labelledby="email-verification-title">
-    <h2 id="email-verification-title">이메일 인증</h2>
-    <p>{member.email} · 아직 인증하지 않았어요. 이 주소로 메일을 받을 수 있는지 확인하면 비밀번호 재설정·아이디 안내 메일을 안심하고 받을 수 있어요. 인증하지 않아도 지금처럼 로그인과 거래는 그대로 할 수 있어요.</p>
-    {message && <p className={message.kind === 'success' ? styles.success : styles.notice}
-      role={message.kind === 'success' ? 'status' : 'alert'}>{message.text}</p>}
-    <Button type="button" disabled={send.isPending || waiting} onClick={request}>
-      {send.isPending ? '요청 중…' : waiting ? `${cooldown}초 후 다시 요청할 수 있어요` : '인증 메일 받기'}
-    </Button>
-  </section>
+  return (
+    <section aria-labelledby="email-verification-title">
+      <h2 id="email-verification-title">이메일 인증</h2>
+      <p>
+        {member.email} · 아직 인증하지 않았어요. 이 주소로 메일을 받을 수 있는지 확인하면 비밀번호 재설정·아이디 안내
+        메일을 안심하고 받을 수 있어요. 인증하지 않아도 지금처럼 로그인과 거래는 그대로 할 수 있어요.
+      </p>
+      {message && (
+        <p
+          className={message.kind === 'success' ? styles.success : styles.notice}
+          role={message.kind === 'success' ? 'status' : 'alert'}
+        >
+          {message.text}
+        </p>
+      )}
+      <Button type="button" disabled={send.isPending || waiting} onClick={request}>
+        {send.isPending ? '요청 중…' : waiting ? `${cooldown}초 후 다시 요청할 수 있어요` : '인증 메일 받기'}
+      </Button>
+    </section>
+  )
 }

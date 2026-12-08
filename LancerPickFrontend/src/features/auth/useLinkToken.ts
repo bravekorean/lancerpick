@@ -13,7 +13,8 @@ export function useLinkToken(): string | null {
   const [token] = useState(() => readLinkToken(location.hash))
 
   useEffect(() => {
-    if (location.hash) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: location.state })
+    if (location.hash)
+      navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: location.state })
   }, [location.hash, location.pathname, location.search, location.state, navigate])
 
   return token

@@ -11,12 +11,7 @@ import type {
 } from './types.ts'
 
 export function getChatThreads(q: string, page: number, signal?: AbortSignal) {
-  if (
-    !Number.isInteger(page) ||
-    page < 0 ||
-    page > 2147483647 ||
-    [...q].length > 100
-  )
+  if (!Number.isInteger(page) || page < 0 || page > 2147483647 || [...q].length > 100)
     throw new Error('대화 목록 조회 조건을 확인해 주세요.')
   const params = new URLSearchParams({ page: String(page), size: '20' })
   if (q) params.set('q', q)
@@ -36,11 +31,7 @@ function messagesPath(orderId: string) {
   return `/orders/${orderId}/chat/messages`
 }
 
-export function getChatMessages(
-  orderId: string,
-  options: ChatMessagesOptions = {},
-  signal?: AbortSignal,
-) {
+export function getChatMessages(orderId: string, options: ChatMessagesOptions = {}, signal?: AbortSignal) {
   const path = messagesPath(orderId)
   const { beforeSequence, afterSequence, limit = 50 } = options
   if (
@@ -62,11 +53,7 @@ export function getChatMessages(
   })
 }
 
-export function sendChatMessage(
-  orderId: string,
-  input: SendChatMessageInput,
-  isCurrentAccount?: () => boolean,
-) {
+export function sendChatMessage(orderId: string, input: SendChatMessageInput, isCurrentAccount?: () => boolean) {
   return apiRequest<ChatMessage>(messagesPath(orderId), {
     method: 'POST',
     json: prepareChatMessage(input),

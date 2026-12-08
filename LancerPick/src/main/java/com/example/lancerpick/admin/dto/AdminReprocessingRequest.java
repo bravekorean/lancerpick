@@ -9,6 +9,11 @@ import tools.jackson.databind.annotation.JsonDeserialize;
  * version은 계약 PDF 재생성에서만 쓰며 생략하면 현재 계약 버전이다.
  */
 public record AdminReprocessingRequest(
-        @JsonDeserialize(using = StrictJson.StringValue.class) String reason,
-        @JsonDeserialize(using = StrictJson.StringValue.class) String requestKey,
-        @JsonDeserialize(using = StrictJson.VersionValue.class) Long version) {}
+        @JsonDeserialize(using = StrictJson.StringValue.class)
+        String reason,
+
+        @JsonDeserialize(using = StrictJson.StringValue.class)
+        String requestKey,
+
+        @JsonDeserialize(using = StrictJson.VersionValue.class)
+        Long version) {}

@@ -78,8 +78,7 @@ export function AdminMemberHistory({ memberId }: { memberId: string }) {
                       <tr className={styles.detailRow}>
                         <td colSpan={7} data-label="">
                           <p className={styles.text}>
-                            해제 관리자 #{sanction.revokedBy} ·{' '}
-                            {formatDateTime(sanction.revokedAt)} ·{' '}
+                            해제 관리자 #{sanction.revokedBy} · {formatDateTime(sanction.revokedAt)} ·{' '}
                             {sanction.revokeReason}
                           </p>
                         </td>

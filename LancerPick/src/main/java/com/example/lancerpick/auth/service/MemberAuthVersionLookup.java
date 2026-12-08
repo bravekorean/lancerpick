@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 /** HTTP·소켓 인증 재검사에서 보안 잠금 여부와 현재 인증 버전을 잠금 없이 조회한다. */
 @Service
-@Profile("!demo")   // demo 프로필은 DB를 쓰지 않으므로 만들지 않는다(필터도 등록되지 않음)
+@Profile("!demo") // demo 프로필은 DB를 쓰지 않으므로 만들지 않는다(필터도 등록되지 않음)
 public class MemberAuthVersionLookup implements AuthVersionLookup {
 
     private final MemberRepository memberRepository;

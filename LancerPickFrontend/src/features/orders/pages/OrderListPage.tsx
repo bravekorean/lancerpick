@@ -32,20 +32,17 @@ export function OrderListPage() {
   return (
     <section className={styles.orders}>
       <PageHeading eyebrow="MY TRANSACTIONS" title={filters.side === 'SELLER' ? '판매 내역' : '구매 내역'}>
-        <p>{filters.side === 'SELLER' ? '받은 주문과 작업 진행 상황을 확인할 수 있어요.' : '주문한 서비스와 거래 진행 상황을 확인할 수 있어요.'}</p>
+        <p>
+          {filters.side === 'SELLER'
+            ? '받은 주문과 작업 진행 상황을 확인할 수 있어요.'
+            : '주문한 서비스와 거래 진행 상황을 확인할 수 있어요.'}
+        </p>
       </PageHeading>
-      <SearchForm
-        key={`${filters.q}|${filters.from}|${filters.to}`}
-        filters={filters}
-        onApply={apply}
-      />
+      <SearchForm key={`${filters.q}|${filters.from}|${filters.to}`} filters={filters} onApply={apply} />
       <div className={styles['list-options']}>
         <label>
           주문 상태{' '}
-          <select
-            value={filters.status}
-            onChange={(event) => apply({ status: event.target.value })}
-          >
+          <select value={filters.status} onChange={(event) => apply({ status: event.target.value })}>
             <option value="">전체</option>
             {orderStatuses.map((value, index) => (
               <option key={value} value={value}>
@@ -58,19 +55,14 @@ export function OrderListPage() {
           정렬{' '}
           <select
             value={filters.sort}
-            onChange={(event) =>
-              apply({ sort: event.target.value === 'oldest' ? 'oldest' : 'latest' })
-            }
+            onChange={(event) => apply({ sort: event.target.value === 'oldest' ? 'oldest' : 'latest' })}
           >
             <option value="latest">최신순</option>
             <option value="oldest">오래된순</option>
           </select>
         </label>
       </div>
-      <OrderList
-        filters={filters}
-        onPageChange={(page) => setParams(orderListSearch({ ...filters, page }))}
-      />
+      <OrderList filters={filters} onPageChange={(page) => setParams(orderListSearch({ ...filters, page }))} />
     </section>
   )
 }
@@ -135,12 +127,10 @@ function SearchForm({
       </label>
       <div className={styles['list-period']} role="group" aria-label="주문일">
         <label>
-          시작일{' '}
-          <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          시작일 <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         </label>
         <label>
-          종료일{' '}
-          <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          종료일 <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </label>
         <button type="button" onClick={() => period(1)}>
           최근 1개월
@@ -163,59 +153,79 @@ function SearchForm({
   )
 }
 
-function OrderList({
-  filters,
-  onPageChange,
-}: {
-  filters: OrderListFilters
-  onPageChange: (page: number) => void
-}) {
+function OrderList({ filters, onPageChange }: { filters: OrderListFilters; onPageChange: (page: number) => void }) {
   const location = useLocation()
   const query = useOrders(filters)
   const { page } = filters
   if (isUnauthorized(query.error))
     return (
       <p>
-        로그인 후 거래 내역을 확인할 수 있어요.{' '}
-        <Link
-          to={loginPath(location.pathname + location.search)}
-        >
-          로그인
-        </Link>
+        로그인 후 거래 내역을 확인할 수 있어요. <Link to={loginPath(location.pathname + location.search)}>로그인</Link>
       </p>
     )
   if (query.isError)
-    return <AsyncState title="거래 내역을 불러오지 못했어요" description="잠시 후 다시 조회해 주세요." error={query.error} onRetry={() => { void query.refetch() }} />
+    return (
+      <AsyncState
+        title="거래 내역을 불러오지 못했어요"
+        description="잠시 후 다시 조회해 주세요."
+        error={query.error}
+        onRetry={() => {
+          void query.refetch()
+        }}
+      />
+    )
   if (!query.data) return <AsyncState title="거래 내역을 불러오는 중이에요" />
   return (
     <>
-      <p className={styles.count}>전체 거래 <strong>{query.data.totalElements.toLocaleString('ko-KR')}</strong>건</p>
+      <p className={styles.count}>
+        전체 거래 <strong>{query.data.totalElements.toLocaleString('ko-KR')}</strong>건
+      </p>
       {query.data.items.length === 0 ? (
-        <div className={styles.empty}><strong>조회된 거래 내역이 없어요.</strong><p>검색어나 조회 기간, 주문 상태를 변경해 보세요.</p></div>
+        <div className={styles.empty}>
+          <strong>조회된 거래 내역이 없어요.</strong>
+          <p>검색어나 조회 기간, 주문 상태를 변경해 보세요.</p>
+        </div>
       ) : (
         <ul className={styles.list}>
           {query.data.items.map((order) => (
             <li key={order.id}>
               <div className={styles.cardMeta}>
                 <span>주문번호 {order.id}</span>
-                <StatusBadge tone={toneOf(orderStatusTones, order.status)} className={styles.badge}>{orderStatusLabel(order.status)}</StatusBadge>
+                <StatusBadge tone={toneOf(orderStatusTones, order.status)} className={styles.badge}>
+                  {orderStatusLabel(order.status)}
+                </StatusBadge>
               </div>
               <div className={styles.cardBody}>
-                <div><Link className={styles.productTitle} to={`/orders/${order.id}${location.search}`}>{order.productTitle}</Link>
-                  <p className={styles.counterparty}>{filters.side === 'SELLER' ? '구매자' : '판매자'} · {order.counterparty.displayName}</p>
+                <div>
+                  <Link className={styles.productTitle} to={`/orders/${order.id}${location.search}`}>
+                    {order.productTitle}
+                  </Link>
+                  <p className={styles.counterparty}>
+                    {filters.side === 'SELLER' ? '구매자' : '판매자'} · {order.counterparty.displayName}
+                  </p>
                 </div>
                 <strong className={styles.price}>{formatWon(order.priceAmount)}</strong>
               </div>
               <div className={styles.cardFooter}>
-                <p>주문일 {formatDateTime(order.createdAt)}
-                  {order.currentDueAt && ` · 현재 납기 ${formatDateTime(order.currentDueAt)}`}</p>
-                <Link to={`/orders/${order.id}${location.search}`} aria-label={`${order.productTitle} 거래 상세 보기`}>상세 보기 →</Link>
+                <p>
+                  주문일 {formatDateTime(order.createdAt)}
+                  {order.currentDueAt && ` · 현재 납기 ${formatDateTime(order.currentDueAt)}`}
+                </p>
+                <Link to={`/orders/${order.id}${location.search}`} aria-label={`${order.productTitle} 거래 상세 보기`}>
+                  상세 보기 →
+                </Link>
               </div>
             </li>
           ))}
         </ul>
       )}
-      <Pager page={page} totalPages={query.data.totalPages} busy={query.isFetching} onPage={onPageChange} label="거래 내역 페이지" />
+      <Pager
+        page={page}
+        totalPages={query.data.totalPages}
+        busy={query.isFetching}
+        onPage={onPageChange}
+        label="거래 내역 페이지"
+      />
     </>
   )
 }

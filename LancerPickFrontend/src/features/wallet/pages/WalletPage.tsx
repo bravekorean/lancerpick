@@ -29,8 +29,7 @@ export function WalletPage() {
         <AsyncState title="로그인 상태를 확인하고 있어요" />
       </WalletLayout>
     )
-  if (isUnauthorized(session.error))
-    return <WalletGuestPage />
+  if (isUnauthorized(session.error)) return <WalletGuestPage />
   if (session.isError)
     return (
       <WalletLayout>
@@ -49,9 +48,7 @@ export function WalletPage() {
         <AsyncState title="로그인 상태를 확인하고 있어요" />
       </WalletLayout>
     )
-  return (
-    <ConnectedWalletPage key={session.data.id} sessionKey={session.data.id} />
-  )
+  return <ConnectedWalletPage key={session.data.id} sessionKey={session.data.id} />
 }
 
 function WalletGuestPage() {
@@ -81,11 +78,7 @@ export function ConnectedWalletPage({ sessionKey }: { sessionKey: string }) {
   const entries = useWalletEntries(sessionKey, page)
 
   if (!sessionKey) return <WalletGuestPage />
-  if (
-    [balance.error, entries.error].some(
-      (error) => isUnauthorized(error),
-    )
-  ) {
+  if ([balance.error, entries.error].some((error) => isUnauthorized(error))) {
     return (
       <WalletLayout>
         <AsyncState
@@ -122,11 +115,7 @@ export function ConnectedWalletPage({ sessionKey }: { sessionKey: string }) {
           }}
         />
       ) : entries.data ? (
-        <EntryList
-          data={entries.data}
-          onPageChange={setPage}
-          isFetching={entries.isFetching}
-        />
+        <EntryList data={entries.data} onPageChange={setPage} isFetching={entries.isFetching} />
       ) : (
         <AsyncState title="이용 내역을 불러오는 중이에요" />
       )}
@@ -153,43 +142,46 @@ export function WalletPreviewPage() {
 }
 
 function WalletLayout({ children, preview = false }: { children: ReactNode; preview?: boolean }) {
-  return <section className={styles.page}>
-    {preview && <div className={styles.notice} role="note"><strong>화면 미리보기</strong><span>아래 잔액과 내역은 예시예요. 실제 계정·결제 정보가 아니에요.</span><Link to="/mypage">미리보기 나가기</Link></div>}
-    <PageHeading eyebrow="MY WALLET" title="적립금 · 이용 내역"><p>사용 가능한 잔액과 적립금 변동을 확인할 수 있어요.</p></PageHeading>
-    {children}
-    <div className={styles.guide}><strong>적립금 이용 안내</strong><ul>
-      <li>가입 시 적립금 1,000,000원이 한 번 지급돼요.</li>
-      <li>적립금은 현금 가치가 없으며 출금을 지원하지 않아요.</li>
-      <li>새 전자계약 거래의 판매 수익은 수수료를 제외하고 적립금으로 지급돼요. 기존 거래의 수익은 별도 기록으로 유지돼요.</li>
-    </ul></div>
-  </section>
+  return (
+    <section className={styles.page}>
+      {preview && (
+        <div className={styles.notice} role="note">
+          <strong>화면 미리보기</strong>
+          <span>아래 잔액과 내역은 예시예요. 실제 계정·결제 정보가 아니에요.</span>
+          <Link to="/mypage">미리보기 나가기</Link>
+        </div>
+      )}
+      <PageHeading eyebrow="MY WALLET" title="적립금 · 이용 내역">
+        <p>사용 가능한 잔액과 적립금 변동을 확인할 수 있어요.</p>
+      </PageHeading>
+      {children}
+      <div className={styles.guide}>
+        <strong>적립금 이용 안내</strong>
+        <ul>
+          <li>가입 시 적립금 1,000,000원이 한 번 지급돼요.</li>
+          <li>적립금은 현금 가치가 없으며 출금을 지원하지 않아요.</li>
+          <li>
+            새 전자계약 거래의 판매 수익은 수수료를 제외하고 적립금으로 지급돼요. 기존 거래의 수익은 별도 기록으로
+            유지돼요.
+          </li>
+        </ul>
+      </div>
+    </section>
+  )
 }
 
-function BalanceCard({
-  balance,
-  preview = false,
-}: {
-  balance: WalletBalance
-  preview?: boolean
-}) {
+function BalanceCard({ balance, preview = false }: { balance: WalletBalance; preview?: boolean }) {
   return (
     <section className={styles.balanceCard} aria-labelledby="balance-title">
       <div>
         <div className={styles.balanceLabel}>
           <h3 id="balance-title">사용 가능한 적립금</h3>
-
         </div>
         <p className={styles.amount}>{formatWon(balance.balance)}</p>
-        <p className={styles.balanceHelp}>
-          마음에 드는 서비스를 만나면 적립금으로 결제할 수 있어요.
-        </p>
+        <p className={styles.balanceHelp}>마음에 드는 서비스를 만나면 적립금으로 결제할 수 있어요.</p>
       </div>
-      <Link
-        to={preview ? '/mypage/wallet/topup/preview' : '/mypage/wallet/topup'}
-        className={styles.explore}
-      >
-        {preview ? '충전 화면 미리보기' : '적립금 충전'}{' '}
-        <span aria-hidden="true">↗</span>
+      <Link to={preview ? '/mypage/wallet/topup/preview' : '/mypage/wallet/topup'} className={styles.explore}>
+        {preview ? '충전 화면 미리보기' : '적립금 충전'} <span aria-hidden="true">↗</span>
       </Link>
     </section>
   )
@@ -215,10 +207,7 @@ function EntryList({
         <span>최신순 · 한국 시간</span>
       </div>
       {data.items.length === 0 ? (
-        <AsyncState
-          title="표시할 이용 내역이 없어요"
-          description="적립금의 지급·결제·환불 내역이 여기에 표시돼요."
-        />
+        <AsyncState title="표시할 이용 내역이 없어요" description="적립금의 지급·결제·환불 내역이 여기에 표시돼요." />
       ) : (
         <ul className={styles.entries}>
           {data.items.map((entry) => (
@@ -231,17 +220,12 @@ function EntryList({
               </span>
               <div className={styles.entryDetail}>
                 <strong>{labels[entry.type] ?? '적립금 변동'}</strong>
-                <time dateTime={entry.createdAt}>
-                  {formatDateTime(entry.createdAt)}
-                </time>
+                <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
                 {entry.orderId &&
                   (preview ? (
                     <small>주문 #{entry.orderId}</small>
                   ) : (
-                    <Link
-                      className={styles.orderLink}
-                      to={`/orders/${entry.orderId}`}
-                    >
+                    <Link className={styles.orderLink} to={`/orders/${entry.orderId}`}>
                       주문 #{entry.orderId} 상세 보기
                     </Link>
                   ))}
@@ -257,7 +241,13 @@ function EntryList({
           ))}
         </ul>
       )}
-      <Pager page={data.page} totalPages={data.totalPages} busy={isFetching} onPage={onPageChange} label="이용 내역 페이지" />
+      <Pager
+        page={data.page}
+        totalPages={data.totalPages}
+        busy={isFetching}
+        onPage={onPageChange}
+        label="이용 내역 페이지"
+      />
     </section>
   )
 }

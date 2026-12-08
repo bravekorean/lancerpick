@@ -23,37 +23,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 public class InquiryController {
-  private final InquiryService inquiries;
-  private final CurrentMemberId currentMemberId;
+    private final InquiryService inquiries;
+    private final CurrentMemberId currentMemberId;
 
-  public InquiryController(InquiryService inquiries, CurrentMemberId currentMemberId) {
-    this.inquiries = inquiries;
-    this.currentMemberId = currentMemberId;
-  }
+    public InquiryController(InquiryService inquiries, CurrentMemberId currentMemberId) {
+        this.inquiries = inquiries;
+        this.currentMemberId = currentMemberId;
+    }
 
-  /** 새로 만들면 201, 같은 취소 요청에 이미 열린 문의가 있으면 200과 그 문의(재전송 안전). */
-  @PostMapping("/api/orders/{orderId}/cancellation-requests/{requestId}/review-inquiries")
-  public ResponseEntity<InquiryResponse> requestCancellationReview(
-      Authentication authentication,
-      @PathVariable("orderId") @Min(1) long orderId,
-      @PathVariable("requestId") @Min(1) long requestId,
-      @RequestBody CreateCancellationReviewInquiryRequest request) {
-    var result =
-        inquiries.requestCancellationReview(
-            currentMemberId.require(authentication), orderId, requestId, request.subject());
-    return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
-        .cacheControl(CacheControl.noStore())
-        .body(result.inquiry());
-  }
+    /** 새로 만들면 201, 같은 취소 요청에 이미 열린 문의가 있으면 200과 그 문의(재전송 안전). */
+    @PostMapping("/api/orders/{orderId}/cancellation-requests/{requestId}/review-inquiries")
+    public ResponseEntity<InquiryResponse> requestCancellationReview(
+            Authentication authentication,
+            @PathVariable("orderId") @Min(1) long orderId,
+            @PathVariable("requestId") @Min(1) long requestId,
+            @RequestBody CreateCancellationReviewInquiryRequest request) {
+        var result = inquiries.requestCancellationReview(
+                currentMemberId.require(authentication), orderId, requestId, request.subject());
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .cacheControl(CacheControl.noStore())
+                .body(result.inquiry());
+    }
 
-  @GetMapping("/api/me/inquiries")
-  public ResponseEntity<PageResponse<InquiryResponse>> mine(
-      Authentication authentication,
-      @RequestParam(required = false) @Min(1) Long orderId,
-      @RequestParam(defaultValue = "0") @Min(0) int page,
-      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(inquiries.mine(currentMemberId.require(authentication), orderId, page, size));
-  }
+    @GetMapping("/api/me/inquiries")
+    public ResponseEntity<PageResponse<InquiryResponse>> mine(
+            Authentication authentication,
+            @RequestParam(required = false) @Min(1) Long orderId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(inquiries.mine(currentMemberId.require(authentication), orderId, page, size));
+    }
 }

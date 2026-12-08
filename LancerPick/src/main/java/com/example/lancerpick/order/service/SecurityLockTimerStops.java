@@ -19,33 +19,31 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 public class SecurityLockTimerStops implements SecurityLockTimerStopper {
-  private static final Logger log = LoggerFactory.getLogger(SecurityLockTimerStops.class);
+    private static final Logger log = LoggerFactory.getLogger(SecurityLockTimerStops.class);
 
-  private final OrderResponseTimerRepository timers;
-  private final ReviewTimerService reviewTimers;
+    private final OrderResponseTimerRepository timers;
+    private final ReviewTimerService reviewTimers;
 
-  public SecurityLockTimerStops(
-      OrderResponseTimerRepository timers, ReviewTimerService reviewTimers) {
-    this.timers = timers;
-    this.reviewTimers = reviewTimers;
-  }
-
-  @Override
-  public void stop(SecurityLockApplied lock) {
-    int failed = 0;
-    for (long timerId : timers.activeTimerIdsOfBuyerStartedBy(lock.memberId(), lock.appliedAt())) {
-      try {
-        reviewTimers.stopForSecurityLock(timerId);
-      } catch (RuntimeException e) {
-        failed++;
-        log.warn(
-            "Security lock timer stop failed: sanctionId={} timerId={} type={}",
-            lock.sanctionId(),
-            timerId,
-            e.getClass().getSimpleName());
-      }
+    public SecurityLockTimerStops(OrderResponseTimerRepository timers, ReviewTimerService reviewTimers) {
+        this.timers = timers;
+        this.reviewTimers = reviewTimers;
     }
-    if (failed > 0)
-      throw new IllegalStateException("Security lock timer stop incomplete: " + failed);
-  }
+
+    @Override
+    public void stop(SecurityLockApplied lock) {
+        int failed = 0;
+        for (long timerId : timers.activeTimerIdsOfBuyerStartedBy(lock.memberId(), lock.appliedAt())) {
+            try {
+                reviewTimers.stopForSecurityLock(timerId);
+            } catch (RuntimeException e) {
+                failed++;
+                log.warn(
+                        "Security lock timer stop failed: sanctionId={} timerId={} type={}",
+                        lock.sanctionId(),
+                        timerId,
+                        e.getClass().getSimpleName());
+            }
+        }
+        if (failed > 0) throw new IllegalStateException("Security lock timer stop incomplete: " + failed);
+    }
 }

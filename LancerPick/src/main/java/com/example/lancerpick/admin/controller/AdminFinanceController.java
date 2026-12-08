@@ -35,8 +35,8 @@ public class AdminFinanceController {
     private final AdminContractPdfQueryService pdfs;
     private final CurrentMemberId currentMemberId;
 
-    public AdminFinanceController(AdminFinanceQueryService finance, AdminContractPdfQueryService pdfs,
-            CurrentMemberId currentMemberId) {
+    public AdminFinanceController(
+            AdminFinanceQueryService finance, AdminContractPdfQueryService pdfs, CurrentMemberId currentMemberId) {
         this.finance = finance;
         this.pdfs = pdfs;
         this.currentMemberId = currentMemberId;
@@ -44,7 +44,8 @@ public class AdminFinanceController {
 
     /** status는 READY·PROCESSING·UNKNOWN·COMPLETED·FAILED만(대소문자 그대로). 다른 값은 400. */
     @GetMapping("/api/admin/finance/topups")
-    public ResponseEntity<PageResponse<AdminFinanceResponses.Topup>> topups(Authentication authentication,
+    public ResponseEntity<PageResponse<AdminFinanceResponses.Topup>> topups(
+            Authentication authentication,
             @RequestParam(required = false) @Min(1) Long memberId,
             @RequestParam(required = false) WalletTopupStatus status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -53,14 +54,15 @@ public class AdminFinanceController {
     }
 
     @GetMapping("/api/admin/finance/topups/{id}")
-    public ResponseEntity<AdminFinanceResponses.Topup> topup(Authentication authentication,
-            @PathVariable("id") @Min(1) long id) {
+    public ResponseEntity<AdminFinanceResponses.Topup> topup(
+            Authentication authentication, @PathVariable("id") @Min(1) long id) {
         return ok(finance.topup(admin(authentication), id));
     }
 
     /** status는 PAID·REFUNDED(서비스가 검사), policyVersion은 LEGACY_V1·CONTRACT_V2·CONTRACT_V3. */
     @GetMapping("/api/admin/finance/payments")
-    public ResponseEntity<PageResponse<AdminFinanceResponses.PaymentRecord>> payments(Authentication authentication,
+    public ResponseEntity<PageResponse<AdminFinanceResponses.PaymentRecord>> payments(
+            Authentication authentication,
             @RequestParam(required = false) @Min(1) Long orderId,
             @RequestParam(required = false) @Min(1) Long buyerId,
             @RequestParam(required = false) @Min(1) Long sellerId,
@@ -73,27 +75,29 @@ public class AdminFinanceController {
     }
 
     @GetMapping("/api/admin/finance/orders/{orderId}")
-    public ResponseEntity<AdminFinanceResponses.OrderFinance> orderFinance(Authentication authentication,
-            @PathVariable("orderId") @Min(1) long orderId) {
+    public ResponseEntity<AdminFinanceResponses.OrderFinance> orderFinance(
+            Authentication authentication, @PathVariable("orderId") @Min(1) long orderId) {
         return ok(finance.orderFinance(admin(authentication), orderId));
     }
 
     @GetMapping("/api/admin/finance/recovery-jobs")
-    public ResponseEntity<PageResponse<AdminFinanceResponses.RecoveryJob>> recoveryJobs(Authentication authentication,
+    public ResponseEntity<PageResponse<AdminFinanceResponses.RecoveryJob>> recoveryJobs(
+            Authentication authentication,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return ok(finance.recoveryJobs(admin(authentication), page, size));
     }
 
     @GetMapping("/api/admin/finance/recovery-jobs/{executionId}")
-    public ResponseEntity<AdminFinanceResponses.RecoveryJob> recoveryJob(Authentication authentication,
-            @PathVariable("executionId") @Min(1) long executionId) {
+    public ResponseEntity<AdminFinanceResponses.RecoveryJob> recoveryJob(
+            Authentication authentication, @PathVariable("executionId") @Min(1) long executionId) {
         return ok(finance.recoveryJob(admin(authentication), executionId));
     }
 
     /** version을 생략하면 현재 계약. 지정 버전 검사(양수·존재)는 서비스가 한다. */
     @GetMapping("/api/admin/orders/{orderId}/contract-pdf")
-    public ResponseEntity<AdminContractPdfResponse> contractPdf(Authentication authentication,
+    public ResponseEntity<AdminContractPdfResponse> contractPdf(
+            Authentication authentication,
             @PathVariable("orderId") @Min(1) long orderId,
             @RequestParam(required = false) Integer version) {
         return ok(pdfs.inspect(admin(authentication), orderId, version));

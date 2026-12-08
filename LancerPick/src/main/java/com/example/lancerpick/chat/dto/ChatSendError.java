@@ -10,24 +10,24 @@ import java.util.Objects;
  * status를 함께 보낸다. orderId·clientMessageId는 어느 전송의 실패인지 클라이언트가 찾는 데 쓴다.
  */
 public record ChatSendError(
-    String orderId,
-    String clientMessageId,
-    int status,
-    String code,
-    String message,
-    List<ApiError.FieldError> fieldErrors,
-    String traceId) {
+        String orderId,
+        String clientMessageId,
+        int status,
+        String code,
+        String message,
+        List<ApiError.FieldError> fieldErrors,
+        String traceId) {
 
-  public ChatSendError {
-    if (status < 400 || status > 599) throw new IllegalArgumentException("Invalid error status");
-    Objects.requireNonNull(code, "code");
-    Objects.requireNonNull(message, "message");
-    Objects.requireNonNull(traceId, "traceId");
-    fieldErrors = fieldErrors == null ? List.of() : List.copyOf(fieldErrors);
-  }
+    public ChatSendError {
+        if (status < 400 || status > 599) throw new IllegalArgumentException("Invalid error status");
+        Objects.requireNonNull(code, "code");
+        Objects.requireNonNull(message, "message");
+        Objects.requireNonNull(traceId, "traceId");
+        fieldErrors = fieldErrors == null ? List.of() : List.copyOf(fieldErrors);
+    }
 
-  public ChatSendError(
-      String orderId, String clientMessageId, int status, String code, String message, String traceId) {
-    this(orderId, clientMessageId, status, code, message, List.of(), traceId);
-  }
+    public ChatSendError(
+            String orderId, String clientMessageId, int status, String code, String message, String traceId) {
+        this(orderId, clientMessageId, status, code, message, List.of(), traceId);
+    }
 }

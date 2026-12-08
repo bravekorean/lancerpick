@@ -53,8 +53,7 @@ export function useReviewTimer(id: string) {
     queryFn: ({ signal }) => getReviewTimer(id, signal),
     retry: false,
     gcTime: 0,
-    refetchInterval: (query) =>
-      reviewTimerRefetchInterval(query.state.data, !!query.state.error),
+    refetchInterval: (query) => reviewTimerRefetchInterval(query.state.data, !!query.state.error),
     refetchIntervalInBackground: false,
   })
 }

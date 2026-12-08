@@ -22,54 +22,49 @@ import org.springframework.batch.core.job.JobExecution;
  * 시스템 시계의 현재 순간과 비교한다(JVM 시간대·UTC 가정에 의존하지 않음).
  */
 public final class TopupRecoveryInterruption {
-  /** 판단 결과. INTERRUPTED만 정리 대상이다. */
-  public enum Verdict {
-    INTERRUPTED,
-    NOT_RUNNING_STATUS,
-    NEWER_EXECUTION_EXISTS,
-    RUNNING_IN_THIS_SERVER,
-    RECENTLY_UPDATED
-  }
+    /** 판단 결과. INTERRUPTED만 정리 대상이다. */
+    public enum Verdict {
+        INTERRUPTED,
+        NOT_RUNNING_STATUS,
+        NEWER_EXECUTION_EXISTS,
+        RUNNING_IN_THIS_SERVER,
+        RECENTLY_UPDATED
+    }
 
-  private static final Set<BatchStatus> RUNNING =
-      Set.of(BatchStatus.STARTING, BatchStatus.STARTED, BatchStatus.STOPPING);
+    private static final Set<BatchStatus> RUNNING =
+            Set.of(BatchStatus.STARTING, BatchStatus.STARTED, BatchStatus.STOPPING);
 
-  private TopupRecoveryInterruption() {}
+    private TopupRecoveryInterruption() {}
 
-  /**
-   * @param execution 판단할 실행(Step 실행 포함)
-   * @param latest 같은 JobInstance의 최신 실행
-   * @param runningHere 이 서버 프로세스에서 실행 중인지
-   * @param now 현재 순간(시스템 시계)
-   * @param quietPeriod 마지막 갱신 후 이 시간이 지나야 중단으로 본다
-   */
-  public static Verdict assess(
-      JobExecution execution,
-      JobExecution latest,
-      boolean runningHere,
-      Instant now,
-      Duration quietPeriod) {
-    if (!RUNNING.contains(execution.getStatus())) return Verdict.NOT_RUNNING_STATUS;
-    if (latest == null || latest.getId() != execution.getId()) return Verdict.NEWER_EXECUTION_EXISTS;
-    if (runningHere) return Verdict.RUNNING_IN_THIS_SERVER;
-    var heartbeat = lastHeartbeat(execution);
-    // 기록 시각이 없거나 현재보다 뒤(서버 시각 차이)면 판단할 수 없으므로 살아 있는 것으로 본다.
-    if (heartbeat == null || heartbeat.isAfter(now) || heartbeat.plus(quietPeriod).isAfter(now))
-      return Verdict.RECENTLY_UPDATED;
-    return Verdict.INTERRUPTED;
-  }
+    /**
+     * @param execution 판단할 실행(Step 실행 포함)
+     * @param latest 같은 JobInstance의 최신 실행
+     * @param runningHere 이 서버 프로세스에서 실행 중인지
+     * @param now 현재 순간(시스템 시계)
+     * @param quietPeriod 마지막 갱신 후 이 시간이 지나야 중단으로 본다
+     */
+    public static Verdict assess(
+            JobExecution execution, JobExecution latest, boolean runningHere, Instant now, Duration quietPeriod) {
+        if (!RUNNING.contains(execution.getStatus())) return Verdict.NOT_RUNNING_STATUS;
+        if (latest == null || latest.getId() != execution.getId()) return Verdict.NEWER_EXECUTION_EXISTS;
+        if (runningHere) return Verdict.RUNNING_IN_THIS_SERVER;
+        var heartbeat = lastHeartbeat(execution);
+        // 기록 시각이 없거나 현재보다 뒤(서버 시각 차이)면 판단할 수 없으므로 살아 있는 것으로 본다.
+        if (heartbeat == null
+                || heartbeat.isAfter(now)
+                || heartbeat.plus(quietPeriod).isAfter(now)) return Verdict.RECENTLY_UPDATED;
+        return Verdict.INTERRUPTED;
+    }
 
-  static Instant lastHeartbeat(JobExecution execution) {
-    var job =
-        Stream.of(execution.getLastUpdated(), execution.getStartTime(), execution.getCreateTime());
-    var steps =
-        execution.getStepExecutions().stream()
-            .flatMap(step -> Stream.of(step.getLastUpdated(), step.getStartTime()));
-    var zone = ZoneId.systemDefault();
-    return Stream.concat(job, steps)
-        .filter(Objects::nonNull)
-        .map(at -> at.atZone(zone).toInstant())
-        .max(Instant::compareTo)
-        .orElse(null);
-  }
+    static Instant lastHeartbeat(JobExecution execution) {
+        var job = Stream.of(execution.getLastUpdated(), execution.getStartTime(), execution.getCreateTime());
+        var steps = execution.getStepExecutions().stream()
+                .flatMap(step -> Stream.of(step.getLastUpdated(), step.getStartTime()));
+        var zone = ZoneId.systemDefault();
+        return Stream.concat(job, steps)
+                .filter(Objects::nonNull)
+                .map(at -> at.atZone(zone).toInstant())
+                .max(Instant::compareTo)
+                .orElse(null);
+    }
 }

@@ -3,8 +3,13 @@ package com.example.lancerpick.product.dto;
 import com.example.lancerpick.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 
-public record ProductSearchOptions(Integer minPrice, Integer maxPrice, Integer maxDurationDays, Sort sort, Long sellerId) {
-    public enum Sort { NEWEST, PRICE_ASC, PRICE_DESC }
+public record ProductSearchOptions(
+        Integer minPrice, Integer maxPrice, Integer maxDurationDays, Sort sort, Long sellerId) {
+    public enum Sort {
+        NEWEST,
+        PRICE_ASC,
+        PRICE_DESC
+    }
 
     public static final ProductSearchOptions DEFAULT = new ProductSearchOptions(null, null, null, Sort.NEWEST, null);
 
@@ -33,8 +38,7 @@ public record ProductSearchOptions(Integer minPrice, Integer maxPrice, Integer m
                 // BIGINT 범위를 벗어난 입력도 같은 계약으로 거절한다.
             }
         }
-        throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
-                "판매자 번호는 양의 정수 범위여야 합니다.");
+        throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "판매자 번호는 양의 정수 범위여야 합니다.");
     }
 
     private static Integer parseBound(String value, int limit) {
@@ -46,7 +50,6 @@ public record ProductSearchOptions(Integer minPrice, Integer maxPrice, Integer m
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
-                "가격 범위, 최대 작업 기간 또는 정렬 조건을 확인해 주세요.");
+        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "가격 범위, 최대 작업 기간 또는 정렬 조건을 확인해 주세요.");
     }
 }

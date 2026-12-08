@@ -22,15 +22,28 @@ export function Pager({
   if (page >= totalPages) {
     return (
       <nav className={styles.pager} aria-label={label}>
-        <button type="button" className={styles.button} disabled={busy} onClick={() => onPage(0)}>첫 페이지로</button>
+        <button type="button" className={styles.button} disabled={busy} onClick={() => onPage(0)}>
+          첫 페이지로
+        </button>
       </nav>
     )
   }
   return (
     <nav className={styles.pager} aria-label={label}>
-      <button type="button" className={styles.button} disabled={busy || page === 0} onClick={() => onPage(page - 1)}>이전</button>
-      <span aria-live="polite">{page + 1}페이지 / 총 {totalPages}페이지</span>
-      <button type="button" className={styles.button} disabled={busy || page + 1 >= totalPages} onClick={() => onPage(page + 1)}>다음</button>
+      <button type="button" className={styles.button} disabled={busy || page === 0} onClick={() => onPage(page - 1)}>
+        이전
+      </button>
+      <span aria-live="polite">
+        {page + 1}페이지 / 총 {totalPages}페이지
+      </span>
+      <button
+        type="button"
+        className={styles.button}
+        disabled={busy || page + 1 >= totalPages}
+        onClick={() => onPage(page + 1)}
+      >
+        다음
+      </button>
     </nav>
   )
 }

@@ -21,7 +21,10 @@ import org.springframework.stereotype.Repository;
 @Profile("!demo")
 public class AdminOutboxQueries {
     /** 조회 조건. FAILED = 자동 재시도 멈춤, RETRYING = 실패 후 다음 시도 대기. */
-    public enum Issue { FAILED, RETRYING }
+    public enum Issue {
+        FAILED,
+        RETRYING
+    }
 
     private static final QOutboxEvent e = QOutboxEvent.outboxEvent;
     private static final String ORDER = "ORDER";
@@ -32,13 +35,17 @@ public class AdminOutboxQueries {
     }
 
     public long count(Issue issue, Long orderId) {
-        Long total = query.select(e.id.count()).from(e).where(condition(issue), aggregate(orderId)).fetchOne();
+        Long total = query.select(e.id.count())
+                .from(e)
+                .where(condition(issue), aggregate(orderId))
+                .fetchOne();
         return total == null ? 0 : total;
     }
 
     /** 최근 이벤트부터(ID 내림차순). */
     public List<OutboxIssue> find(Issue issue, Long orderId, int size, long offset) {
-        return query.selectFrom(e)
+        return query
+                .selectFrom(e)
                 .where(condition(issue), aggregate(orderId))
                 .orderBy(e.id.desc())
                 .limit(size)

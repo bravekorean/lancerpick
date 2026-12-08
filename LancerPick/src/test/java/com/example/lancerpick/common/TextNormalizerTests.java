@@ -14,7 +14,6 @@ class TextNormalizerTests {
 
     @Test
     void preservesCharactersOutsideTheSpecifiedWhiteSpaceSet() {
-        assertThat(TextNormalizer.normalize("\uFEFF가\u200B"))
-                .isEqualTo("\uFEFF가\u200B");
+        assertThat(TextNormalizer.normalize("\uFEFF가\u200B")).isEqualTo("\uFEFF가\u200B");
     }
 }

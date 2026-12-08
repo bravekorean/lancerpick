@@ -34,7 +34,7 @@ class AccountMailDispatcherTests {
         AccountMailDispatcher dispatcher = new AccountMailDispatcher(
                 new StaticListableBeanFactory().getBeanProvider(AccountMailSender.class), recorder);
 
-        dispatcher.dispatch(MAIL);   // 예외가 밖으로 나오면 가입된 이메일만 500이 되어 가입 여부가 드러난다
+        dispatcher.dispatch(MAIL); // 예외가 밖으로 나오면 가입된 이메일만 500이 되어 가입 여부가 드러난다
 
         verify(recorder).markFailed(7L, "MAIL_NOT_CONFIGURED");
     }
@@ -55,8 +55,8 @@ class AccountMailDispatcherTests {
         AccountMailDeliveryRecorder recorder = mock(AccountMailDeliveryRecorder.class);
         StaticListableBeanFactory beans = new StaticListableBeanFactory();
         beans.addBean("sender", (AccountMailSender) mail -> false);
-        AccountMailDispatcher dispatcher = new AccountMailDispatcher(beans.getBeanProvider(AccountMailSender.class),
-                recorder);
+        AccountMailDispatcher dispatcher =
+                new AccountMailDispatcher(beans.getBeanProvider(AccountMailSender.class), recorder);
 
         dispatcher.dispatch(AccountMail.untracked("a@example.com", "subject", "body"));
 

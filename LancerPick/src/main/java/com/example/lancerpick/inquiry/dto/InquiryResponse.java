@@ -11,32 +11,32 @@ import java.time.ZoneOffset;
  * @param status OPEN·IN_REVIEW·CLOSED
  */
 public record InquiryResponse(
-    String id,
-    String type,
-    String status,
-    String subject,
-    String orderId,
-    String cancellationRequestId,
-    OffsetDateTime createdAt,
-    OffsetDateTime resolvedAt) {
+        String id,
+        String type,
+        String status,
+        String subject,
+        String orderId,
+        String cancellationRequestId,
+        OffsetDateTime createdAt,
+        OffsetDateTime resolvedAt) {
 
-  public static InquiryResponse from(SupportInquiry inquiry) {
-    return new InquiryResponse(
-        inquiry.getId().toString(),
-        inquiry.getType(),
-        inquiry.getStatus(),
-        inquiry.getSubject(),
-        id(inquiry.getOrderId()),
-        id(inquiry.getCancellationRequestId()),
-        utc(inquiry.getCreatedAt()),
-        utc(inquiry.getResolvedAt()));
-  }
+    public static InquiryResponse from(SupportInquiry inquiry) {
+        return new InquiryResponse(
+                inquiry.getId().toString(),
+                inquiry.getType(),
+                inquiry.getStatus(),
+                inquiry.getSubject(),
+                id(inquiry.getOrderId()),
+                id(inquiry.getCancellationRequestId()),
+                utc(inquiry.getCreatedAt()),
+                utc(inquiry.getResolvedAt()));
+    }
 
-  private static String id(Long value) {
-    return value == null ? null : value.toString();
-  }
+    private static String id(Long value) {
+        return value == null ? null : value.toString();
+    }
 
-  private static OffsetDateTime utc(java.time.LocalDateTime value) {
-    return value == null ? null : value.atOffset(ZoneOffset.UTC);
-  }
+    private static OffsetDateTime utc(java.time.LocalDateTime value) {
+        return value == null ? null : value.atOffset(ZoneOffset.UTC);
+    }
 }

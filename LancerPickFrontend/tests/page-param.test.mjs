@@ -18,7 +18,12 @@ test('URL page 값은 0 이상 int 범위 정수만 그대로 읽고 나머지�
 })
 
 test('주문·정산 목록 필터가 같은 page 규칙을 쓴다', () => {
-  for (const [raw, expected] of [['2', 2], ['-1', 0], ['2147483648', 0], ['0.5', 0]]) {
+  for (const [raw, expected] of [
+    ['2', 2],
+    ['-1', 0],
+    ['2147483648', 0],
+    ['0.5', 0],
+  ]) {
     const params = new URLSearchParams({ page: raw })
     assert.equal(readSettlementFilters(params).page, expected, raw)
     assert.equal(readOrderListFilters(params).page, expected, raw)

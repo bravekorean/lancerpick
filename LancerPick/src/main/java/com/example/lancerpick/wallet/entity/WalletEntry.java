@@ -67,16 +67,22 @@ public class WalletEntry {
     }
 
     public boolean isInitialGrantFor(long memberId) {
-        return this.memberId == memberId && paymentId == null && topupId == null
+        return this.memberId == memberId
+                && paymentId == null
+                && topupId == null
                 && type == WalletEntryType.INITIAL_GRANT
                 && amountDelta == Wallet.INITIAL_GRANT_AMOUNT
                 && balanceAfter == Wallet.INITIAL_GRANT_AMOUNT
                 && initialGrantKey(memberId).equals(eventKey);
     }
 
-    public Long getId() { return id; }
+    public Long getId() {
+        return id;
+    }
+
     public static WalletEntry payment(long memberId, long paymentId, long amount, long balanceAfter, LocalDateTime at) {
-        if (memberId <= 0 || paymentId <= 0 || amount < 1 || amount > 1_000_000 || balanceAfter < 0 || at == null) throw new IllegalArgumentException("Invalid payment entry");
+        if (memberId <= 0 || paymentId <= 0 || amount < 1 || amount > 1_000_000 || balanceAfter < 0 || at == null)
+            throw new IllegalArgumentException("Invalid payment entry");
         var entry = new WalletEntry();
         entry.memberId = memberId;
         entry.paymentId = paymentId;
@@ -87,7 +93,11 @@ public class WalletEntry {
         entry.createdAt = at;
         return entry;
     }
-    public Long getMemberId() { return memberId; }
+
+    public Long getMemberId() {
+        return memberId;
+    }
+
     public static WalletEntry refund(long memberId, long paymentId, long amount, long balanceAfter, LocalDateTime at) {
         var entry = payment(memberId, paymentId, amount, balanceAfter, at);
         entry.type = WalletEntryType.REFUND;
@@ -95,18 +105,58 @@ public class WalletEntry {
         entry.eventKey = "REFUND:" + paymentId;
         return entry;
     }
-    public Long getPaymentId() { return paymentId; }
-    public static WalletEntry sellerPayout(long seller,long payment,long amount,long after,LocalDateTime at) {
-        var entry=refund(seller,payment,amount,after,at);
-        entry.type=WalletEntryType.SELLER_PAYOUT;
-        entry.eventKey="SELLER_PAYOUT:"+payment;
+
+    public Long getPaymentId() {
+        return paymentId;
+    }
+
+    public static WalletEntry sellerPayout(long seller, long payment, long amount, long after, LocalDateTime at) {
+        var entry = refund(seller, payment, amount, after, at);
+        entry.type = WalletEntryType.SELLER_PAYOUT;
+        entry.eventKey = "SELLER_PAYOUT:" + payment;
         return entry;
     }
-    public Long getTopupId() { return topupId; }
-    public WalletEntryType getType() { return type; }
-    public long getAmountDelta() { return amountDelta; }
-    public long getBalanceAfter() { return balanceAfter; }
-    public String getEventKey() { return eventKey; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public static WalletEntry topup(long member,long topup,long amount,long balance,String key,LocalDateTime at){if(member<=0 || topup<=0 || amount<1 || amount>1000000 || balance<0 || at==null || !key.equals("TOPUP:"+topup))throw new IllegalArgumentException("Invalid topup entry");var e=new WalletEntry();e.memberId=member;e.topupId=topup;e.type=WalletEntryType.TOPUP;e.amountDelta=amount;e.balanceAfter=balance;e.eventKey=key;e.createdAt=at;return e;}
+
+    public Long getTopupId() {
+        return topupId;
+    }
+
+    public WalletEntryType getType() {
+        return type;
+    }
+
+    public long getAmountDelta() {
+        return amountDelta;
+    }
+
+    public long getBalanceAfter() {
+        return balanceAfter;
+    }
+
+    public String getEventKey() {
+        return eventKey;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public static WalletEntry topup(long member, long topup, long amount, long balance, String key, LocalDateTime at) {
+        if (member <= 0
+                || topup <= 0
+                || amount < 1
+                || amount > 1000000
+                || balance < 0
+                || at == null
+                || !key.equals("TOPUP:" + topup)) throw new IllegalArgumentException("Invalid topup entry");
+        var e = new WalletEntry();
+        e.memberId = member;
+        e.topupId = topup;
+        e.type = WalletEntryType.TOPUP;
+        e.amountDelta = amount;
+        e.balanceAfter = balance;
+        e.eventKey = key;
+        e.createdAt = at;
+        return e;
+    }
 }

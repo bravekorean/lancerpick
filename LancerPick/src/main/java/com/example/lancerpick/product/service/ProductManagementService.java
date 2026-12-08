@@ -17,8 +17,8 @@ import java.time.ZoneOffset;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 
 @Service
@@ -29,15 +29,18 @@ public class ProductManagementService {
     private final Clock clock;
     private final MemberSanctionQuery sanctions;
     private final NewOrderPolicy newOrderPolicy;
-    public ProductManagementService(EntityManager em, Clock clock, MemberSanctionQuery sanctions,
-            NewOrderPolicy newOrderPolicy) {
+
+    public ProductManagementService(
+            EntityManager em, Clock clock, MemberSanctionQuery sanctions, NewOrderPolicy newOrderPolicy) {
         this.em = em;
         this.clock = clock;
         this.sanctions = sanctions;
         this.newOrderPolicy = newOrderPolicy;
     }
 
-    public OwnedProductResponse getMine(long memberId, String id) { return response(owned(memberId, id, false)); }
+    public OwnedProductResponse getMine(long memberId, String id) {
+        return response(owned(memberId, id, false));
+    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OwnedProductResponse create(long memberId, JsonNode body) {
@@ -52,7 +55,8 @@ public class ProductManagementService {
         category(input.categoryId());
         requireOrderablePrice(input.priceAmount());
         Product product = Product.create(memberId, input, now());
-        em.persist(product); em.flush();
+        em.persist(product);
+        em.flush();
         return response(product);
     }
 
@@ -61,11 +65,13 @@ public class ProductManagementService {
         long expected = ProductWriteInput.version(body);
         Product product = owned(memberId, id, true);
         if (product.getVersion() != expected)
-            throw new BusinessException(HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT", "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
+            throw new BusinessException(
+                    HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT", "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
         var input = ProductWriteInput.parse(body, product);
         category(input.categoryId());
         if ("ON_SALE".equals(product.getSaleStatus())) requireOrderablePrice(input.priceAmount());
-        product.revise(input, now()); em.flush();
+        product.revise(input, now());
+        em.flush();
         return response(product);
     }
 
@@ -75,8 +81,8 @@ public class ProductManagementService {
         Product product = owned(memberId, id, true);
         // 같은 상태를 요청해도 조회 버전이 현재 버전과 일치해야 한다.
         if (product.getVersion() != input.expectedVersion()) {
-            throw new BusinessException(HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT",
-                    "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
+            throw new BusinessException(
+                    HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT", "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
         }
         if ("ON_SALE".equals(input.saleStatus())) requireOrderablePrice(product.getPrice());
         product.changeSaleStatus(input.saleStatus(), now());
@@ -86,7 +92,8 @@ public class ProductManagementService {
 
     private Product owned(long memberId, String id, boolean lock) {
         long parsed = ProductWriteInput.id(id);
-        Product product = lock ? em.find(Product.class, parsed, LockModeType.PESSIMISTIC_WRITE) : em.find(Product.class, parsed);
+        Product product =
+                lock ? em.find(Product.class, parsed, LockModeType.PESSIMISTIC_WRITE) : em.find(Product.class, parsed);
         if (product == null || product.getSellerId() != memberId)
             throw new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "상품을 찾을 수 없습니다.");
         return product;
@@ -98,23 +105,40 @@ public class ProductManagementService {
     private void requireOrderablePrice(long price) {
         Long minimum = NewOrderPolicy.minimumAmount(newOrderPolicy.current());
         if (minimum != null && price < minimum) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "PRODUCT_PRICE_BELOW_ORDER_MINIMUM",
+            throw new BusinessException(
+                    HttpStatus.BAD_REQUEST,
+                    "PRODUCT_PRICE_BELOW_ORDER_MINIMUM",
                     "판매 중인 상품 가격은 %,d원 이상이어야 합니다. 가격을 올리거나 판매를 중지해 주세요.".formatted(minimum));
         }
     }
+
     private Category category(long id) {
         Category category = em.find(Category.class, id);
         if (category == null) throw ProductWriteInput.invalid();
         return category;
     }
-    private LocalDateTime now() { return UtcTimes.nowMicros(clock); }
+
+    private LocalDateTime now() {
+        return UtcTimes.nowMicros(clock);
+    }
+
     private OwnedProductResponse response(Product product) {
         var category = category(product.getCategoryId());
         var member = em.find(Member.class, product.getSellerId());
-        return new OwnedProductResponse(product.getId().toString(), product.getTitle(), product.getPrice(), product.getDurationDays(),
+        return new OwnedProductResponse(
+                product.getId().toString(),
+                product.getTitle(),
+                product.getPrice(),
+                product.getDurationDays(),
                 new CategoryResponse(category.getId().toString(), category.getName(), category.getDisplayOrder()),
-                new ProductSummaryResponse.Seller(member.getId().toString(), member.getDisplayName()), product.getDescription(),
-                product.getScopeDescription(), product.getPreparationDescription(), product.getVersion(), product.getSaleStatus(),
-                product.isHidden(), product.getCreatedAt().atOffset(ZoneOffset.UTC), product.getUpdatedAt().atOffset(ZoneOffset.UTC));
+                new ProductSummaryResponse.Seller(member.getId().toString(), member.getDisplayName()),
+                product.getDescription(),
+                product.getScopeDescription(),
+                product.getPreparationDescription(),
+                product.getVersion(),
+                product.getSaleStatus(),
+                product.isHidden(),
+                product.getCreatedAt().atOffset(ZoneOffset.UTC),
+                product.getUpdatedAt().atOffset(ZoneOffset.UTC));
     }
 }

@@ -18,33 +18,30 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
 public class AdminActionExecutionGuard {
-  private final AdminAuthorization authorization;
-  private final AdminActionLogRepository logs;
-  private final Clock clock;
+    private final AdminAuthorization authorization;
+    private final AdminActionLogRepository logs;
+    private final Clock clock;
 
-  public AdminActionExecutionGuard(
-      AdminAuthorization authorization, AdminActionLogRepository logs, Clock clock) {
-    this.authorization = authorization;
-    this.logs = logs;
-    this.clock = clock;
-  }
-
-  public void require(long adminId, long logId, AdminAction action, long targetId) {
-    authorization.lockAdmin(adminId);
-    var log = logs.findByIdForUpdate(logId).orElseThrow(() -> rejected());
-    if (log.getAdminId() != adminId
-        || log.getAction() != action
-        || log.getTargetId() != targetId
-        || log.getStatus() != AdminActionStatus.REQUESTED
-        || !log.getLeaseUntil().isAfter(LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC))) {
-      throw rejected();
+    public AdminActionExecutionGuard(AdminAuthorization authorization, AdminActionLogRepository logs, Clock clock) {
+        this.authorization = authorization;
+        this.logs = logs;
+        this.clock = clock;
     }
-  }
 
-  private BusinessException rejected() {
-    return new BusinessException(
-        HttpStatus.CONFLICT,
-        "ADMIN_ACTION_EXECUTION_STALE",
-        "유효한 재처리 요청이 아닙니다. 작업 이력과 대상 상태를 다시 확인해 주세요.");
-  }
+    public void require(long adminId, long logId, AdminAction action, long targetId) {
+        authorization.lockAdmin(adminId);
+        var log = logs.findByIdForUpdate(logId).orElseThrow(() -> rejected());
+        if (log.getAdminId() != adminId
+                || log.getAction() != action
+                || log.getTargetId() != targetId
+                || log.getStatus() != AdminActionStatus.REQUESTED
+                || !log.getLeaseUntil().isAfter(LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC))) {
+            throw rejected();
+        }
+    }
+
+    private BusinessException rejected() {
+        return new BusinessException(
+                HttpStatus.CONFLICT, "ADMIN_ACTION_EXECUTION_STALE", "유효한 재처리 요청이 아닙니다. 작업 이력과 대상 상태를 다시 확인해 주세요.");
+    }
 }

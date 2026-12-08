@@ -5,10 +5,7 @@ import { memberQueryKey, resetAccountState } from './session.ts'
 import type { Member } from './types.ts'
 
 /** saved=저장됨, signedOut=세션이 끝나 보내지 않음, accountChanged=다른 계정으로 바뀌어 보내지 않음(또는 다른 계정 응답) */
-type SaveNameOutcome =
-  | { kind: 'saved'; member: Member }
-  | { kind: 'signedOut' }
-  | { kind: 'accountChanged' }
+type SaveNameOutcome = { kind: 'saved'; member: Member } | { kind: 'signedOut' } | { kind: 'accountChanged' }
 
 /**
  * 표시 이름 저장(PATCH /api/me). 순서가 중요하다.
@@ -21,7 +18,11 @@ type SaveNameOutcome =
  *    도착해서 헤더의 이름을 옛 이름으로 되돌리는 것을 막는다.
  * 5) 판매자 이름 등이 보이는 다른 조회는 오래된 것으로 표시만 한다(지금 보고 있는 화면만 다시 조회).
  */
-export async function saveDisplayName(client: QueryClient, expectedMemberId: string, displayName: string): Promise<SaveNameOutcome> {
+export async function saveDisplayName(
+  client: QueryClient,
+  expectedMemberId: string,
+  displayName: string,
+): Promise<SaveNameOutcome> {
   let current: Member
   try {
     current = await getMemberSession()

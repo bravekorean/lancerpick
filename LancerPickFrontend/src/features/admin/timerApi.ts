@@ -16,7 +16,9 @@ export interface ActiveReviewTimer {
 }
 
 /** ReviewTimerService가 돌려주는 해제 후 상태(ADMIN_STOPPED 등). */
-interface ReviewTimerStatus { status: string }
+interface ReviewTimerStatus {
+  status: string
+}
 
 export function getActiveReviewTimers(page: number, signal?: AbortSignal) {
   const params = new URLSearchParams({ page: String(page), size: '20' })
@@ -29,12 +31,22 @@ export function getActiveReviewTimers(page: number, signal?: AbortSignal) {
  */
 export function stopReviewTimer(orderId: string, reason: string, isCurrentAccount?: () => boolean) {
   if (!isValidId(orderId)) return Promise.reject(new Error('올바른 주문 번호가 아니에요.'))
-  return apiRequest<ReviewTimerStatus>(`/admin/orders/${orderId}/review-timer/stop`, { method: 'POST', json: { reason }, isCurrentAccount })
+  return apiRequest<ReviewTimerStatus>(`/admin/orders/${orderId}/review-timer/stop`, {
+    method: 'POST',
+    json: { reason },
+    isCurrentAccount,
+  })
 }
 
 /** 타이머는 시간이 지나면 자동 확정되거나 다른 관리자가 해제할 수 있어 매번 최신으로 조회하고 보관하지 않는다. */
 const adminTimerKeys = { active: (page: number) => ['admin', 'review-timers', page] as const }
 
 export function useActiveReviewTimers(page: number) {
-  return useQuery({ queryKey: adminTimerKeys.active(page), queryFn: ({ signal }) => getActiveReviewTimers(page, signal), retry: false, staleTime: 0, gcTime: 0 })
+  return useQuery({
+    queryKey: adminTimerKeys.active(page),
+    queryFn: ({ signal }) => getActiveReviewTimers(page, signal),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  })
 }

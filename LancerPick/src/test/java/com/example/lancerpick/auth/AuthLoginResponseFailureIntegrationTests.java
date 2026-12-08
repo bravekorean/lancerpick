@@ -1,7 +1,5 @@
 package com.example.lancerpick.auth;
 
-import com.example.lancerpick.support.TestMembers;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
@@ -12,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.lancerpick.member.repository.MemberRepository;
 import com.example.lancerpick.support.IntegrationTest;
+import com.example.lancerpick.support.TestMembers;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -40,10 +39,14 @@ class AuthLoginResponseFailureIntegrationTests {
     private static final String EMAIL_PREFIX = "login-fail-it-";
     private static final String PASSWORD = "abcd1234";
 
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
     // 실제 Repository를 감싸서 특정 메서드만 실패시키는 용도(나머지는 진짜로 동작)
-    @MockitoSpyBean MemberRepository members;
+    @MockitoSpyBean
+    MemberRepository members;
 
     @AfterEach
     void removeOnlyThisTestsMembers() {
@@ -56,18 +59,24 @@ class AuthLoginResponseFailureIntegrationTests {
     @Test
     void responseLookupFailureLeavesNoLoggedInSession() throws Exception {
         String email = EMAIL_PREFIX + UUID.randomUUID().toString().substring(0, 12) + "@example.com";
-        mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/members")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(TestMembers.signupJson(jdbc, email, PASSWORD, "조회실패")))
                 .andExpect(status().isCreated());
         doThrow(new IllegalStateException("db failure")).when(members).countSellerProfiles(anyLong());
 
         MockHttpSession session = new MockHttpSession();
-        mvc.perform(post("/api/auth/login").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/login")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isInternalServerError());
 
         // 응답이 실패했으면 서버 세션에도 로그인 정보가 남지 않아야 한다.
-        assertThat(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)).isNull();
+        assertThat(session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY))
+                .isNull();
         mvc.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
     }
 }

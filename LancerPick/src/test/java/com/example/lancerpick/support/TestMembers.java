@@ -22,17 +22,18 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 public final class TestMembers {
 
-    private TestMembers() {
-    }
+    private TestMembers() {}
 
     /** 이메일에 묶인 사용 가능한 가입 증명을 만들고 원문을 돌려준다. 이메일은 서버와 같은 규칙으로 정규화해 묶는다. */
     public static String verifiedProof(JdbcTemplate jdbc, String email) {
         OneTimeTokens.Issued proof = OneTimeTokens.issue();
-        jdbc.update("INSERT INTO account_challenges (purpose, member_id, email, token_hash, credential_version, "
+        jdbc.update(
+                "INSERT INTO account_challenges (purpose, member_id, email, token_hash, credential_version, "
                         + "issued_at, expires_at, verified_at, consumed_at, delivery_status, last_error_code) "
                         + "VALUES ('SIGNUP_EMAIL', NULL, ?, ?, NULL, '2000-01-01 00:00:00', '2999-12-31 00:00:00', "
                         + "'2000-01-01 00:00:00', NULL, 'SENT', NULL)",
-                boundEmail(email), proof.hash());
+                boundEmail(email),
+                proof.hash());
         return proof.value();
     }
 

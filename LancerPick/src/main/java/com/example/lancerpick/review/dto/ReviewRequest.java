@@ -16,6 +16,7 @@ public record ReviewRequest(Integer rating, String content) {
         if (content != null && !content.isNull() && !content.isString()) throw invalid();
         return new ReviewRequest(rating.intValue(), content == null || content.isNull() ? null : content.asString());
     }
+
     private static BusinessException invalid() {
         return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "별점은 정수, 후기 글은 문자열로 입력해 주세요.");
     }

@@ -16,26 +16,49 @@ import org.springframework.web.bind.annotation.*;
 public class OrderCancellationRequestController {
     private final OrderCancellationRequestService requests;
     private final CurrentMemberId members;
-    public OrderCancellationRequestController(OrderCancellationRequestService requests, CurrentMemberId members) { this.requests = requests; this.members = members; }
+
+    public OrderCancellationRequestController(OrderCancellationRequestService requests, CurrentMemberId members) {
+        this.requests = requests;
+        this.members = members;
+    }
 
     @PostMapping
-    public ResponseEntity<CancellationResultResponse> create(Authentication authentication, @PathVariable String id, @Valid @RequestBody CreateCancellationRequest input) {
+    public ResponseEntity<CancellationResultResponse> create(
+            Authentication authentication,
+            @PathVariable String id,
+            @Valid @RequestBody CreateCancellationRequest input) {
         var result = requests.create(members.require(authentication), id, input);
-        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(result.result());
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .cacheControl(CacheControl.noStore())
+                .body(result.result());
     }
+
     @PostMapping("/{requestId}/approve")
-    public ResponseEntity<CancellationResultResponse> approve(Authentication authentication, @PathVariable String id, @PathVariable String requestId) {
+    public ResponseEntity<CancellationResultResponse> approve(
+            Authentication authentication, @PathVariable String id, @PathVariable String requestId) {
         return response(requests.resolve(members.require(authentication), id, requestId, Resolution.APPROVED, null));
     }
+
     @PostMapping("/{requestId}/reject")
-    public ResponseEntity<CancellationResultResponse> reject(Authentication authentication, @PathVariable String id, @PathVariable String requestId,
+    public ResponseEntity<CancellationResultResponse> reject(
+            Authentication authentication,
+            @PathVariable String id,
+            @PathVariable String requestId,
             @Valid @RequestBody(required = false) RejectCancellationRequest input) {
-        return response(requests.resolve(members.require(authentication), id, requestId, Resolution.REJECTED, input == null ? null : input.responseReason()));
+        return response(requests.resolve(
+                members.require(authentication),
+                id,
+                requestId,
+                Resolution.REJECTED,
+                input == null ? null : input.responseReason()));
     }
+
     @PostMapping("/{requestId}/withdraw")
-    public ResponseEntity<CancellationResultResponse> withdraw(Authentication authentication, @PathVariable String id, @PathVariable String requestId) {
+    public ResponseEntity<CancellationResultResponse> withdraw(
+            Authentication authentication, @PathVariable String id, @PathVariable String requestId) {
         return response(requests.resolve(members.require(authentication), id, requestId, Resolution.WITHDRAWN, null));
     }
+
     private static ResponseEntity<CancellationResultResponse> response(CancellationResultResponse result) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
     }

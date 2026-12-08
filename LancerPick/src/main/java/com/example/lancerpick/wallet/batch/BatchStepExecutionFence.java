@@ -9,18 +9,18 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "`BATCH_STEP_EXECUTION`")
 public class BatchStepExecutionFence {
-  @Id
-  @Column(name = "`STEP_EXECUTION_ID`", insertable = false, updatable = false)
-  private Long id;
+    @Id
+    @Column(name = "`STEP_EXECUTION_ID`", insertable = false, updatable = false)
+    private Long id;
 
-  @Column(name = "`JOB_EXECUTION_ID`", insertable = false, updatable = false)
-  private Long jobExecutionId;
+    @Column(name = "`JOB_EXECUTION_ID`", insertable = false, updatable = false)
+    private Long jobExecutionId;
 
-  @Column(name = "`VERSION`", insertable = false, updatable = false)
-  private Long version;
+    @Column(name = "`VERSION`", insertable = false, updatable = false)
+    private Long version;
 
-  @Column(name = "`STATUS`", length = 10, insertable = false, updatable = false)
-  private String status;
+    @Column(name = "`STATUS`", length = 10, insertable = false, updatable = false)
+    private String status;
 
-  protected BatchStepExecutionFence() {}
+    protected BatchStepExecutionFence() {}
 }

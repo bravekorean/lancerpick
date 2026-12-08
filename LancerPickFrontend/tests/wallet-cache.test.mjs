@@ -10,14 +10,22 @@ test('wallet cache cleanup aborts in-flight requests and removes all account cac
   client.setQueryData(['demo', 'products'], { items: ['keep'] })
   let aborted = false
   let started
-  const ready = new Promise(resolve => { started = resolve })
-  const pending = client.fetchQuery({
-    queryKey: ['wallet', 'account-a', 'entries', { page: 1 }],
-    queryFn: ({ signal }) => new Promise((resolve, reject) => {
-      signal.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')) })
-      started()
-    }),
-  }).catch(() => undefined)
+  const ready = new Promise((resolve) => {
+    started = resolve
+  })
+  const pending = client
+    .fetchQuery({
+      queryKey: ['wallet', 'account-a', 'entries', { page: 1 }],
+      queryFn: ({ signal }) =>
+        new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => {
+            aborted = true
+            reject(new Error('aborted'))
+          })
+          started()
+        }),
+    })
+    .catch(() => undefined)
   await ready
   await clearWalletCache(client)
   await pending

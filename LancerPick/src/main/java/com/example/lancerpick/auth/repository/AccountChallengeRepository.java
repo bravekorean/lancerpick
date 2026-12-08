@@ -2,19 +2,16 @@ package com.example.lancerpick.auth.repository;
 
 import com.example.lancerpick.auth.entity.AccountChallenge;
 import com.example.lancerpick.auth.entity.ChallengeDeliveryStatus;
-
 import jakarta.persistence.LockModeType;
-
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
 
 public interface AccountChallengeRepository extends JpaRepository<AccountChallenge, Long> {
 
@@ -32,29 +29,26 @@ public interface AccountChallengeRepository extends JpaRepository<AccountChallen
      * SENT/FAILED를 덮어쓰지 않는다.
      */
     @Modifying
-    @Query(
-            "update AccountChallenge c set c.deliveryStatus = :status, c.lastErrorCode = :errorCode"
-                + " where c.id = :id and c.deliveryStatus in"
-                + " (com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.PENDING, "
-                + "com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.UNKNOWN)")
+    @Query("update AccountChallenge c set c.deliveryStatus = :status, c.lastErrorCode = :errorCode"
+            + " where c.id = :id and c.deliveryStatus in"
+            + " (com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.PENDING, "
+            + "com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.UNKNOWN)")
     int recordDelivery(
             @Param("id") long id,
             @Param("status") ChallengeDeliveryStatus status,
             @Param("errorCode") String errorCode);
 
     /** Only IDs are read; recipients and token hashes never enter the reconciliation job. */
-    @Query(
-            "select c.id from AccountChallenge c where"
-                + " c.deliveryStatus=com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.PENDING"
-                + " and c.issuedAt<=:cutoff order by c.issuedAt,c.id")
+    @Query("select c.id from AccountChallenge c where"
+            + " c.deliveryStatus=com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.PENDING"
+            + " and c.issuedAt<=:cutoff order by c.issuedAt,c.id")
     List<Long> stalePendingIds(@Param("cutoff") LocalDateTime cutoff, Pageable page);
 
     @Modifying
-    @Query(
-            "update AccountChallenge c set"
-                + " c.deliveryStatus=com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.UNKNOWN,"
-                + " c.lastErrorCode='MAIL_RESULT_UNCONFIRMED' where c.id in :ids and"
-                + " c.deliveryStatus=com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.PENDING"
-                + " and c.issuedAt<=:cutoff")
+    @Query("update AccountChallenge c set"
+            + " c.deliveryStatus=com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.UNKNOWN,"
+            + " c.lastErrorCode='MAIL_RESULT_UNCONFIRMED' where c.id in :ids and"
+            + " c.deliveryStatus=com.example.lancerpick.auth.entity.ChallengeDeliveryStatus.PENDING"
+            + " and c.issuedAt<=:cutoff")
     int markDeliveryUnknown(@Param("ids") List<Long> ids, @Param("cutoff") LocalDateTime cutoff);
 }

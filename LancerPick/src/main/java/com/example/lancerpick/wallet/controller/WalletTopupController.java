@@ -1,12 +1,12 @@
 package com.example.lancerpick.wallet.controller;
 
 import com.example.lancerpick.common.security.CurrentMemberId;
-import com.example.lancerpick.wallet.dto.CreateWalletTopupRequest;
 import com.example.lancerpick.wallet.dto.ConfirmWalletTopupRequest;
-import com.example.lancerpick.wallet.entity.WalletTopupStatus;
+import com.example.lancerpick.wallet.dto.CreateWalletTopupRequest;
 import com.example.lancerpick.wallet.dto.WalletTopupResponse;
-import com.example.lancerpick.wallet.service.WalletTopupService;
+import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import com.example.lancerpick.wallet.service.WalletTopupApprovalService;
+import com.example.lancerpick.wallet.service.WalletTopupService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
@@ -29,31 +29,41 @@ public class WalletTopupController {
     private final CurrentMemberId currentMemberId;
     private final WalletTopupApprovalService approvals;
 
-    public WalletTopupController(WalletTopupService topups, CurrentMemberId currentMemberId, WalletTopupApprovalService approvals) {
+    public WalletTopupController(
+            WalletTopupService topups, CurrentMemberId currentMemberId, WalletTopupApprovalService approvals) {
         this.topups = topups;
         this.currentMemberId = currentMemberId;
         this.approvals = approvals;
     }
 
     @PostMapping
-    public ResponseEntity<WalletTopupResponse> create(Authentication authentication,
-            @Valid @RequestBody CreateWalletTopupRequest request) {
-        var result = topups.create(currentMemberId.require(authentication), request.amount().longValueExact());
+    public ResponseEntity<WalletTopupResponse> create(
+            Authentication authentication, @Valid @RequestBody CreateWalletTopupRequest request) {
+        var result = topups.create(
+                currentMemberId.require(authentication), request.amount().longValueExact());
         return ResponseEntity.created(URI.create("/api/me/wallet/topups/" + result.id()))
-                .cacheControl(CacheControl.noStore()).body(result);
+                .cacheControl(CacheControl.noStore())
+                .body(result);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<WalletTopupResponse> get(Authentication authentication, @PathVariable @Min(1) long id) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(topups.get(currentMemberId.require(authentication), id));
     }
 
     @PostMapping("/{id}/confirm")
-    public ResponseEntity<WalletTopupResponse> confirm(Authentication authentication, @PathVariable @Min(1) long id,
+    public ResponseEntity<WalletTopupResponse> confirm(
+            Authentication authentication,
+            @PathVariable @Min(1) long id,
             @Valid @RequestBody ConfirmWalletTopupRequest request) {
-        return approvalResponse(approvals.confirm(currentMemberId.require(authentication), id,
-                request.paymentKey(), request.orderId(), request.amount().longValueExact()));
+        return approvalResponse(approvals.confirm(
+                currentMemberId.require(authentication),
+                id,
+                request.paymentKey(),
+                request.orderId(),
+                request.amount().longValueExact()));
     }
 
     @PostMapping("/{id}/reconcile")
@@ -62,7 +72,10 @@ public class WalletTopupController {
     }
 
     private static ResponseEntity<WalletTopupResponse> approvalResponse(WalletTopupResponse result) {
-        boolean pending = result.status() == WalletTopupStatus.PROCESSING || result.status() == WalletTopupStatus.UNKNOWN;
-        return ResponseEntity.status(pending ? 202 : 200).cacheControl(CacheControl.noStore()).body(result);
+        boolean pending =
+                result.status() == WalletTopupStatus.PROCESSING || result.status() == WalletTopupStatus.UNKNOWN;
+        return ResponseEntity.status(pending ? 202 : 200)
+                .cacheControl(CacheControl.noStore())
+                .body(result);
     }
 }

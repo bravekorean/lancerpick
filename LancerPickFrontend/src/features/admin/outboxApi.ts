@@ -10,12 +10,22 @@ import { isValidProductId as isValidId } from './validation.ts'
 export type OutboxIssueStatus = 'FAILED' | 'RETRYING'
 
 interface OutboxIssue {
-  id: string; eventId: string; type: string; aggregateType: string; aggregateId: string
-  status: OutboxIssueStatus; attemptCount: number; lastErrorCode: string | null
-  nextAttemptAt: string | null; createdAt: string
+  id: string
+  eventId: string
+  type: string
+  aggregateType: string
+  aggregateId: string
+  status: OutboxIssueStatus
+  attemptCount: number
+  lastErrorCode: string | null
+  nextAttemptAt: string | null
+  createdAt: string
 }
 
-export interface OutboxFilter { status: OutboxIssueStatus; orderId: string }
+export interface OutboxFilter {
+  status: OutboxIssueStatus
+  orderId: string
+}
 
 /** URL에서 조건을 읽는다. 허용하지 않는 값은 기본값(FAILED·주문 조건 없음)으로 바꿔 서버 400을 일으키지 않는다. */
 export function readOutboxFilter(params: URLSearchParams): OutboxFilter {
@@ -36,7 +46,13 @@ export function getOutboxIssues(filter: OutboxFilter, page: number, signal?: Abo
 const outboxKeys = { list: (filter: OutboxFilter, page: number) => ['admin', 'outbox', filter, page] as const }
 
 export const useOutboxIssues = (filter: OutboxFilter, page: number) =>
-  useQuery({ queryKey: outboxKeys.list(filter, page), queryFn: ({ signal }) => getOutboxIssues(filter, page, signal), retry: false, staleTime: 0, gcTime: 0 })
+  useQuery({
+    queryKey: outboxKeys.list(filter, page),
+    queryFn: ({ signal }) => getOutboxIssues(filter, page, signal),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  })
 
 /** event-contract.md의 고정 오류 코드. 처음 보는 값(과거 기록 등)은 원래 값을 그대로 보여 준다. */
 const errorLabels: Record<string, string> = {

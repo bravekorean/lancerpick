@@ -4,7 +4,8 @@ import type { PageResponse } from '../../shared/api/types'
 import type { Category, OwnedProductSummary, ProductDetail, ProductSearch, ProductSummary } from './types'
 
 export function getMyProducts(page: number, signal?: AbortSignal) {
-  if (!Number.isInteger(page) || page < 0 || page > 2147483647) return Promise.reject(new Error('페이지를 확인해 주세요.'))
+  if (!Number.isInteger(page) || page < 0 || page > 2147483647)
+    return Promise.reject(new Error('페이지를 확인해 주세요.'))
   return apiRequest<PageResponse<OwnedProductSummary>>(`/me/products?page=${page}&size=20`, { signal })
 }
 

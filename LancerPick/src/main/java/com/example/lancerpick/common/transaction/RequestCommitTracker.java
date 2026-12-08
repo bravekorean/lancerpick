@@ -26,19 +26,19 @@ import org.springframework.web.context.request.RequestContextHolder;
  */
 @Component
 public class RequestCommitTracker implements TransactionExecutionListener {
-  static final String ATTRIBUTE = RequestCommitTracker.class.getName() + ".WRITE_COMMIT_ATTEMPTED";
+    static final String ATTRIBUTE = RequestCommitTracker.class.getName() + ".WRITE_COMMIT_ATTEMPTED";
 
-  @Override
-  public void afterCommit(TransactionExecution transaction, Throwable commitFailure) {
-    if (!transaction.isNewTransaction() || transaction.isReadOnly()) return;
-    RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-    if (attributes != null) {
-      attributes.setAttribute(ATTRIBUTE, Boolean.TRUE, RequestAttributes.SCOPE_REQUEST);
+    @Override
+    public void afterCommit(TransactionExecution transaction, Throwable commitFailure) {
+        if (!transaction.isNewTransaction() || transaction.isReadOnly()) return;
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes != null) {
+            attributes.setAttribute(ATTRIBUTE, Boolean.TRUE, RequestAttributes.SCOPE_REQUEST);
+        }
     }
-  }
 
-  /** 이 요청에서 쓰기 트랜잭션이 한 번이라도 커밋을 시도했으면 true. */
-  public static boolean writeCommitAttempted(HttpServletRequest request) {
-    return Boolean.TRUE.equals(request.getAttribute(ATTRIBUTE));
-  }
+    /** 이 요청에서 쓰기 트랜잭션이 한 번이라도 커밋을 시도했으면 true. */
+    public static boolean writeCommitAttempted(HttpServletRequest request) {
+        return Boolean.TRUE.equals(request.getAttribute(ATTRIBUTE));
+    }
 }

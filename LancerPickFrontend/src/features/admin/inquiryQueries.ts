@@ -14,11 +14,19 @@ export const adminInquiryKeys = {
 const fresh = { retry: false, staleTime: 0, gcTime: 0 } as const
 
 export function useAdminInquiries(filter: AdminInquiryFilter, page: number) {
-  return useQuery({ queryKey: adminInquiryKeys.list(filter, page), queryFn: ({ signal }) => getAdminInquiries(filter, page, signal), ...fresh })
+  return useQuery({
+    queryKey: adminInquiryKeys.list(filter, page),
+    queryFn: ({ signal }) => getAdminInquiries(filter, page, signal),
+    ...fresh,
+  })
 }
 
 export function useAdminInquiry(id: string) {
-  return useQuery({ queryKey: adminInquiryKeys.detail(id), queryFn: ({ signal }) => getAdminInquiry(id, signal), ...fresh })
+  return useQuery({
+    queryKey: adminInquiryKeys.detail(id),
+    queryFn: ({ signal }) => getAdminInquiry(id, signal),
+    ...fresh,
+  })
 }
 
 /** URL 쿼리에서 목록 필터를 읽는다. 허용하지 않는 값은 "조건 없음"으로 바꿔 서버 400을 일으키지 않는다. */

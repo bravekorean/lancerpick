@@ -43,12 +43,7 @@ export interface ChatMessagesOptions {
   limit?: number
 }
 
-export type ChatConnectionState =
-  | 'connecting'
-  | 'connected'
-  | 'reconnecting'
-  | 'offline'
-  | 'auth-required'
+export type ChatConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'offline' | 'auth-required'
 
 export interface ChatCsrfToken {
   headerName: string

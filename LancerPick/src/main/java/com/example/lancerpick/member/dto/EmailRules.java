@@ -13,12 +13,11 @@ import java.util.regex.Pattern;
  * 예) review@domain..com, .a@b.com, a@-b.com, a@b → 거절
  */
 public final class EmailRules {
-    private static final Pattern EMAIL_PATTERN = Pattern.compile(
-            "^(?=[^@]{1,64}@)[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*"
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^(?=[^@]{1,64}@)[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*"
                     + "@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$");
 
-    private EmailRules() {
-    }
+    private EmailRules() {}
 
     /** 규칙에 맞으면 정규화된 이메일, 아니면 빈 값. 오류 응답은 호출한 서비스가 정한다. */
     public static Optional<String> normalize(String raw) {

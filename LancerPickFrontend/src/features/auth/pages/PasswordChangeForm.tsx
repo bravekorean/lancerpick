@@ -45,9 +45,14 @@ export function PasswordChangeForm({ member, onAccountChanged }: { member: Membe
   const change = useMutation({
     retry: false,
     mutationFn: (input: ChangePasswordInput) => submitPasswordChange(client, member.id, input),
-    onSettled: () => { sending.current = false },
+    onSettled: () => {
+      sending.current = false
+    },
     onSuccess: (outcome) => {
-      if (outcome.kind === 'accountChanged') { onAccountChanged(); return }
+      if (outcome.kind === 'accountChanged') {
+        onAccountChanged()
+        return
+      }
       if (outcome.kind === 'changed') goToLogin('done')
       // signedOut: 로그인 상태가 null로 바뀌어 화면이 로그인 안내로 바뀐다.
     },
@@ -58,12 +63,20 @@ export function PasswordChangeForm({ member, onAccountChanged }: { member: Membe
       }
       if (isUnclearResult(failure)) {
         const outcome = await recheckSession(client)
-        if (outcome === 'signedOut') { goToLogin('unclear'); return }
-        if (outcome === 'changed') { onAccountChanged(); return }
+        if (outcome === 'signedOut') {
+          goToLogin('unclear')
+          return
+        }
+        if (outcome === 'changed') {
+          onAccountChanged()
+          return
+        }
         if (!active.current) return
-        setMessage(outcome === 'same'
-          ? '비밀번호가 바뀌지 않았어요. 잠시 후 다시 시도해 주세요.'
-          : '변경 결과를 확인하지 못했어요. 잠시 후 로그인 상태를 확인해 주세요.')
+        setMessage(
+          outcome === 'same'
+            ? '비밀번호가 바뀌지 않았어요. 잠시 후 다시 시도해 주세요.'
+            : '변경 결과를 확인하지 못했어요. 잠시 후 로그인 상태를 확인해 주세요.',
+        )
         return
       }
       if (!active.current) return
@@ -116,9 +129,15 @@ export function PasswordChangeForm({ member, onAccountChanged }: { member: Membe
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate aria-labelledby="password-change-title">
-      <h2 id="password-change-title" className={styles.sectionTitle}>비밀번호 변경</h2>
+      <h2 id="password-change-title" className={styles.sectionTitle}>
+        비밀번호 변경
+      </h2>
       <p className={styles.sectionHelp}>바꾸면 모든 기기에서 로그아웃돼요. 새 비밀번호로 다시 로그인해 주세요.</p>
-      {message && <p className={styles.notice} role="alert">{message}</p>}
+      {message && (
+        <p className={styles.notice} role="alert">
+          {message}
+        </p>
+      )}
       <fieldset disabled={change.isPending}>
         {/* 비밀번호 관리 프로그램이 어느 계정의 비밀번호인지 알도록 아이디(이메일)를 숨겨서 함께 둔다. */}
         <input type="text" name="username" autoComplete="username" value={member.email} readOnly hidden />
@@ -133,7 +152,9 @@ export function PasswordChangeForm({ member, onAccountChanged }: { member: Membe
             aria-describedby="password-current-error"
             onChange={(e) => update('currentPassword', e.target.value)}
           />
-          <p id="password-current-error" className={styles.fieldError}>{errors.currentPassword}</p>
+          <p id="password-current-error" className={styles.fieldError}>
+            {errors.currentPassword}
+          </p>
         </div>
         <div className={styles.field}>
           <label htmlFor="password-new">새 비밀번호</label>
@@ -146,8 +167,12 @@ export function PasswordChangeForm({ member, onAccountChanged }: { member: Membe
             aria-describedby="password-new-help password-new-error"
             onChange={(e) => update('newPassword', e.target.value)}
           />
-          <p id="password-new-help" className={styles.help}>영문과 숫자를 포함해 8~64자. 공백·한글은 쓸 수 없어요.</p>
-          <p id="password-new-error" className={styles.fieldError}>{errors.newPassword}</p>
+          <p id="password-new-help" className={styles.help}>
+            영문과 숫자를 포함해 8~64자. 공백·한글은 쓸 수 없어요.
+          </p>
+          <p id="password-new-error" className={styles.fieldError}>
+            {errors.newPassword}
+          </p>
         </div>
         <div className={styles.field}>
           <label htmlFor="password-new-confirm">새 비밀번호 확인</label>
@@ -160,7 +185,9 @@ export function PasswordChangeForm({ member, onAccountChanged }: { member: Membe
             aria-describedby="password-new-confirm-error"
             onChange={(e) => update('newPasswordConfirm', e.target.value)}
           />
-          <p id="password-new-confirm-error" className={styles.fieldError}>{errors.newPasswordConfirm}</p>
+          <p id="password-new-confirm-error" className={styles.fieldError}>
+            {errors.newPasswordConfirm}
+          </p>
         </div>
         <div className={styles.actions}>
           <p>비밀번호는 화면에 다시 보여주지 않아요.</p>
@@ -176,7 +203,8 @@ function serverFieldErrors(failure: ApiError): PasswordChangeErrors {
   const errors: PasswordChangeErrors = {}
   for (const field of failure.fieldErrors) {
     if (field.field === 'currentPassword') errors.currentPassword = '현재 비밀번호를 입력해 주세요.'
-    if (field.field === 'newPassword') errors.newPassword = '영문과 숫자를 포함해 8~64자로 입력해 주세요. 공백·한글은 쓸 수 없어요.'
+    if (field.field === 'newPassword')
+      errors.newPassword = '영문과 숫자를 포함해 8~64자로 입력해 주세요. 공백·한글은 쓸 수 없어요.'
   }
   if (Object.keys(errors).length === 0) errors.newPassword = '입력값을 확인해 주세요.'
   return errors

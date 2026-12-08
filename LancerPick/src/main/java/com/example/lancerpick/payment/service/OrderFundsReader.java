@@ -12,20 +12,18 @@ import org.springframework.stereotype.Service;
 @Service
 @Profile("!demo")
 public class OrderFundsReader {
-  private final OrderFundsRepository funds;
+    private final OrderFundsRepository funds;
 
-  public OrderFundsReader(OrderFundsRepository funds) {
-    this.funds = funds;
-  }
+    public OrderFundsReader(OrderFundsRepository funds) {
+        this.funds = funds;
+    }
 
-  /** 주문 총액 전부가 아직 보관(HELD) 중인지. */
-  public boolean isFullyHeld(long orderId, long orderAmount) {
-    return funds
-        .findById(orderId)
-        .filter(f ->
-            f.getStatus() == OrderFundsStatus.HELD
-                && f.getAmount() == orderAmount
-                && f.getRemainingAmount() == orderAmount)
-        .isPresent();
-  }
+    /** 주문 총액 전부가 아직 보관(HELD) 중인지. */
+    public boolean isFullyHeld(long orderId, long orderAmount) {
+        return funds.findById(orderId)
+                .filter(f -> f.getStatus() == OrderFundsStatus.HELD
+                        && f.getAmount() == orderAmount
+                        && f.getRemainingAmount() == orderAmount)
+                .isPresent();
+    }
 }

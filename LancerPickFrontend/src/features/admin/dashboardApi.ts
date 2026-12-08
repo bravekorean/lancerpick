@@ -19,4 +19,10 @@ export const getAdminDashboard = (signal?: AbortSignal) => apiRequest<AdminDashb
 const dashboardKey = ['admin', 'dashboard'] as const
 
 export const useAdminDashboard = () =>
-  useQuery({ queryKey: dashboardKey, queryFn: ({ signal }) => getAdminDashboard(signal), retry: false, staleTime: 0, gcTime: 0 })
+  useQuery({
+    queryKey: dashboardKey,
+    queryFn: ({ signal }) => getAdminDashboard(signal),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  })

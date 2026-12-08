@@ -1,12 +1,12 @@
 package com.example.lancerpick.order.entity;
 
-import org.junit.jupiter.api.Test;
-import com.example.lancerpick.common.exception.BusinessException;
-import org.springframework.http.HttpStatus;
-
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
+
+import com.example.lancerpick.common.exception.BusinessException;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 class OrderSnapshotTests {
 
@@ -20,19 +20,16 @@ class OrderSnapshotTests {
                 " 작업 범위 ",
                 " 구매자 준비사항 ",
                 " 거래 규칙 ",
-                " 파란색으로 제작해 주세요. "
-        );
+                " 파란색으로 제작해 주세요. ");
 
         assertThat(snapshot.getOrderId()).isEqualTo(15L);
         assertThat(snapshot.getProductVersionSnapshot()).isEqualTo(0L);
         assertThat(snapshot.getProductTitleSnapshot()).isEqualTo("로고 제작");
-        assertThat(snapshot.getDescriptionSnapshot())
-                .isEqualTo("상세 설명\n둘째 줄");
+        assertThat(snapshot.getDescriptionSnapshot()).isEqualTo("상세 설명\n둘째 줄");
         assertThat(snapshot.getScopeSnapshot()).isEqualTo("작업 범위");
         assertThat(snapshot.getPreparationSnapshot()).isEqualTo("구매자 준비사항");
         assertThat(snapshot.getTermsSnapshot()).isEqualTo("거래 규칙");
-        assertThat(snapshot.getRequirements())
-                .isEqualTo("파란색으로 제작해 주세요.");
+        assertThat(snapshot.getRequirements()).isEqualTo("파란색으로 제작해 주세요.");
     }
 
     @Test
@@ -55,20 +52,10 @@ class OrderSnapshotTests {
 
     private void assertInvalidSnapshot(Long orderId, Long version) {
         assertThatThrownBy(() -> OrderSnapshot.create(
-                orderId,
-                version,
-                "상품명",
-                "상품 설명",
-                "작업 범위",
-                "구매자 준비사항",
-                "거래 규칙",
-                "구매자 요구사항"
-        ))
+                        orderId, version, "상품명", "상품 설명", "작업 범위", "구매자 준비사항", "거래 규칙", "구매자 요구사항"))
                 .isInstanceOfSatisfying(BusinessException.class, exception -> {
-                    assertThat(exception.status())
-                            .isEqualTo(HttpStatus.BAD_REQUEST);
-                    assertThat(exception.code())
-                            .isEqualTo("VALIDATION_FAILED");
+                    assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(exception.code()).isEqualTo("VALIDATION_FAILED");
                 });
     }
 
@@ -79,22 +66,17 @@ class OrderSnapshotTests {
         for (int index = 0; index < 6; index++) {
             for (String invalidText : invalidTexts) {
                 String[] texts = {
-                        "상품명", "상품 설명", "작업 범위",
-                        "구매자 준비사항", "거래 규칙", "구매자 요구사항"
+                    "상품명", "상품 설명", "작업 범위",
+                    "구매자 준비사항", "거래 규칙", "구매자 요구사항"
                 };
                 texts[index] = invalidText;
 
                 assertThatThrownBy(() -> OrderSnapshot.create(
-                        15L, 0L,
-                        texts[0], texts[1], texts[2],
-                        texts[3], texts[4], texts[5]
-                ))
+                                15L, 0L, texts[0], texts[1], texts[2], texts[3], texts[4], texts[5]))
                         .as("필드 위치: %s, 입력값: %s", index, invalidText)
                         .isInstanceOfSatisfying(BusinessException.class, exception -> {
-                            assertThat(exception.status())
-                                    .isEqualTo(HttpStatus.BAD_REQUEST);
-                            assertThat(exception.code())
-                                    .isEqualTo("VALIDATION_FAILED");
+                            assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+                            assertThat(exception.code()).isEqualTo("VALIDATION_FAILED");
                         });
             }
         }
@@ -106,33 +88,25 @@ class OrderSnapshotTests {
 
         for (int index = 0; index < maxLengths.length; index++) {
             String[] texts = {
-                    "상품명", "상품 설명", "작업 범위",
-                    "구매자 준비사항", "거래 규칙", "구매자 요구사항"
+                "상품명", "상품 설명", "작업 범위",
+                "구매자 준비사항", "거래 규칙", "구매자 요구사항"
             };
 
             texts[index] = "😀".repeat(maxLengths[index]);
 
-            assertThatCode(() -> OrderSnapshot.create(
-                    15L, 0L,
-                    texts[0], texts[1], texts[2],
-                    texts[3], texts[4], texts[5]
-            ))
+            assertThatCode(() ->
+                            OrderSnapshot.create(15L, 0L, texts[0], texts[1], texts[2], texts[3], texts[4], texts[5]))
                     .as("최대길이를 허용할 필드: %s", index)
                     .doesNotThrowAnyException();
 
             texts[index] = "😀".repeat(maxLengths[index] + 1);
 
-            assertThatThrownBy(() -> OrderSnapshot.create(
-                    15L, 0L,
-                    texts[0], texts[1], texts[2],
-                    texts[3], texts[4], texts[5]
-            ))
+            assertThatThrownBy(() ->
+                            OrderSnapshot.create(15L, 0L, texts[0], texts[1], texts[2], texts[3], texts[4], texts[5]))
                     .as("길이 초과를 거절할 필드: %s", index)
                     .isInstanceOfSatisfying(BusinessException.class, exception -> {
-                        assertThat(exception.status())
-                                .isEqualTo(HttpStatus.BAD_REQUEST);
-                        assertThat(exception.code())
-                                .isEqualTo("VALIDATION_FAILED");
+                        assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+                        assertThat(exception.code()).isEqualTo("VALIDATION_FAILED");
                     });
         }
     }

@@ -17,15 +17,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/demo")
 public class DemoCatalogController {
     private final DemoCatalogService catalog;
-    public DemoCatalogController(DemoCatalogService catalog) { this.catalog = catalog; }
+
+    public DemoCatalogController(DemoCatalogService catalog) {
+        this.catalog = catalog;
+    }
 
     @GetMapping("/categories")
-    public List<Category> categories() { return catalog.categories(); }
+    public List<Category> categories() {
+        return catalog.categories();
+    }
 
     @GetMapping("/products")
-    public PageResponse<Product> products(@RequestParam(defaultValue = "") String keyword,
+    public PageResponse<Product> products(
+            @RequestParam(defaultValue = "") String keyword,
             @RequestParam(required = false) String categoryId,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         return catalog.products(keyword, categoryId, page, size);
     }
 }

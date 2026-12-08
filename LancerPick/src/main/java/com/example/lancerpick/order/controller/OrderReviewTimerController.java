@@ -21,22 +21,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/api/orders/{id}/review-timer")
 public class OrderReviewTimerController {
-  private final ReviewTimerService reviewTimerService;
-  private final CurrentMemberId currentMemberId;
+    private final ReviewTimerService reviewTimerService;
+    private final CurrentMemberId currentMemberId;
 
-  @GetMapping
-  public ResponseEntity<ReviewTimerResponse> status(
-      Authentication authentication, @PathVariable("id") @Min(1) long orderId) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(reviewTimerService.status(currentMemberId.require(authentication), orderId));
-  }
+    @GetMapping
+    public ResponseEntity<ReviewTimerResponse> status(
+            Authentication authentication, @PathVariable("id") @Min(1) long orderId) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(reviewTimerService.status(currentMemberId.require(authentication), orderId));
+    }
 
-  @PostMapping
-  public ResponseEntity<ReviewTimerResponse> start(
-      Authentication authentication, @PathVariable("id") @Min(1) long orderId) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(reviewTimerService.start(currentMemberId.require(authentication), orderId));
-  }
+    @PostMapping
+    public ResponseEntity<ReviewTimerResponse> start(
+            Authentication authentication, @PathVariable("id") @Min(1) long orderId) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(reviewTimerService.start(currentMemberId.require(authentication), orderId));
+    }
 }

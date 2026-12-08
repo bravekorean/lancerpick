@@ -1,16 +1,14 @@
 package com.example.lancerpick.support;
 
 import java.util.regex.Pattern;
-
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 
 /** Reject a development database before the datasource and Flyway are started. */
-public class TestDatabaseInitializer
-        implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+public class TestDatabaseInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
-    private static final Pattern TEST_DATABASE_URL = Pattern.compile(
-            "jdbc:mysql://[a-zA-Z0-9.\\-]+(?::[0-9]+)?/lancerpick_(?:test|ci)(?:\\?[^#]*)?");
+    private static final Pattern TEST_DATABASE_URL =
+            Pattern.compile("jdbc:mysql://[a-zA-Z0-9.\\-]+(?::[0-9]+)?/lancerpick_(?:test|ci)(?:\\?[^#]*)?");
 
     @Override
     public void initialize(ConfigurableApplicationContext context) {

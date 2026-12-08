@@ -12,8 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("!demo")
 @Transactional(readOnly = true)
 public class PasswordRecommendationQuery {
-    public record Basis(long memberId, LocalDateTime passwordChangedAt,
-            LocalDateTime basisAt, LocalDateTime firstRecommendedAt) {}
+    public record Basis(
+            long memberId, LocalDateTime passwordChangedAt, LocalDateTime basisAt, LocalDateTime firstRecommendedAt) {}
 
     private final MemberRepository members;
 
@@ -23,8 +23,11 @@ public class PasswordRecommendationQuery {
 
     public Optional<Basis> find(long memberId) {
         if (memberId < 1) throw new IllegalArgumentException("Invalid member ID");
-        return members.findPasswordTimingById(memberId).map(row -> new Basis(memberId,
-                row.getPasswordChangedAt(), row.getPasswordRecommendationBaseAt(),
-                MemberChangePolicy.sixMonthsAfter(row.getPasswordRecommendationBaseAt())));
+        return members.findPasswordTimingById(memberId)
+                .map(row -> new Basis(
+                        memberId,
+                        row.getPasswordChangedAt(),
+                        row.getPasswordRecommendationBaseAt(),
+                        MemberChangePolicy.sixMonthsAfter(row.getPasswordRecommendationBaseAt())));
     }
 }

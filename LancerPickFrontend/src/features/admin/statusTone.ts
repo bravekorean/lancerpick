@@ -15,7 +15,13 @@ export const contractTones: ToneMap = { SIGNED: 'ok', FAILED: 'danger' }
 
 export const topupTones: ToneMap = { COMPLETED: 'ok', PROCESSING: 'warn', UNKNOWN: 'warn', FAILED: 'danger' }
 
-export const jobTones: ToneMap = { COMPLETED: 'ok', UNKNOWN: 'warn', FAILED: 'danger', STOPPED: 'danger', ABANDONED: 'danger' }
+export const jobTones: ToneMap = {
+  COMPLETED: 'ok',
+  UNKNOWN: 'warn',
+  FAILED: 'danger',
+  STOPPED: 'danger',
+  ABANDONED: 'danger',
+}
 
 /**
  * 관리자 재처리 요청(K6) 상태. "처리됨"(SUCCEEDED)은 복구 작업 재시작처럼 접수만 뜻할 수 있어 완료(ok)로 칠하지 않는다.
@@ -35,4 +41,4 @@ export const outboxTones: ToneMap = { RETRYING: 'warn', FAILED: 'danger' }
 
 export const saleStatusTones: ToneMap = { ON_SALE: 'ok', STOPPED: 'neutral' }
 
-export const visibilityTone = (hidden: boolean): StatusTone => hidden ? 'strong' : 'neutral'
+export const visibilityTone = (hidden: boolean): StatusTone => (hidden ? 'strong' : 'neutral')

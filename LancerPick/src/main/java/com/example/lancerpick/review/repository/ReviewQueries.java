@@ -24,11 +24,16 @@ public class ReviewQueries {
     private static final QMember m = QMember.member;
     private static final QProduct p = QProduct.product;
 
-    public ReviewQueries(EntityManager em) { query = new JPAQueryFactory(em); }
+    public ReviewQueries(EntityManager em) {
+        query = new JPAQueryFactory(em);
+    }
 
     public boolean isPublicProduct(long id) {
-        return query.select(p.id).from(p).where(p.id.eq(id), p.hidden.isFalse(),
-                p.saleStatus.eq("ON_SALE")).fetchFirst() != null;
+        return query.select(p.id)
+                        .from(p)
+                        .where(p.id.eq(id), p.hidden.isFalse(), p.saleStatus.eq("ON_SALE"))
+                        .fetchFirst()
+                != null;
     }
 
     public Map<Integer, Long> countByRating(long productId) {
@@ -42,15 +47,23 @@ public class ReviewQueries {
         if (rating != null) {
             list.where(r.rating.eq(rating));
         }
-        return list.orderBy(r.createdAt.desc(), r.id.desc())
-                .limit(size).offset(offset).fetch().stream()
-                .map(row -> new PublicReviewResponse(row.get(r.id).toString(), row.get(m.displayName),
-                        row.get(r.rating), row.get(r.content), row.get(r.createdAt).atOffset(ZoneOffset.UTC)))
+        return list.orderBy(r.createdAt.desc(), r.id.desc()).limit(size).offset(offset).fetch().stream()
+                .map(row -> new PublicReviewResponse(
+                        row.get(r.id).toString(),
+                        row.get(m.displayName),
+                        row.get(r.rating),
+                        row.get(r.content),
+                        row.get(r.createdAt).atOffset(ZoneOffset.UTC)))
                 .toList();
     }
 
     private <T> JPAQuery<T> forProduct(JPAQuery<T> selection, long productId) {
-        return selection.from(r).join(o).on(o.id.eq(r.orderId)).join(m).on(m.id.eq(o.buyerId))
+        return selection
+                .from(r)
+                .join(o)
+                .on(o.id.eq(r.orderId))
+                .join(m)
+                .on(m.id.eq(o.buyerId))
                 .where(o.productId.eq(productId));
     }
 }

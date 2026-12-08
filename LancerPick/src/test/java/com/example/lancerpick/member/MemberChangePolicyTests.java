@@ -15,8 +15,7 @@ class MemberChangePolicyTests {
         "2024-08-30T16:00:00, 2025-02-27T16:00:00"
     })
     void sixCalendarMonthsUseKoreanDateAndClampLeapYearMonthEnds(String from, String to) {
-        assertThat(MemberChangePolicy.sixMonthsAfter(LocalDateTime.parse(from)))
-                .isEqualTo(LocalDateTime.parse(to));
+        assertThat(MemberChangePolicy.sixMonthsAfter(LocalDateTime.parse(from))).isEqualTo(LocalDateTime.parse(to));
     }
 
     // 기준 2026-08-31 12:00 KST(03:00 UTC). 회차 경계는 항상 기준에서 6개월 × n(월말 보정)으로 계산한다.

@@ -7,7 +7,10 @@ import styles from './BackLink.module.css'
  * 화살표는 장식이라 접근 가능한 이름은 children(목적지 이름)만 된다.
  */
 export function BackLink({ className = '', children, ...props }: Omit<LinkProps, 'children'> & { children: string }) {
-  return <Link className={`${styles.back} ${className}`.trim()} {...props}>
-    <span aria-hidden="true">←</span>{children}
-  </Link>
+  return (
+    <Link className={`${styles.back} ${className}`.trim()} {...props}>
+      <span aria-hidden="true">←</span>
+      {children}
+    </Link>
+  )
 }

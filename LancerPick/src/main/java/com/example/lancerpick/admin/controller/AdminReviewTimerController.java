@@ -31,25 +31,30 @@ public class AdminReviewTimerController {
     private final ReviewTimerService reviewTimers;
     private final CurrentMemberId currentMemberId;
 
-    public AdminReviewTimerController(AdminReviewTimerService timers, ReviewTimerService reviewTimers,
-            CurrentMemberId currentMemberId) {
+    public AdminReviewTimerController(
+            AdminReviewTimerService timers, ReviewTimerService reviewTimers, CurrentMemberId currentMemberId) {
         this.timers = timers;
         this.reviewTimers = reviewTimers;
         this.currentMemberId = currentMemberId;
     }
 
     @GetMapping("/api/admin/review-timers")
-    public ResponseEntity<PageResponse<ActiveTimer>> active(Authentication authentication,
+    public ResponseEntity<PageResponse<ActiveTimer>> active(
+            Authentication authentication,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(timers.active(currentMemberId.require(authentication), page, size));
     }
 
     @PostMapping("/api/admin/orders/{orderId}/review-timer/stop")
-    public ResponseEntity<ReviewTimerResponse> stop(Authentication authentication,
-            @PathVariable("orderId") @Min(1) long orderId, @RequestBody StopRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+    public ResponseEntity<ReviewTimerResponse> stop(
+            Authentication authentication,
+            @PathVariable("orderId") @Min(1) long orderId,
+            @RequestBody StopRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(reviewTimers.adminStop(currentMemberId.require(authentication), orderId, request.reason()));
     }
 }

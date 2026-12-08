@@ -4,11 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createServer } from 'vite'
-import {
-  apiPdfRequest,
-  ApiError,
-  clearCsrfToken,
-} from '../src/shared/api/client.ts'
+import { apiPdfRequest, ApiError, clearCsrfToken } from '../src/shared/api/client.ts'
 import {
   getContract,
   generateContract,
@@ -29,29 +25,35 @@ const server = await createServer({
   server: { middlewareMode: true, ws: false, watch: null },
   appType: 'custom',
 })
-const { ContractPanel } = await server.ssrLoadModule(
-  '/src/features/contracts/components/ContractPanel.tsx',
-)
+const { ContractPanel } = await server.ssrLoadModule('/src/features/contracts/components/ContractPanel.tsx')
 const { ApiError: RenderApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
 const { contractSections } = await server.ssrLoadModule('/src/features/contracts/document-view.ts')
 
 test('contract presentation formats money and units without rounding IDs or altering canonical text', () => {
-  const canonical = JSON.stringify({ orderId: '9007199254740993', total: 950000, feeRateBps: 1000, durationDays: 30, specialTerms: '  특약\n둘째 줄  ' })
-  const fields = contractSections(canonical).flatMap(section => section.fields)
-  assert.equal(fields.find(field => field.key === 'orderId').value, '9007199254740993')
-  assert.equal(fields.find(field => field.key === 'total').value, '950,000원')
-  assert.equal(fields.find(field => field.key === 'feeRateBps').value, '10% (1000 bps)')
-  assert.equal(fields.find(field => field.key === 'durationDays').value, '30일')
-  assert.equal(fields.find(field => field.key === 'specialTerms').value, '  특약\n둘째 줄  ')
+  const canonical = JSON.stringify({
+    orderId: '9007199254740993',
+    total: 950000,
+    feeRateBps: 1000,
+    durationDays: 30,
+    specialTerms: '  특약\n둘째 줄  ',
+  })
+  const fields = contractSections(canonical).flatMap((section) => section.fields)
+  assert.equal(fields.find((field) => field.key === 'orderId').value, '9007199254740993')
+  assert.equal(fields.find((field) => field.key === 'total').value, '950,000원')
+  assert.equal(fields.find((field) => field.key === 'feeRateBps').value, '10% (1000 bps)')
+  assert.equal(fields.find((field) => field.key === 'durationDays').value, '30일')
+  assert.equal(fields.find((field) => field.key === 'specialTerms').value, '  특약\n둘째 줄  ')
   assert.equal(JSON.parse(canonical).total, 950000)
 })
 
 test('contract presentation preserves unsafe numeric strings and rejects malformed documents', () => {
   assert.equal(contractSections('{broken').length, 0)
   assert.equal(contractSections('[]').length, 0)
-  const fields = contractSections(JSON.stringify({ total: '9007199254740993', standardBody: '<script>text</script>' })).flatMap(section => section.fields)
-  assert.equal(fields.find(field => field.key === 'total').value, '9007199254740993')
-  assert.equal(fields.find(field => field.key === 'standardBody').value, '<script>text</script>')
+  const fields = contractSections(
+    JSON.stringify({ total: '9007199254740993', standardBody: '<script>text</script>' }),
+  ).flatMap((section) => section.fields)
+  assert.equal(fields.find((field) => field.key === 'total').value, '9007199254740993')
+  assert.equal(fields.find((field) => field.key === 'standardBody').value, '<script>text</script>')
 })
 after(async () => {
   await server.close()
@@ -81,18 +83,12 @@ test('PDF errors stay structured and an HTML success cannot become a download', 
       }),
       { status: 401 },
     )
-  await assert.rejects(
-    apiPdfRequest('/orders/1/contract/file'),
-    (e) => e instanceof ApiError && e.status === 401,
-  )
+  await assert.rejects(apiPdfRequest('/orders/1/contract/file'), (e) => e instanceof ApiError && e.status === 401)
   globalThis.fetch = async () =>
     new Response('<html>proxy</html>', {
       headers: { 'Content-Type': 'text/html' },
     })
-  await assert.rejects(
-    apiPdfRequest('/orders/1/contract/file'),
-    (e) => e.code === 'INVALID_RESPONSE',
-  )
+  await assert.rejects(apiPdfRequest('/orders/1/contract/file'), (e) => e.code === 'INVALID_RESPONSE')
 })
 test('generation sends only version with CSRF and never retries an uncertain mutation', async () => {
   const calls = []
@@ -107,26 +103,19 @@ test('generation sends only version with CSRF and never retries an uncertain mut
     assert.equal(init.headers.get('X-CSRF-TOKEN'), 'csrf-fixture')
     throw new TypeError('network')
   }
-  await assert.rejects(
-    generateContract('11', 3),
-    (e) => e.code === 'NETWORK_ERROR',
-  )
+  await assert.rejects(generateContract('11', 3), (e) => e.code === 'NETWORK_ERROR')
   assert.equal(calls.filter((url) => url.endsWith('/generate')).length, 1)
 })
 test('bad IDs and fractional or overflowing versions are rejected before fetch', async () => {
   globalThis.fetch = async () => {
     throw new Error('must not fetch')
   }
-  for (const id of ['0', '../1', '9223372036854775808'])
-    assert.throws(() => getContract(id))
-  for (const version of [0, 1.5, 2147483648])
-    assert.throws(() => downloadContract('1', version))
+  for (const id of ['0', '../1', '9223372036854775808']) assert.throws(() => getContract(id))
+  for (const version of [0, 1.5, 2147483648]) assert.throws(() => downloadContract('1', version))
 })
 test('download hash must equal the fixed server metadata', async () => {
   const file = new Blob(['%PDF fixture'])
-  const hash = Buffer.from(
-    await crypto.subtle.digest('SHA-256', await file.arrayBuffer()),
-  ).toString('hex')
+  const hash = Buffer.from(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())).toString('hex')
   await verifyContractPdf(file, hash)
   await assert.rejects(verifyContractPdf(new Blob(['tampered']), hash), /변경/)
   await assert.rejects(verifyContractPdf(file, ''), /해시/)
@@ -149,7 +138,11 @@ function render(status, memberId = '7', fileHash = null, denied = false, panelPr
     signatures: [],
     specialTerms: '',
   })
-  if (denied) client.getQueryCache().find({ queryKey: ['wallet', 'contract', memberId, '11', 'current'] }).setState({ status: 'error', error: new Error('접근할 수 없어요.') })
+  if (denied)
+    client
+      .getQueryCache()
+      .find({ queryKey: ['wallet', 'contract', memberId, '11', 'current'] })
+      .setState({ status: 'error', error: new Error('접근할 수 없어요.') })
   try {
     return renderToStaticMarkup(
       createElement(
@@ -168,13 +161,10 @@ function render(status, memberId = '7', fileHash = null, denied = false, panelPr
   }
 }
 
-function renderContractError(orderStatus, {
-  status = 404,
-  code = 'RESOURCE_NOT_FOUND',
-  memberId = '7',
-  hasContractHistory = false,
-  cached = false,
-} = {}) {
+function renderContractError(
+  orderStatus,
+  { status = 404, code = 'RESOURCE_NOT_FOUND', memberId = '7', hasContractHistory = false, cached = false } = {},
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, retryOnMount: false } },
   })
@@ -182,17 +172,31 @@ function renderContractError(orderStatus, {
   const key = ['wallet', 'contract', memberId, '11', 'current']
   if (cached) {
     client.setQueryData(key, {
-      version: 1, status: 'READY', fileHash: 'a'.repeat(64), signatures: [],
+      version: 1,
+      status: 'READY',
+      fileHash: 'a'.repeat(64),
+      signatures: [],
       canonicalContent: JSON.stringify({ standardBody: 'cached-private-contract' }),
     })
   }
   const query = client.getQueryCache().build(client, { queryKey: key })
-  query.setState({ status: 'error', fetchStatus: 'idle', error: new RenderApiError(status, {
-    code, message: '계약 조회 실패', fieldErrors: [],
-  }) })
+  query.setState({
+    status: 'error',
+    fetchStatus: 'idle',
+    error: new RenderApiError(status, {
+      code,
+      message: '계약 조회 실패',
+      fieldErrors: [],
+    }),
+  })
   try {
-    return renderToStaticMarkup(createElement(QueryClientProvider, { client },
-      createElement(ContractPanel, { orderId: '11', sellerId: '7', orderStatus, hasContractHistory })))
+    return renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(ContractPanel, { orderId: '11', sellerId: '7', orderStatus, hasContractHistory }),
+      ),
+    )
   } finally {
     client.clear()
   }
@@ -212,13 +216,22 @@ test('unwritten contracts in pre-contract states are normal notices, not alerts'
 })
 
 test('a missing expected or previously known contract stays an error without exposing cached content', () => {
-  for (const orderStatus of ['AWAITING_PAYMENT', 'IN_PROGRESS', 'REVISION_IN_PROGRESS', 'AWAITING_CONFIRMATION', 'COMPLETED']) {
+  for (const orderStatus of [
+    'AWAITING_PAYMENT',
+    'IN_PROGRESS',
+    'REVISION_IN_PROGRESS',
+    'AWAITING_CONFIRMATION',
+    'COMPLETED',
+  ]) {
     assert.match(renderContractError(orderStatus), /role="alert"/)
   }
   for (const options of [{ hasContractHistory: true }, { cached: true }]) {
     const html = renderContractError('AWAITING_CONTRACT', options)
     assert.match(html, /role="alert"/)
-    assert.doesNotMatch(html, /아직 작성된 계약서가 없어요|cached-private-contract|PDF 다운로드|특약으로 계약 초안 저장/)
+    assert.doesNotMatch(
+      html,
+      /아직 작성된 계약서가 없어요|cached-private-contract|PDF 다운로드|특약으로 계약 초안 저장/,
+    )
   }
 })
 
@@ -232,7 +245,12 @@ test('authentication, server, network and unrecognized 404 failures never become
 })
 test('contract status badge colors signed as ok, PDF failure as danger and the rest as neutral', () => {
   const badge = (html) => html.match(/<span class="[^"]*" data-tone="([a-z]+)" role="status">([^<]*)<\/span>/)
-  for (const [status, tone] of [['SIGNED', 'ok'], ['FAILED', 'danger'], ['READY', 'neutral'], ['DRAFT', 'neutral']]) {
+  for (const [status, tone] of [
+    ['SIGNED', 'ok'],
+    ['FAILED', 'danger'],
+    ['READY', 'neutral'],
+    ['DRAFT', 'neutral'],
+  ]) {
     const match = badge(render(status, '7', status === 'FAILED' || status === 'DRAFT' ? null : 'a'.repeat(64)))
     assert.ok(match, status)
     assert.equal(match[1], tone, status)
@@ -290,16 +308,22 @@ test('contract panel has no second accept button; acceptance uses the order deta
 })
 
 test('draft and signing commands send the expected version and fixed document hashes with consent', async () => {
-  const writes=[]
-  globalThis.fetch=async (url,init) => {
-    if(url==='/api/auth/csrf') return Response.json({ token:'csrf-test',headerName:'X-CSRF-TOKEN' })
-    assert.equal(init.headers.get('X-CSRF-TOKEN'),'csrf-test')
-    writes.push([url,JSON.parse(init.body)])
-    return Response.json({ status:'READY' })
+  const writes = []
+  globalThis.fetch = async (url, init) => {
+    if (url === '/api/auth/csrf') return Response.json({ token: 'csrf-test', headerName: 'X-CSRF-TOKEN' })
+    assert.equal(init.headers.get('X-CSRF-TOKEN'), 'csrf-test')
+    writes.push([url, JSON.parse(init.body)])
+    return Response.json({ status: 'READY' })
   }
-  await prepareContract('11',2,'특약')
-  await signContract('11',{ version:3,contentHash:'a'.repeat(64),fileHash:'b'.repeat(64) })
-  assert.deepEqual(writes,[['/api/orders/11/contract/draft',{expectedVersion:2,specialTerms:'특약'}],['/api/orders/11/contract/sign',{version:3,contentHash:'a'.repeat(64),fileHash:'b'.repeat(64),agreed:true}]])
+  await prepareContract('11', 2, '특약')
+  await signContract('11', { version: 3, contentHash: 'a'.repeat(64), fileHash: 'b'.repeat(64) })
+  assert.deepEqual(writes, [
+    ['/api/orders/11/contract/draft', { expectedVersion: 2, specialTerms: '특약' }],
+    [
+      '/api/orders/11/contract/sign',
+      { version: 3, contentHash: 'a'.repeat(64), fileHash: 'b'.repeat(64), agreed: true },
+    ],
+  ])
 })
 
 test('a failed access recheck hides previously cached contract content and download', () => {

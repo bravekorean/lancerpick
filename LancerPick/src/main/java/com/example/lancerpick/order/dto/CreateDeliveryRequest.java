@@ -8,6 +8,11 @@ import jakarta.validation.constraints.NotNull;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 public record CreateDeliveryRequest(
-        @NotBlank @JsonDeserialize(using = StrictJson.StringValue.class) String description,
-        @NotBlank @JsonDeserialize(using = StrictJson.StringValue.class) String resultUrl,
-        @NotNull @Min(1) @Max(2) @JsonDeserialize(using = OrderRequestJson.SequenceValue.class) Integer expectedSequenceNo) {}
+        @NotBlank @JsonDeserialize(using = StrictJson.StringValue.class)
+        String description,
+
+        @NotBlank @JsonDeserialize(using = StrictJson.StringValue.class)
+        String resultUrl,
+
+        @NotNull @Min(1) @Max(2) @JsonDeserialize(using = OrderRequestJson.SequenceValue.class)
+        Integer expectedSequenceNo) {}

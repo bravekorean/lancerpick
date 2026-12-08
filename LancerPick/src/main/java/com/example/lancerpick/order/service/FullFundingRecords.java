@@ -36,157 +36,136 @@ import org.springframework.stereotype.Component;
 @Profile("!demo")
 @RequiredArgsConstructor
 public class FullFundingRecords {
-  private static final int FEE_RATE_BPS = FullFundingPolicy.FEE_RATE_BPS;
+    private static final int FEE_RATE_BPS = FullFundingPolicy.FEE_RATE_BPS;
 
-  private final OrderTradeTermsRepository orderTradeTermsRepository;
-  private final OrderContractRepository orderContractRepository;
-  private final ContractSignatureRepository contractSignatureRepository;
-  private final PaymentRepository paymentRepository;
-  private final OrderFundsRepository orderFundsRepository;
-  private final WalletEntryRepository walletEntryRepository;
-  private final SettlementRepository settlementRepository;
-  private final OrderClosureRepository orderClosureRepository;
+    private final OrderTradeTermsRepository orderTradeTermsRepository;
+    private final OrderContractRepository orderContractRepository;
+    private final ContractSignatureRepository contractSignatureRepository;
+    private final PaymentRepository paymentRepository;
+    private final OrderFundsRepository orderFundsRepository;
+    private final WalletEntryRepository walletEntryRepository;
+    private final SettlementRepository settlementRepository;
+    private final OrderClosureRepository orderClosureRepository;
 
-  void requireSignedContract(Order order) {
-    var tradeTerms =
-        orderTradeTermsRepository
-            .findById(order.getId())
-            .orElseThrow(FullFundingRecords::integrityError);
-    if (!"FULL_HOLD".equals(tradeTerms.getFundingMode())) {
-      throw integrityError();
+    void requireSignedContract(Order order) {
+        var tradeTerms =
+                orderTradeTermsRepository.findById(order.getId()).orElseThrow(FullFundingRecords::integrityError);
+        if (!"FULL_HOLD".equals(tradeTerms.getFundingMode())) {
+            throw integrityError();
+        }
+        var contract = orderContractRepository
+                .findByOrderIdAndActiveSlot(order.getId(), 1)
+                .orElseThrow(() -> contractNotSigned("계약 서명이 필요합니다."));
+        var contractSignatures = contractSignatureRepository.findByContractIdOrderByIdAsc(contract.getId());
+        if (!"SIGNED".equals(contract.getStatus()) || contractSignatures.size() != 2) {
+            throw contractNotSigned("양측 계약 서명이 필요합니다.");
+        }
+        for (var signature : contractSignatures) {
+            if ((signature.getMemberId() == order.getBuyerId() && !"BUYER".equals(signature.getPartyRole()))
+                    || (signature.getMemberId() == order.getSellerId() && !"SELLER".equals(signature.getPartyRole()))
+                    || !MessageDigest.isEqual(signature.getSignedContentHash(), contract.getContentHash())
+                    || !MessageDigest.isEqual(signature.getSignedFileHash(), contract.getFileHash())
+                    || !(signature.getMemberId() == order.getBuyerId()
+                            || signature.getMemberId() == order.getSellerId())) {
+                throw integrityError();
+            }
+        }
     }
-    var contract =
-        orderContractRepository
-            .findByOrderIdAndActiveSlot(order.getId(), 1)
-            .orElseThrow(() -> contractNotSigned("계약 서명이 필요합니다."));
-    var contractSignatures =
-        contractSignatureRepository.findByContractIdOrderByIdAsc(contract.getId());
-    if (!"SIGNED".equals(contract.getStatus()) || contractSignatures.size() != 2) {
-      throw contractNotSigned("양측 계약 서명이 필요합니다.");
+
+    Payment requirePayment(Order order) {
+        return findValidatedPayment(order).orElseThrow(FullFundingRecords::integrityError);
     }
-    for (var signature : contractSignatures) {
-      if ((signature.getMemberId() == order.getBuyerId()
-              && !"BUYER".equals(signature.getPartyRole()))
-          || (signature.getMemberId() == order.getSellerId()
-              && !"SELLER".equals(signature.getPartyRole()))
-          || !MessageDigest.isEqual(signature.getSignedContentHash(), contract.getContentHash())
-          || !MessageDigest.isEqual(signature.getSignedFileHash(), contract.getFileHash())
-          || !(signature.getMemberId() == order.getBuyerId()
-              || signature.getMemberId() == order.getSellerId())) {
-        throw integrityError();
-      }
+
+    Optional<Payment> findValidatedPayment(Order order) {
+        return paymentRepository.findByOrderId(order.getId()).map(payment -> validatePayment(order, payment));
     }
-  }
 
-  Payment requirePayment(Order order) {
-    return findValidatedPayment(order).orElseThrow(FullFundingRecords::integrityError);
-  }
-
-  Optional<Payment> findValidatedPayment(Order order) {
-    return paymentRepository.findByOrderId(order.getId()).map(payment -> validatePayment(order, payment));
-  }
-
-  private Payment validatePayment(Order order, Payment payment) {
-    if (!TradePolicyVersion.CONTRACT_V3.name().equals(payment.getOrderPolicyVersion())
-        || !"FULL".equals(payment.getInstallmentType())
-        || payment.amount() != order.getPriceAmount()
-        || payment.rate() != FEE_RATE_BPS
-        || order.getPaidAt() == null
-        || !order.getPaidAt().equals(payment.getPaidAt())) {
-      throw integrityError();
+    private Payment validatePayment(Order order, Payment payment) {
+        if (!TradePolicyVersion.CONTRACT_V3.name().equals(payment.getOrderPolicyVersion())
+                || !"FULL".equals(payment.getInstallmentType())
+                || payment.amount() != order.getPriceAmount()
+                || payment.rate() != FEE_RATE_BPS
+                || order.getPaidAt() == null
+                || !order.getPaidAt().equals(payment.getPaidAt())) {
+            throw integrityError();
+        }
+        return payment;
     }
-    return payment;
-  }
 
-  OrderFunds requireOrderFunds(Order order, Payment payment) {
-    var orderFunds =
-        orderFundsRepository
-            .findById(order.getId())
-            .orElseThrow(FullFundingRecords::integrityError);
-    if (!orderFunds.getHeldAt().equals(payment.getPaidAt())
-        || orderFunds.getPaymentId() != payment.id()
-        || orderFunds.getAmount() != payment.amount()
-        || (orderFunds.getStatus() == OrderFundsStatus.HELD
-            ? orderFunds.getRemainingAmount() != payment.amount()
-            : orderFunds.getRemainingAmount() != 0)) {
-      throw integrityError();
+    OrderFunds requireOrderFunds(Order order, Payment payment) {
+        var orderFunds = orderFundsRepository.findById(order.getId()).orElseThrow(FullFundingRecords::integrityError);
+        if (!orderFunds.getHeldAt().equals(payment.getPaidAt())
+                || orderFunds.getPaymentId() != payment.id()
+                || orderFunds.getAmount() != payment.amount()
+                || (orderFunds.getStatus() == OrderFundsStatus.HELD
+                        ? orderFunds.getRemainingAmount() != payment.amount()
+                        : orderFunds.getRemainingAmount() != 0)) {
+            throw integrityError();
+        }
+        return orderFunds;
     }
-    return orderFunds;
-  }
 
-  void requirePaymentEntry(Order order, Payment payment) {
-    requireWalletEntry(
-        order.getBuyerId(), payment, WalletEntryType.PAYMENT, -payment.amount(), "PAYMENT:");
-  }
-
-  void requireRefundEntry(Order order, Payment payment) {
-    requireWalletEntry(
-        order.getBuyerId(), payment, WalletEntryType.REFUND, payment.amount(), "REFUND:");
-  }
-
-  void requireCompletedRecords(Order order, Payment payment, OrderFunds orderFunds) {
-    var closure =
-        orderClosureRepository
-            .findByOrderId(order.getId())
-            .orElseThrow(FullFundingRecords::integrityError);
-    var settlement =
-        settlementRepository
-            .findByOrderId(order.getId())
-            .orElseThrow(FullFundingRecords::integrityError);
-    var distribution = FullFundingPolicy.completed(payment.amount());
-    if (payment.status() != PaymentStatus.PAID
-        || orderFunds.getStatus() != OrderFundsStatus.RELEASED
-        || !isCompletionClosure(order, closure)
-        || !"NORMAL".equals(settlement.getSettlementType())
-        || closure.getFeeAmount() != distribution.fee()
-        || closure.getSellerNetAmount() != distribution.sellerPayout()
-        || closure.getBuyerRefundAmount() != 0
-        || !Arrays.equals(
-            settlement.amounts(),
-            new long[] {
-              payment.amount(), FEE_RATE_BPS, distribution.fee(), distribution.sellerPayout()
-            })) {
-      throw integrityError();
+    void requirePaymentEntry(Order order, Payment payment) {
+        requireWalletEntry(order.getBuyerId(), payment, WalletEntryType.PAYMENT, -payment.amount(), "PAYMENT:");
     }
-    requireWalletEntry(
-        order.getSellerId(),
-        payment,
-        WalletEntryType.SELLER_PAYOUT,
-        distribution.sellerPayout(),
-        "SELLER_PAYOUT:");
-  }
 
-  private void requireWalletEntry(
-      long memberId, Payment payment, WalletEntryType type, long amount, String prefix) {
-    var walletEntry =
-        walletEntryRepository
-            .findByEventKeyForUpdate(prefix + payment.id())
-            .orElseThrow(FullFundingRecords::integrityError);
-    if (walletEntry.getMemberId() != memberId
-        || walletEntry.getPaymentId() == null
-        || walletEntry.getPaymentId() != payment.id()
-        || walletEntry.getType() != type
-        || walletEntry.getAmountDelta() != amount) {
-      throw integrityError();
+    void requireRefundEntry(Order order, Payment payment) {
+        requireWalletEntry(order.getBuyerId(), payment, WalletEntryType.REFUND, payment.amount(), "REFUND:");
     }
-  }
 
-  private static boolean isCompletionClosure(Order order, OrderClosure closure) {
-    if ("COMPLETED".equals(closure.getReason()))
-      return "MEMBER".equals(closure.getActorType())
-          && Objects.equals(closure.getActorId(), order.getBuyerId());
-    return "AUTO_CONFIRMED".equals(closure.getReason())
-        && "SYSTEM".equals(closure.getActorType())
-        && closure.getActorId() == null
-        && closure.getSourceTimerId() != null;
-  }
+    void requireCompletedRecords(Order order, Payment payment, OrderFunds orderFunds) {
+        var closure =
+                orderClosureRepository.findByOrderId(order.getId()).orElseThrow(FullFundingRecords::integrityError);
+        var settlement =
+                settlementRepository.findByOrderId(order.getId()).orElseThrow(FullFundingRecords::integrityError);
+        var distribution = FullFundingPolicy.completed(payment.amount());
+        if (payment.status() != PaymentStatus.PAID
+                || orderFunds.getStatus() != OrderFundsStatus.RELEASED
+                || !isCompletionClosure(order, closure)
+                || !"NORMAL".equals(settlement.getSettlementType())
+                || closure.getFeeAmount() != distribution.fee()
+                || closure.getSellerNetAmount() != distribution.sellerPayout()
+                || closure.getBuyerRefundAmount() != 0
+                || !Arrays.equals(
+                        settlement.amounts(),
+                        new long[] {payment.amount(), FEE_RATE_BPS, distribution.fee(), distribution.sellerPayout()})) {
+            throw integrityError();
+        }
+        requireWalletEntry(
+                order.getSellerId(),
+                payment,
+                WalletEntryType.SELLER_PAYOUT,
+                distribution.sellerPayout(),
+                "SELLER_PAYOUT:");
+    }
 
-  private static BusinessException contractNotSigned(String message) {
-    return new BusinessException(HttpStatus.CONFLICT, "CONTRACT_NOT_SIGNED", message);
-  }
+    private void requireWalletEntry(long memberId, Payment payment, WalletEntryType type, long amount, String prefix) {
+        var walletEntry = walletEntryRepository
+                .findByEventKeyForUpdate(prefix + payment.id())
+                .orElseThrow(FullFundingRecords::integrityError);
+        if (walletEntry.getMemberId() != memberId
+                || walletEntry.getPaymentId() == null
+                || walletEntry.getPaymentId() != payment.id()
+                || walletEntry.getType() != type
+                || walletEntry.getAmountDelta() != amount) {
+            throw integrityError();
+        }
+    }
 
-  static BusinessException integrityError() {
-    return new BusinessException(
-        HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "거래 금액 기록을 확인해야 합니다.");
-  }
+    private static boolean isCompletionClosure(Order order, OrderClosure closure) {
+        if ("COMPLETED".equals(closure.getReason()))
+            return "MEMBER".equals(closure.getActorType()) && Objects.equals(closure.getActorId(), order.getBuyerId());
+        return "AUTO_CONFIRMED".equals(closure.getReason())
+                && "SYSTEM".equals(closure.getActorType())
+                && closure.getActorId() == null
+                && closure.getSourceTimerId() != null;
+    }
+
+    private static BusinessException contractNotSigned(String message) {
+        return new BusinessException(HttpStatus.CONFLICT, "CONTRACT_NOT_SIGNED", message);
+    }
+
+    static BusinessException integrityError() {
+        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "거래 금액 기록을 확인해야 합니다.");
+    }
 }

@@ -31,8 +31,12 @@ export function useProductDetail(id: string) {
 
 export function useSaleStatusSession() {
   return useQuery({
-    queryKey: ['product-sale-session'], queryFn: ({ signal }) => getMemberSession(signal),
-    retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always',
+    queryKey: ['product-sale-session'],
+    queryFn: ({ signal }) => getMemberSession(signal),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
   })
 }
 
@@ -40,20 +44,30 @@ export function useSaleStatusProduct(memberId: string, id: string) {
   return useQuery({
     queryKey: ['product-sale-status', memberId, id],
     queryFn: ({ signal }) => getOwnedProduct(id, signal),
-    retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: false,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
   })
 }
 
 export function useMyProductsSession() {
   return useQuery({
-    queryKey: ['my-products-session'], queryFn: ({ signal }) => getMemberSession(signal),
-    retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always',
+    queryKey: ['my-products-session'],
+    queryFn: ({ signal }) => getMemberSession(signal),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
   })
 }
 
 export function useMyProducts(memberId: string, page: number) {
   return useQuery({
-    queryKey: ['products', 'mine', memberId, page], queryFn: ({ signal }) => getMyProducts(page, signal),
-    retry: false, staleTime: 0, gcTime: 0,
+    queryKey: ['products', 'mine', memberId, page],
+    queryFn: ({ signal }) => getMyProducts(page, signal),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
   })
 }

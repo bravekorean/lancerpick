@@ -31,126 +31,108 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("!demo")
 @RequiredArgsConstructor
 public class OrderChatService {
-  private static final Set<OrderStatus> WRITABLE_STATUSES =
-      Set.of(
-          OrderStatus.REQUESTED,
-          OrderStatus.AWAITING_CONTRACT,
-          OrderStatus.AWAITING_PAYMENT,
-          OrderStatus.IN_PROGRESS,
-          OrderStatus.AWAITING_CONFIRMATION,
-          OrderStatus.REVISION_IN_PROGRESS,
-          OrderStatus.AWAITING_BALANCE);
-  private final OrderRepository orderRepository;
-  private final OrderCommandLocks locks;
-  private final OrderChatMessageRepository messageRepository;
-  private final OrderChatMessageQueries messageQueries;
-  private final Clock clock;
-  private final ApplicationEventPublisher eventPublisher;
+    private static final Set<OrderStatus> WRITABLE_STATUSES = Set.of(
+            OrderStatus.REQUESTED,
+            OrderStatus.AWAITING_CONTRACT,
+            OrderStatus.AWAITING_PAYMENT,
+            OrderStatus.IN_PROGRESS,
+            OrderStatus.AWAITING_CONFIRMATION,
+            OrderStatus.REVISION_IN_PROGRESS,
+            OrderStatus.AWAITING_BALANCE);
+    private final OrderRepository orderRepository;
+    private final OrderCommandLocks locks;
+    private final OrderChatMessageRepository messageRepository;
+    private final OrderChatMessageQueries messageQueries;
+    private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
-  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-  public ChatMessagesResponse list(
-      long memberId, long orderId, Long beforeSequence, Long afterSequence, int limit) {
-    if (orderId < 1
-        || limit < 1
-        || limit > 100
-        || (beforeSequence != null && beforeSequence < 1)
-        || (afterSequence != null && afterSequence < 0)
-        || (beforeSequence != null && afterSequence != null)) {
-      throw invalid();
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ChatMessagesResponse list(long memberId, long orderId, Long beforeSequence, Long afterSequence, int limit) {
+        if (orderId < 1
+                || limit < 1
+                || limit > 100
+                || (beforeSequence != null && beforeSequence < 1)
+                || (afterSequence != null && afterSequence < 0)
+                || (beforeSequence != null && afterSequence != null)) {
+            throw invalid();
+        }
+        var order = orderRepository
+                .findById(orderId)
+                .filter(value -> isParticipant(value, memberId))
+                .orElseThrow(OrderChatService::notFound);
+        var fetched = messageQueries.find(orderId, beforeSequence, afterSequence, limit + 1);
+        boolean hasMore = fetched.size() > limit;
+        var selected = new ArrayList<>(fetched.subList(0, Math.min(limit, fetched.size())));
+        if (afterSequence == null) {
+            Collections.reverse(selected);
+        }
+        String nextCursor = null;
+        if (hasMore) {
+            nextCursor = Long.toString(
+                    afterSequence == null
+                            ? selected.getFirst().getSequence()
+                            : selected.getLast().getSequence());
+        }
+        return new ChatMessagesResponse(
+                selected.stream().map(ChatMessageResponse::from).toList(),
+                afterSequence == null ? "BEFORE" : "AFTER",
+                nextCursor,
+                hasMore,
+                Long.toString(order.getChatSequence()),
+                canSend(order.getStatus()));
     }
-    var order =
-        orderRepository
-            .findById(orderId)
-            .filter(value -> isParticipant(value, memberId))
-            .orElseThrow(OrderChatService::notFound);
-    var fetched = messageQueries.find(orderId, beforeSequence, afterSequence, limit + 1);
-    boolean hasMore = fetched.size() > limit;
-    var selected = new ArrayList<>(fetched.subList(0, Math.min(limit, fetched.size())));
-    if (afterSequence == null) {
-      Collections.reverse(selected);
-    }
-    String nextCursor = null;
-    if (hasMore) {
-      nextCursor =
-          Long.toString(
-              afterSequence == null
-                  ? selected.getFirst().getSequence()
-                  : selected.getLast().getSequence());
-    }
-    return new ChatMessagesResponse(
-        selected.stream().map(ChatMessageResponse::from).toList(),
-        afterSequence == null ? "BEFORE" : "AFTER",
-        nextCursor,
-        hasMore,
-        Long.toString(order.getChatSequence()),
-        canSend(order.getStatus()));
-  }
 
-  /** 회원 공유 잠금 → 주문 배타 잠금. 순번 증가와 메시지를 한 트랜잭션에 저장하며 외부 전달은 하지 않는다. */
-  @Transactional(isolation = Isolation.READ_COMMITTED)
-  public Sent send(long memberId, long orderId, SendChatMessageRequest request) {
-    if (orderId < 1
-        || request == null
-        || request.content() == null
-        || request.clientMessageId() == null) {
-      throw invalid();
+    /** 회원 공유 잠금 → 주문 배타 잠금. 순번 증가와 메시지를 한 트랜잭션에 저장하며 외부 전달은 하지 않는다. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Sent send(long memberId, long orderId, SendChatMessageRequest request) {
+        if (orderId < 1 || request == null || request.content() == null || request.clientMessageId() == null) {
+            throw invalid();
+        }
+        String content = TextNormalizer.normalize(request.content());
+        if (content.isEmpty() || content.codePointCount(0, content.length()) > 2000) {
+            throw invalid();
+        }
+        String clientMessageId = UuidText.parse(request.clientMessageId())
+                .orElseThrow(OrderChatService::invalid)
+                .toString();
+        var order = locks.lockParticipantOrder(memberId, orderId, OrderChatService::notFound);
+        var existing = messageRepository.findByOrderIdAndSenderIdAndClientMessageId(orderId, memberId, clientMessageId);
+        if (existing.isPresent()) {
+            if (!existing.get().getContent().equals(content)) {
+                throw new BusinessException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "다른 메시지에 사용한 요청 키입니다.");
+            }
+            return new Sent(ChatMessageResponse.from(existing.get()), false);
+        }
+        if (!canSend(order.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "CHAT_CLOSED", "종료된 주문의 대화는 조회만 할 수 있습니다.");
+        }
+        var occurredAt = UtcTimes.nowMicros(clock);
+        if (occurredAt.getYear() < 1000 || occurredAt.getYear() > 9999 || occurredAt.isBefore(order.getCreatedAt())) {
+            throw new IllegalStateException("Invalid chat message clock");
+        }
+        long sequence = order.nextChatSequence();
+        var message = messageRepository.saveAndFlush(
+                OrderChatMessage.create(orderId, sequence, memberId, clientMessageId, content, occurredAt));
+        eventPublisher.publishEvent(
+                new ChatMessageStored(ChatMessageResponse.from(message), order.getBuyerId(), order.getSellerId()));
+        return new Sent(ChatMessageResponse.from(message), true);
     }
-    String content = TextNormalizer.normalize(request.content());
-    if (content.isEmpty() || content.codePointCount(0, content.length()) > 2000) {
-      throw invalid();
+
+    private static boolean isParticipant(Order order, long memberId) {
+        return order.getBuyerId() == memberId || order.getSellerId() == memberId;
     }
-    String clientMessageId =
-        UuidText.parse(request.clientMessageId())
-            .orElseThrow(OrderChatService::invalid)
-            .toString();
-    var order = locks.lockParticipantOrder(memberId, orderId, OrderChatService::notFound);
-    var existing =
-        messageRepository.findByOrderIdAndSenderIdAndClientMessageId(
-            orderId, memberId, clientMessageId);
-    if (existing.isPresent()) {
-      if (!existing.get().getContent().equals(content)) {
-        throw new BusinessException(
-            HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "다른 메시지에 사용한 요청 키입니다.");
-      }
-      return new Sent(ChatMessageResponse.from(existing.get()), false);
+
+    static boolean canSend(OrderStatus status) {
+        return WRITABLE_STATUSES.contains(status);
     }
-    if (!canSend(order.getStatus())) {
-      throw new BusinessException(HttpStatus.CONFLICT, "CHAT_CLOSED", "종료된 주문의 대화는 조회만 할 수 있습니다.");
+
+    private static BusinessException notFound() {
+        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문 대화를 찾을 수 없습니다.");
     }
-    var occurredAt =
-        UtcTimes.nowMicros(clock);
-    if (occurredAt.getYear() < 1000
-        || occurredAt.getYear() > 9999
-        || occurredAt.isBefore(order.getCreatedAt())) {
-      throw new IllegalStateException("Invalid chat message clock");
+
+    private static BusinessException invalid() {
+        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "메시지와 조회 조건을 확인해 주세요.");
     }
-    long sequence = order.nextChatSequence();
-    var message =
-        messageRepository.saveAndFlush(
-            OrderChatMessage.create(
-                orderId, sequence, memberId, clientMessageId, content, occurredAt));
-    eventPublisher.publishEvent(
-        new ChatMessageStored(
-            ChatMessageResponse.from(message), order.getBuyerId(), order.getSellerId()));
-    return new Sent(ChatMessageResponse.from(message), true);
-  }
 
-  private static boolean isParticipant(Order order, long memberId) {
-    return order.getBuyerId() == memberId || order.getSellerId() == memberId;
-  }
-
-  static boolean canSend(OrderStatus status) {
-    return WRITABLE_STATUSES.contains(status);
-  }
-
-  private static BusinessException notFound() {
-    return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문 대화를 찾을 수 없습니다.");
-  }
-
-  private static BusinessException invalid() {
-    return new BusinessException(
-        HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "메시지와 조회 조건을 확인해 주세요.");
-  }
-
-  public record Sent(ChatMessageResponse message, boolean created) {}
+    public record Sent(ChatMessageResponse message, boolean created) {}
 }

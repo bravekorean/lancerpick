@@ -31,20 +31,42 @@ public class ProductFavoriteQueries {
     }
 
     public List<ProductSummaryResponse> find(long memberId, int size, long offset) {
-        return visible(query.select(p.id, p.title, p.price, p.durationDays,
-                        c.id, c.name, c.displayOrder, m.id, m.displayName), memberId)
+        return visible(
+                        query.select(
+                                p.id,
+                                p.title,
+                                p.price,
+                                p.durationDays,
+                                c.id,
+                                c.name,
+                                c.displayOrder,
+                                m.id,
+                                m.displayName),
+                        memberId)
                 .orderBy(f.createdAt.desc(), f.productId.desc())
-                .limit(size).offset(offset).fetch().stream()
+                .limit(size)
+                .offset(offset)
+                .fetch()
+                .stream()
                 .map(row -> new ProductSummaryResponse(
-                        row.get(p.id).toString(), row.get(p.title), row.get(p.price), row.get(p.durationDays),
+                        row.get(p.id).toString(),
+                        row.get(p.title),
+                        row.get(p.price),
+                        row.get(p.durationDays),
                         new CategoryResponse(row.get(c.id).toString(), row.get(c.name), row.get(c.displayOrder)),
                         new ProductSummaryResponse.Seller(row.get(m.id).toString(), row.get(m.displayName))))
                 .toList();
     }
 
     private <T> JPAQuery<T> visible(JPAQuery<T> selection, long memberId) {
-        return selection.from(f).join(p).on(p.id.eq(f.productId))
-                .join(c).on(c.id.eq(p.categoryId)).join(m).on(m.id.eq(p.sellerId))
+        return selection
+                .from(f)
+                .join(p)
+                .on(p.id.eq(f.productId))
+                .join(c)
+                .on(c.id.eq(p.categoryId))
+                .join(m)
+                .on(m.id.eq(p.sellerId))
                 .where(f.memberId.eq(memberId), p.hidden.isFalse(), p.saleStatus.eq("ON_SALE"));
     }
 }

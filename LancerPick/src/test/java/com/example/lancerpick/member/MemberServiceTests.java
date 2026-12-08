@@ -53,8 +53,8 @@ class MemberServiceTests {
     /** DB 없이 쓰는 가입 요청: 이 이메일에 묶인 인증된 가입 증명을 저장소 대역이 돌려준다. */
     private SignupRequest request(String rawEmail, String normalizedEmail, String displayName) {
         OneTimeTokens.Issued proof = OneTimeTokens.issue();
-        AccountChallenge challenge = AccountChallenge.signupEmail(normalizedEmail, new byte[32], NOW.minusMinutes(5),
-                NOW.plusMinutes(10));
+        AccountChallenge challenge =
+                AccountChallenge.signupEmail(normalizedEmail, new byte[32], NOW.minusMinutes(5), NOW.plusMinutes(10));
         challenge.verifyForSignup(proof.hash(), NOW.minusMinutes(1), NOW.plusMinutes(29));
         when(challenges.findByTokenHashForUpdate(any())).thenReturn(Optional.of(challenge));
         return new SignupRequest(rawEmail, "abcd1234", displayName, proof.value());
@@ -62,12 +62,12 @@ class MemberServiceTests {
 
     @Test
     void emailUniqueConstraintViolationBecomes409() {
-        when(repository.saveAndFlush(any())).thenThrow(violation(
-                "Duplicate entry 'a@example.com' for key 'members.uk_members_email'"));
+        when(repository.saveAndFlush(any()))
+                .thenThrow(violation("Duplicate entry 'a@example.com' for key 'members.uk_members_email'"));
 
         assertThatThrownBy(() -> service.signup(request("a@example.com", "a@example.com", "중복")))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.code()).isEqualTo("EMAIL_ALREADY_EXISTS"));
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("EMAIL_ALREADY_EXISTS"));
         verify(walletInitialization, never()).initializeForNewMember(anyLong());
     }
 
@@ -95,8 +95,8 @@ class MemberServiceTests {
         when(repository.existsByEmail("d@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> service.signup(request(" D@Example.com ", "d@example.com", "사전확인")))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.code()).isEqualTo("EMAIL_ALREADY_EXISTS"));
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("EMAIL_ALREADY_EXISTS"));
         verify(repository, never()).saveAndFlush(any());
     }
 
@@ -104,20 +104,20 @@ class MemberServiceTests {
     void missingOrForeignProofIsRejectedBeforeAnyMemberWork() {
         // 형식이 틀린 증명
         assertThatThrownBy(() -> service.signup(new SignupRequest("e@example.com", "abcd1234", "증명", "not-a-proof")))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.code()).isEqualTo("EMAIL_VERIFICATION_INVALID"));
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("EMAIL_VERIFICATION_INVALID"));
         // 다른 이메일에 묶인 증명
         SignupRequest other = request("f@example.com", "someone-else@example.com", "증명");
         assertThatThrownBy(() -> service.signup(other))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.code()).isEqualTo("EMAIL_VERIFICATION_INVALID"));
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("EMAIL_VERIFICATION_INVALID"));
         verify(repository, never()).existsByEmail(anyString());
         verify(repository, never()).saveAndFlush(any());
         verify(walletInitialization, never()).initializeForNewMember(anyLong());
     }
 
     private static DataIntegrityViolationException violation(String sqlMessage) {
-        return new DataIntegrityViolationException("could not execute statement",
-                new SQLIntegrityConstraintViolationException(sqlMessage));
+        return new DataIntegrityViolationException(
+                "could not execute statement", new SQLIntegrityConstraintViolationException(sqlMessage));
     }
 }

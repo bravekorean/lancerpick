@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 세션 로그인·로그아웃 (API 2절). formLogin을 쓰지 않으므로 인증 정보를 직접 세션에 저장한다.
  */
 @Service
-@Profile("!demo")   // demo 프로필은 DB를 쓰지 않으므로 인증 기능을 만들지 않는다
+@Profile("!demo") // demo 프로필은 DB를 쓰지 않으므로 인증 기능을 만들지 않는다
 public class AuthService {
 
     private final MemberRepository memberRepository;
@@ -46,9 +46,7 @@ public class AuthService {
     private final String dummyHash;
 
     public AuthService(
-            MemberRepository memberRepository,
-            PasswordEncoder passwordEncoder,
-            MemberSanctionQuery sanctions) {
+            MemberRepository memberRepository, PasswordEncoder passwordEncoder, MemberSanctionQuery sanctions) {
         this.memberRepository = memberRepository;
         this.passwordEncoder = passwordEncoder;
         this.sanctions = sanctions;
@@ -91,13 +89,13 @@ public class AuthService {
         // 변경이 먼저 저장되면 이 세션은 옛 버전을 갖게 되어 다음 요청에서 SessionAuthVersionFilter가 폐기한다.
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
                 new LoginMember(member.getId(), role, member.getAuthVersion()),
-                null,   // 인증 후에는 비밀번호를 보관하지 않는다
-                List.of(new SimpleGrantedAuthority("ROLE_" + role)));   // hasRole("ADMIN")은 ROLE_ADMIN을 찾는다
+                null, // 인증 후에는 비밀번호를 보관하지 않는다
+                List.of(new SimpleGrantedAuthority("ROLE_" + role))); // hasRole("ADMIN")은 ROLE_ADMIN을 찾는다
 
         SecurityContext context = contextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         contextHolder.setContext(context);
-        securityContextRepository.saveContext(context, request, response);   // 다음 요청부터 세션으로 로그인 유지
+        securityContextRepository.saveContext(context, request, response); // 다음 요청부터 세션으로 로그인 유지
 
         // 로그인 후 CSRF 토큰 교체. 프런트는 GET /api/auth/csrf로 새 토큰을 다시 받는다(API 2절).
         csrfTokenRepository.saveToken(null, request, response);

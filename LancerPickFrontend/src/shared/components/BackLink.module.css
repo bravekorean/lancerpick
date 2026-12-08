@@ -15,4 +15,7 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.back:hover { background: var(--surface); text-decoration: none; }
+.back:hover {
+  background: var(--surface);
+  text-decoration: none;
+}

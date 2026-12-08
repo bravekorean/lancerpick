@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import {
-  Link,
-  Outlet,
-  useNavigate,
-  useSearchParams,
-  useLocation,
-} from 'react-router'
+import { Link, Outlet, useNavigate, useSearchParams, useLocation } from 'react-router'
 import { Icon } from './Icon'
 import { Input } from './Input'
 import { MemberNav } from '../../features/auth/components/MemberNav'
@@ -16,10 +10,7 @@ import styles from './AppLayout.module.css'
 
 export function AppLayout() {
   const { pathname } = useLocation()
-  const accountPage =
-    pathname === '/mypage' ||
-    pathname.startsWith('/mypage/') ||
-    pathname === '/orders'
+  const accountPage = pathname === '/mypage' || pathname.startsWith('/mypage/') || pathname === '/orders'
   const [params] = useSearchParams()
   const keyword = params.get('keyword') ?? ''
   return (
@@ -73,8 +64,7 @@ function AppHeader({ initialKeyword }: { initialKeyword: string }) {
     const desktop = window.matchMedia('(min-width: 721px)')
     const resize = () => {
       if (!desktop.matches) return
-      const focused = mobileForm.current?.contains(document.activeElement)
-        || document.activeElement === trigger.current
+      const focused = mobileForm.current?.contains(document.activeElement) || document.activeElement === trigger.current
       setOpenedAt(null)
       if (focused) desktopForm.current?.querySelector('input')?.focus()
     }
@@ -98,32 +88,82 @@ function AppHeader({ initialKeyword }: { initialKeyword: string }) {
     navigate(`/products${next.size ? `?${next.toString()}` : ''}`)
   }
 
-  return <header className={styles.header} data-app-header>
-    <div className={styles.headerInner}>
-      <Link to="/" className={styles.brand} aria-label="랜서픽 홈"><span className={styles.brandMark} aria-hidden="true" />랜서픽</Link>
-      <nav className={styles.discovery} aria-label="서비스 탐색">
-        <Link to="/products" className={styles.browse}>서비스 둘러보기</Link>
-        <form ref={desktopForm} className={styles.search} role="search" aria-label="서비스 검색" onSubmit={submit}>
-          <label className={styles.srOnly} htmlFor="service-search">서비스 검색</label>
-          <Input id="service-search" type="search" placeholder="어떤 서비스를 찾으세요?" value={input} onChange={event => setInput(event.target.value)} />
-          <button type="submit" aria-label="검색"><Icon name="search" size={19} /></button>
+  return (
+    <header className={styles.header} data-app-header>
+      <div className={styles.headerInner}>
+        <Link to="/" className={styles.brand} aria-label="랜서픽 홈">
+          <span className={styles.brandMark} aria-hidden="true" />
+          랜서픽
+        </Link>
+        <nav className={styles.discovery} aria-label="서비스 탐색">
+          <Link to="/products" className={styles.browse}>
+            서비스 둘러보기
+          </Link>
+          <form ref={desktopForm} className={styles.search} role="search" aria-label="서비스 검색" onSubmit={submit}>
+            <label className={styles.srOnly} htmlFor="service-search">
+              서비스 검색
+            </label>
+            <Input
+              id="service-search"
+              type="search"
+              placeholder="어떤 서비스를 찾으세요?"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <button type="submit" aria-label="검색">
+              <Icon name="search" size={19} />
+            </button>
+          </form>
+          <button
+            ref={trigger}
+            className={styles.mobileSearchToggle}
+            type="button"
+            aria-label={expanded ? '서비스 검색 닫기' : '서비스 검색 열기'}
+            aria-expanded={expanded}
+            aria-controls="mobile-service-search-form"
+            onClick={() => (expanded ? close() : setOpenedAt(location.key))}
+          >
+            <Icon name="search" size={21} />
+          </button>
+        </nav>
+        <nav className={styles.nav} aria-label="회원 메뉴">
+          <MemberNav signupClassName={styles.signup} buttonClassName={styles.navButton} />
+        </nav>
+        <form
+          ref={mobileForm}
+          id="mobile-service-search-form"
+          className={styles.mobileSearch}
+          hidden={!expanded}
+          role="search"
+          aria-label="모바일 서비스 검색"
+          onSubmit={submit}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+              event.preventDefault()
+              close()
+            }
+          }}
+        >
+          <label className={styles.srOnly} htmlFor="mobile-service-search">
+            서비스 검색
+          </label>
+          <div className={styles.mobileSearchField}>
+            <Input
+              id="mobile-service-search"
+              type="search"
+              placeholder="어떤 서비스를 찾으세요?"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <button type="submit" aria-label="검색">
+              <Icon name="search" size={19} />
+            </button>
+          </div>
+          <button type="button" className={styles.closeSearch} onClick={close}>
+            닫기
+          </button>
         </form>
-        <button ref={trigger} className={styles.mobileSearchToggle} type="button" aria-label={expanded ? '서비스 검색 닫기' : '서비스 검색 열기'} aria-expanded={expanded} aria-controls="mobile-service-search-form" onClick={() => expanded ? close() : setOpenedAt(location.key)}>
-          <Icon name="search" size={21} />
-        </button>
-      </nav>
-      <nav className={styles.nav} aria-label="회원 메뉴"><MemberNav signupClassName={styles.signup} buttonClassName={styles.navButton} /></nav>
-      <form ref={mobileForm} id="mobile-service-search-form" className={styles.mobileSearch} hidden={!expanded} role="search" aria-label="모바일 서비스 검색" onSubmit={submit}
-        onKeyDown={event => {
-          if (event.key === 'Escape' && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); close() }
-        }}>
-        <label className={styles.srOnly} htmlFor="mobile-service-search">서비스 검색</label>
-        <div className={styles.mobileSearchField}>
-          <Input id="mobile-service-search" type="search" placeholder="어떤 서비스를 찾으세요?" value={input} onChange={event => setInput(event.target.value)} />
-          <button type="submit" aria-label="검색"><Icon name="search" size={19} /></button>
-        </div>
-        <button type="button" className={styles.closeSearch} onClick={close}>닫기</button>
-      </form>
-    </div>
-  </header>
+      </div>
+    </header>
+  )
 }

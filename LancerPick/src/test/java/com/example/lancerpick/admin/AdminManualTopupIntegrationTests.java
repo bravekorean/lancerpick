@@ -28,75 +28,77 @@ import org.springframework.transaction.support.TransactionTemplate;
 @IntegrationTest
 @SpringBootTest(properties = "lancerpick.wallet.topup-recovery.enabled=false")
 class AdminManualTopupIntegrationTests {
-  @Autowired AdminReprocessingService service;
-  @Autowired MemberRepository members;
-  @Autowired WalletInitializationService wallets;
-  @Autowired WalletTopupService topups;
-  @Autowired TopupApprovalTransactions approvals;
-  @Autowired JdbcTemplate jdbc;
-  @Autowired PlatformTransactionManager manager;
-  @Autowired ApplicationContext context;
-  @MockitoBean TossPaymentGateway gateway;
-  @MockitoBean Clock clock;
+    @Autowired
+    AdminReprocessingService service;
 
-  @Test
-  void manualRecheckWorksWithAutomaticRecoveryAndJobBeansAbsent() {
-    var at = Instant.parse("2026-11-10T00:00:00Z");
-    when(clock.instant()).thenReturn(at);
-    var tx = new TransactionTemplate(manager);
-    long admin =
-        members
-            .saveAndFlush(
-                Member.create(
-                    UUID.randomUUID() + "@ops.test",
-                    "fixture",
-                    "운영자",
-                    LocalDateTime.ofInstant(at, ZoneOffset.UTC)))
-            .getId();
-    long buyer =
-        members
-            .saveAndFlush(
-                Member.create(
-                    UUID.randomUUID() + "@ops.test",
-                    "fixture",
-                    "회원",
-                    LocalDateTime.ofInstant(at, ZoneOffset.UTC)))
-            .getId();
-    try {
-      tx.executeWithoutResult(ignored -> wallets.initializeForNewMember(buyer));
-      jdbc.update("UPDATE members SET role='ADMIN' WHERE id=?", admin);
-      var response = topups.create(buyer, 10000);
-      long id = Long.parseLong(response.id());
-      String key = "test-lookup-" + id;
-      approvals.prepare(buyer, id, key, response.tossOrderId(), 10000);
-      when(clock.instant()).thenReturn(at.plusSeconds(121));
-      when(gateway.lookup(key))
-          .thenReturn(
-              new Payment(
-                  key,
-                  response.tossOrderId(),
-                  10000,
-                  10000,
-                  "KRW",
-                  "DONE",
-                  OffsetDateTime.ofInstant(at.plusSeconds(1), ZoneOffset.UTC)));
-      assertThat(context.getBeansOfType(TopupRecoveryJobService.class)).isEmpty();
-      assertThat(
-              service
-                  .recheckTopup(admin, id, "자동 복구 없이 확인", UUID.randomUUID())
-                  .receipt()
-                  .resultCode())
-          .isEqualTo("TOPUP_CREDITED");
-      assertThat(
-              jdbc.queryForObject(
-                  "SELECT balance FROM wallets WHERE member_id=?", Long.class, buyer))
-          .isEqualTo(1_010_000);
-    } finally {
-      jdbc.update("DELETE FROM admin_action_logs WHERE admin_id=?", admin);
-      jdbc.update("DELETE FROM wallet_entries WHERE member_id=?", buyer);
-      jdbc.update("DELETE FROM wallet_topups WHERE member_id=?", buyer);
-      jdbc.update("DELETE FROM wallets WHERE member_id=?", buyer);
-      jdbc.update("DELETE FROM members WHERE id IN (?,?)", admin, buyer);
+    @Autowired
+    MemberRepository members;
+
+    @Autowired
+    WalletInitializationService wallets;
+
+    @Autowired
+    WalletTopupService topups;
+
+    @Autowired
+    TopupApprovalTransactions approvals;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    PlatformTransactionManager manager;
+
+    @Autowired
+    ApplicationContext context;
+
+    @MockitoBean
+    TossPaymentGateway gateway;
+
+    @MockitoBean
+    Clock clock;
+
+    @Test
+    void manualRecheckWorksWithAutomaticRecoveryAndJobBeansAbsent() {
+        var at = Instant.parse("2026-11-10T00:00:00Z");
+        when(clock.instant()).thenReturn(at);
+        var tx = new TransactionTemplate(manager);
+        long admin = members.saveAndFlush(Member.create(
+                        UUID.randomUUID() + "@ops.test", "fixture", "운영자", LocalDateTime.ofInstant(at, ZoneOffset.UTC)))
+                .getId();
+        long buyer = members.saveAndFlush(Member.create(
+                        UUID.randomUUID() + "@ops.test", "fixture", "회원", LocalDateTime.ofInstant(at, ZoneOffset.UTC)))
+                .getId();
+        try {
+            tx.executeWithoutResult(ignored -> wallets.initializeForNewMember(buyer));
+            jdbc.update("UPDATE members SET role='ADMIN' WHERE id=?", admin);
+            var response = topups.create(buyer, 10000);
+            long id = Long.parseLong(response.id());
+            String key = "test-lookup-" + id;
+            approvals.prepare(buyer, id, key, response.tossOrderId(), 10000);
+            when(clock.instant()).thenReturn(at.plusSeconds(121));
+            when(gateway.lookup(key))
+                    .thenReturn(new Payment(
+                            key,
+                            response.tossOrderId(),
+                            10000,
+                            10000,
+                            "KRW",
+                            "DONE",
+                            OffsetDateTime.ofInstant(at.plusSeconds(1), ZoneOffset.UTC)));
+            assertThat(context.getBeansOfType(TopupRecoveryJobService.class)).isEmpty();
+            assertThat(service.recheckTopup(admin, id, "자동 복구 없이 확인", UUID.randomUUID())
+                            .receipt()
+                            .resultCode())
+                    .isEqualTo("TOPUP_CREDITED");
+            assertThat(jdbc.queryForObject("SELECT balance FROM wallets WHERE member_id=?", Long.class, buyer))
+                    .isEqualTo(1_010_000);
+        } finally {
+            jdbc.update("DELETE FROM admin_action_logs WHERE admin_id=?", admin);
+            jdbc.update("DELETE FROM wallet_entries WHERE member_id=?", buyer);
+            jdbc.update("DELETE FROM wallet_topups WHERE member_id=?", buyer);
+            jdbc.update("DELETE FROM wallets WHERE member_id=?", buyer);
+            jdbc.update("DELETE FROM members WHERE id IN (?,?)", admin, buyer);
+        }
     }
-  }
 }

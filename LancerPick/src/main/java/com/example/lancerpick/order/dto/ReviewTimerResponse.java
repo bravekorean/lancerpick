@@ -8,9 +8,9 @@ import java.time.OffsetDateTime;
  * ACTIVE(진행 중), AUTO_CONFIRMED(타이머 만료로 구매 확정됨). 시각은 해당하지 않으면 null이다.
  */
 public record ReviewTimerResponse(
-    String status,
-    OffsetDateTime basisAt,
-    OffsetDateTime eligibleAt,
-    OffsetDateTime startedAt,
-    OffsetDateTime expiresAt,
-    boolean canStart) {}
+        String status,
+        OffsetDateTime basisAt,
+        OffsetDateTime eligibleAt,
+        OffsetDateTime startedAt,
+        OffsetDateTime expiresAt,
+        boolean canStart) {}

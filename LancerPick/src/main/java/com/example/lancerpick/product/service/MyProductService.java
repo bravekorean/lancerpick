@@ -15,7 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("!demo")
 public class MyProductService {
     private final MyProductQueries queries;
-    public MyProductService(MyProductQueries queries) { this.queries = queries; }
+
+    public MyProductService(MyProductQueries queries) {
+        this.queries = queries;
+    }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<OwnedProductSummaryResponse> list(long memberId, int page, int size) {

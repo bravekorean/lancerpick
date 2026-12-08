@@ -11,13 +11,9 @@ import jakarta.validation.constraints.Pattern;
  * toString에 토큰·비밀번호가 찍히지 않도록 record 기본 toString을 덮어쓴다.
  */
 public record PasswordResetConfirmRequest(
-        @NotNull
-        String token,
+        @NotNull String token,
 
-        @NotNull
-        @Pattern(regexp = PasswordRules.PATTERN)
-        String newPassword
-) {
+        @NotNull @Pattern(regexp = PasswordRules.PATTERN) String newPassword) {
     @Override
     public String toString() {
         return "PasswordResetConfirmRequest[token=***, newPassword=***]";

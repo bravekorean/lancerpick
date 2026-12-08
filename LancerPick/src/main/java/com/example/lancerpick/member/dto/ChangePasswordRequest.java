@@ -10,13 +10,9 @@ import jakarta.validation.constraints.Pattern;
  * toString에 비밀번호가 찍히지 않도록 record 기본 toString을 덮어쓴다.
  */
 public record ChangePasswordRequest(
-        @NotNull
-        String currentPassword,
+        @NotNull String currentPassword,
 
-        @NotNull
-        @Pattern(regexp = PasswordRules.PATTERN)
-        String newPassword
-) {
+        @NotNull @Pattern(regexp = PasswordRules.PATTERN) String newPassword) {
     @Override
     public String toString() {
         return "ChangePasswordRequest[currentPassword=***, newPassword=***]";

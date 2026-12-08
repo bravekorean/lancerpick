@@ -9,7 +9,12 @@ const ID = /^[1-9][0-9]{0,18}$/
  * 공통 apiRequest가 CSRF를 붙이며, 실패해도 자동으로 다시 보내지 않는다.
  * isCurrentAccount: 클릭 때 captureAccountScope로 잡은 계정 경계. 그 사이 계정이 바뀌면 보내지 않는다.
  */
-export function requestCancellationReview(orderId: string, requestId: string, subject: string, isCurrentAccount?: () => boolean) {
+export function requestCancellationReview(
+  orderId: string,
+  requestId: string,
+  subject: string,
+  isCurrentAccount?: () => boolean,
+) {
   if (!ID.test(orderId) || !ID.test(requestId)) return Promise.reject(new Error('올바른 주문·요청 번호가 아니에요.'))
   return apiRequest<Inquiry>(`/orders/${orderId}/cancellation-requests/${requestId}/review-inquiries`, {
     method: 'POST',

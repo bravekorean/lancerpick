@@ -24,7 +24,8 @@ public class AdminDashboardController {
 
     @GetMapping("/api/admin/dashboard")
     public ResponseEntity<AdminDashboardResponse> summary(Authentication authentication) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(dashboard.summary(currentMemberId.require(authentication)));
     }
 }

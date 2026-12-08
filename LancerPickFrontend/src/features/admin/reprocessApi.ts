@@ -10,27 +10,45 @@ import { isValidProductId as isValidId } from './validation.ts'
  * 같은 requestKey·같은 사유로 다시 보내면 서버는 다시 실행하지 않고 기존 기록을 돌려준다(200).
  */
 export type ReprocessAction =
-  | 'TOPUP_RECHECK' | 'TOPUP_RECOVERY_RESTART' | 'TOPUP_RECOVERY_RECOVER_RESTART' | 'CONTRACT_PDF_REGENERATE'
+  'TOPUP_RECHECK' | 'TOPUP_RECOVERY_RESTART' | 'TOPUP_RECOVERY_RECOVER_RESTART' | 'CONTRACT_PDF_REGENERATE'
 type ActionStatus = 'REQUESTED' | 'SUCCEEDED' | 'REJECTED' | 'FAILED' | 'UNKNOWN'
 
 interface ActionReceipt {
-  id: string; adminId: string; action: ReprocessAction; targetType: string; targetId: string; orderId: string | null
-  reason: string; requestKey: string; status: ActionStatus; resultCode: string | null
-  requestedAt: string; leaseUntil: string; completedAt: string | null
+  id: string
+  adminId: string
+  action: ReprocessAction
+  targetType: string
+  targetId: string
+  orderId: string | null
+  reason: string
+  requestKey: string
+  status: ActionStatus
+  resultCode: string | null
+  requestedAt: string
+  leaseUntil: string
+  completedAt: string | null
 }
 
 /** target은 충전 ID / Batch 실행 ID / 주문 ID(PDF). version은 PDF에서만 쓴다. */
 interface ReprocessCommand {
-  action: ReprocessAction; target: string; version?: number; reason: string; requestKey: string
+  action: ReprocessAction
+  target: string
+  version?: number
+  reason: string
+  requestKey: string
 }
 
 function path(command: ReprocessCommand) {
   if (!isValidId(command.target)) throw new Error('대상 번호를 확인해 주세요.')
   switch (command.action) {
-    case 'TOPUP_RECHECK': return `/admin/finance/topups/${command.target}/recheck`
-    case 'TOPUP_RECOVERY_RESTART': return `/admin/finance/recovery-jobs/${command.target}/restart`
-    case 'TOPUP_RECOVERY_RECOVER_RESTART': return `/admin/finance/recovery-jobs/${command.target}/recover-restart`
-    case 'CONTRACT_PDF_REGENERATE': return `/admin/orders/${command.target}/contract-pdf/regenerate`
+    case 'TOPUP_RECHECK':
+      return `/admin/finance/topups/${command.target}/recheck`
+    case 'TOPUP_RECOVERY_RESTART':
+      return `/admin/finance/recovery-jobs/${command.target}/restart`
+    case 'TOPUP_RECOVERY_RECOVER_RESTART':
+      return `/admin/finance/recovery-jobs/${command.target}/recover-restart`
+    case 'CONTRACT_PDF_REGENERATE':
+      return `/admin/orders/${command.target}/contract-pdf/regenerate`
   }
 }
 
@@ -41,7 +59,11 @@ export function executeReprocess(command: ReprocessCommand, isCurrentAccount?: (
   return apiRequest<ActionReceipt>(path(command), { method: 'POST', json, cache: 'no-store', isCurrentAccount })
 }
 
-export interface ActionLogFilter { action?: ReprocessAction; targetId?: string; orderId?: string }
+export interface ActionLogFilter {
+  action?: ReprocessAction
+  targetId?: string
+  orderId?: string
+}
 
 export function getActionLogs(filter: ActionLogFilter, page: number, signal?: AbortSignal) {
   const params = new URLSearchParams({ page: String(page), size: '20' })
@@ -56,7 +78,9 @@ export const useActionLogs = (filter: ActionLogFilter, page: number) =>
   useQuery({
     queryKey: [...actionLogPrefix, filter, page],
     queryFn: ({ signal }) => getActionLogs(filter, page, signal),
-    retry: false, staleTime: 0, gcTime: 0,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
   })
 
 /**
@@ -64,15 +88,24 @@ export const useActionLogs = (filter: ActionLogFilter, page: number) =>
  * sending: 응답 대기 중, uncertain: 서버가 처리했을 수 있어 같은 요청으로 결과를 확인해야 함, done: 서버가 기록을 돌려줌.
  */
 interface PendingReprocess {
-  command: ReprocessCommand; phase: 'sending' | 'uncertain' | 'done'; receipt?: ActionReceipt; operationId: string
+  command: ReprocessCommand
+  phase: 'sending' | 'uncertain' | 'done'
+  receipt?: ActionReceipt
+  operationId: string
 }
 const pendingPrefix = ['admin', 'reprocess'] as const
-export const pendingReprocessKey = (action: ReprocessAction, target: string) => [...pendingPrefix, action, target] as const
+export const pendingReprocessKey = (action: ReprocessAction, target: string) =>
+  [...pendingPrefix, action, target] as const
 
 export function usePendingReprocess(action: ReprocessAction, target: string) {
-  return useQuery<PendingReprocess | null>({
-    queryKey: pendingReprocessKey(action, target), queryFn: skipToken, initialData: null, gcTime: Infinity,
-  }).data ?? null
+  return (
+    useQuery<PendingReprocess | null>({
+      queryKey: pendingReprocessKey(action, target),
+      queryFn: skipToken,
+      initialData: null,
+      gcTime: Infinity,
+    }).data ?? null
+  )
 }
 
 /** 끝난 결과를 지우고 새 요청을 쓸 수 있게 한다. 결과가 불명확한 요청은 지우지 않는다. */
@@ -91,7 +124,10 @@ export function clearReprocessResult(client: QueryClient, action: ReprocessActio
  * - 응답이 와도 계정이 바뀌었으면 아무것도 바꾸지 않는다.
  */
 export async function submitReprocess(
-  client: QueryClient, action: ReprocessAction, target: string, input?: ReprocessCommand,
+  client: QueryClient,
+  action: ReprocessAction,
+  target: string,
+  input?: ReprocessCommand,
   isCurrentAccount = captureAccountScope(client),
 ) {
   if (!isCurrentAccount()) throw new DOMException('계정이 변경됐어요.', 'AbortError')
@@ -100,7 +136,8 @@ export async function submitReprocess(
   if (previous?.phase === 'sending') throw new Error('이미 처리 중인 요청이 있어요.')
   const retrying = previous?.phase === 'uncertain'
   const command = retrying ? previous.command : input
-  if (!command || command.action !== action || command.target !== target) throw new Error('처리할 요청을 확인해 주세요.')
+  if (!command || command.action !== action || command.target !== target)
+    throw new Error('처리할 요청을 확인해 주세요.')
   client.setQueryDefaults(pendingPrefix, { gcTime: Infinity })
   const pending: PendingReprocess = { command, phase: 'sending', operationId: crypto.randomUUID() }
   client.setQueryData(key, pending)
@@ -112,7 +149,10 @@ export async function submitReprocess(
     return receipt
   } catch (error) {
     if (isCurrentAccount() && mine())
-      client.setQueryData(key, isUnclearResult(error) || isResourceBusy(error) || retrying ? { ...pending, phase: 'uncertain' } : null)
+      client.setQueryData(
+        key,
+        isUnclearResult(error) || isResourceBusy(error) || retrying ? { ...pending, phase: 'uncertain' } : null,
+      )
     throw error
   } finally {
     // 결과와 상관없이 대상의 최신 상태·이력을 다시 읽는다.
@@ -129,17 +169,26 @@ export async function submitReprocess(
 const isResourceBusy = (error: unknown) => error instanceof ApiError && error.code === 'RESOURCE_BUSY'
 
 export const ACTION_LABELS: Record<ReprocessAction, string> = {
-  TOPUP_RECHECK: '충전 재확인', TOPUP_RECOVERY_RESTART: '충전 복구 작업 재시작',
-  TOPUP_RECOVERY_RECOVER_RESTART: '중단된 복구 작업 정리 후 재시작', CONTRACT_PDF_REGENERATE: '계약 PDF 다시 만들기',
+  TOPUP_RECHECK: '충전 재확인',
+  TOPUP_RECOVERY_RESTART: '충전 복구 작업 재시작',
+  TOPUP_RECOVERY_RECOVER_RESTART: '중단된 복구 작업 정리 후 재시작',
+  CONTRACT_PDF_REGENERATE: '계약 PDF 다시 만들기',
 }
 const TARGET_LABELS: Record<ReprocessAction, string> = {
-  TOPUP_RECHECK: '충전', TOPUP_RECOVERY_RESTART: '실행', TOPUP_RECOVERY_RECOVER_RESTART: '실행', CONTRACT_PDF_REGENERATE: '계약',
+  TOPUP_RECHECK: '충전',
+  TOPUP_RECOVERY_RESTART: '실행',
+  TOPUP_RECOVERY_RECOVER_RESTART: '실행',
+  CONTRACT_PDF_REGENERATE: '계약',
 }
 export const targetLabel = (receipt: ActionReceipt) =>
   `${TARGET_LABELS[receipt.action] ?? receipt.targetType} #${receipt.targetId}${receipt.orderId ? ` · 주문 #${receipt.orderId}` : ''}`
 
 export const STATUS_LABELS: Record<ActionStatus, string> = {
-  REQUESTED: '처리 중', SUCCEEDED: '처리됨', REJECTED: '반영 안 됨', FAILED: '실패', UNKNOWN: '결과 확인 필요',
+  REQUESTED: '처리 중',
+  SUCCEEDED: '처리됨',
+  REJECTED: '반영 안 됨',
+  FAILED: '실패',
+  UNKNOWN: '결과 확인 필요',
 }
 
 /** 결과 코드 설명. "수락"과 "완료"를 섞지 않는다. 모르는 코드는 코드만 보여 준다. */
@@ -148,19 +197,24 @@ const RESULTS: Record<string, string> = {
   TOPUP_RESOLVED_FAILED: '결제사에서 취소·실패로 확정됐어요. 충전되지 않았어요.',
   TOPUP_STATE_CHANGED: '그사이 충전 상태나 처리 담당이 바뀌어 이번 요청은 반영하지 않았어요.',
   TOPUP_RESULT_UNCONFIRMED: '결제사 응답이나 반영 결과를 확인하지 못했어요. 충전 상태를 다시 조회해 주세요.',
-  BATCH_RESTART_ACCEPTED: '재시작을 접수했어요. 작업이 끝났다는 뜻은 아니니 복구 작업 목록에서 최신 실행을 확인해 주세요.',
+  BATCH_RESTART_ACCEPTED:
+    '재시작을 접수했어요. 작업이 끝났다는 뜻은 아니니 복구 작업 목록에서 최신 실행을 확인해 주세요.',
   BATCH_RESTART_REJECTED: '재시작 조건에 맞지 않아 거절됐어요(이미 실행 중이거나 더 최근 실행이 있는 경우 등).',
   BATCH_RESULT_UNCONFIRMED: '재시작 접수 여부를 확인하지 못했어요. 복구 작업 목록을 다시 확인해 주세요.',
-  BATCH_RECOVER_RESTART_ACCEPTED: '중단된 실행을 실패로 정리하고 재시작을 접수했어요. 작업이 끝났다는 뜻은 아니니 최신 실행을 확인해 주세요.',
+  BATCH_RECOVER_RESTART_ACCEPTED:
+    '중단된 실행을 실패로 정리하고 재시작을 접수했어요. 작업이 끝났다는 뜻은 아니니 최신 실행을 확인해 주세요.',
   BATCH_RECOVER_REJECTED: '실행 직전 다시 확인해 보니 아직 실행 중일 수 있어 아무것도 바꾸지 않았어요.',
-  BATCH_RECOVERED_RESTART_REJECTED: '중단된 실행을 실패로 정리했지만 재시작은 거절됐어요. 목록에서 일반 재시작을 다시 시도할 수 있어요.',
+  BATCH_RECOVERED_RESTART_REJECTED:
+    '중단된 실행을 실패로 정리했지만 재시작은 거절됐어요. 목록에서 일반 재시작을 다시 시도할 수 있어요.',
   PDF_GENERATED: '계약 PDF를 만들어 저장했어요.',
   PDF_GENERATION_FAILED: 'PDF를 만들지 못했어요. 계약은 실패 상태로 기록돼 다시 시도할 수 있어요.',
   PDF_STATE_CHANGED: '그사이 계약이나 주문 상태가 바뀌어 이번 생성은 반영하지 않았어요.',
   PDF_RESULT_UNCONFIRMED: 'PDF 생성 결과를 확인하지 못했어요. 계약 PDF 상태를 다시 조회해 주세요.',
   LEASE_EXPIRED: '결과를 받지 못한 채 대기 시간이 지나 닫힌 요청이에요. 대상 상태를 직접 확인해 주세요.',
-  SUCCEEDED: '처리됐어요.', BUSINESS_REJECTED: '업무 조건에 맞지 않아 반영하지 않았어요.',
-  EXECUTION_FAILED: '실행에 실패했어요.', RESULT_UNCONFIRMED: '결과를 확인하지 못했어요.',
+  SUCCEEDED: '처리됐어요.',
+  BUSINESS_REJECTED: '업무 조건에 맞지 않아 반영하지 않았어요.',
+  EXECUTION_FAILED: '실행에 실패했어요.',
+  RESULT_UNCONFIRMED: '결과를 확인하지 못했어요.',
 }
 export function resultLabel(receipt: Pick<ActionReceipt, 'status' | 'resultCode'>) {
   if (receipt.status === 'REQUESTED') return '서버가 아직 결과를 기록하지 않았어요. 잠시 후 이력을 다시 확인해 주세요.'

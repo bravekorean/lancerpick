@@ -2,15 +2,33 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { QueryClient } from '@tanstack/react-query'
 import { getCurrentMember, login, logout, signup } from '../src/features/auth/api.ts'
-import { isUnclearResult, memberQueryKey, recheckAfterUnauthorized, recheckSession, resetAccountState, safeNextPath, loginPath } from '../src/features/auth/session.ts'
+import {
+  isUnclearResult,
+  memberQueryKey,
+  recheckAfterUnauthorized,
+  recheckSession,
+  resetAccountState,
+  safeNextPath,
+  loginPath,
+} from '../src/features/auth/session.ts'
 import { validateLogin, validateSignup } from '../src/features/auth/validation.ts'
 import { ApiError, apiRequest, clearCsrfToken } from '../src/shared/api/client.ts'
 
 const original = globalThis.fetch
-afterEach(() => { globalThis.fetch = original; clearCsrfToken() })
-const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+afterEach(() => {
+  globalThis.fetch = original
+  clearCsrfToken()
+})
+const json = (value, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const error = (code, status, fieldErrors = []) => json({ code, message: '실패', fieldErrors, traceId: 't' }, status)
-const member = { id: '9007199254740993', email: 'a@example.com', displayName: '회원', role: 'USER', hasSellerProfile: false }
+const member = {
+  id: '9007199254740993',
+  email: 'a@example.com',
+  displayName: '회원',
+  role: 'USER',
+  hasSellerProfile: false,
+}
 
 test('current member is null only when the session is missing (401)', async () => {
   globalThis.fetch = async (url, options) => {
@@ -25,7 +43,9 @@ test('current member is null only when the session is missing (401)', async () =
     globalThis.fetch = async () => error('ERROR', status)
     await assert.rejects(getCurrentMember(), (e) => e.status === status)
   }
-  globalThis.fetch = async () => { throw new TypeError('network failed') }
+  globalThis.fetch = async () => {
+    throw new TypeError('network failed')
+  }
   await assert.rejects(getCurrentMember(), (e) => e.code === 'NETWORK_ERROR')
 })
 
@@ -40,7 +60,10 @@ test('login sends CSRF and the raw password once, without retrying a failure', a
     assert.deepEqual(JSON.parse(options.body), { email: 'a@example.com', password: ' pass 1234 ' })
     return error('INVALID_CREDENTIALS', 401)
   }
-  await assert.rejects(login({ email: 'a@example.com', password: ' pass 1234 ' }), (e) => e.code === 'INVALID_CREDENTIALS')
+  await assert.rejects(
+    login({ email: 'a@example.com', password: ' pass 1234 ' }),
+    (e) => e.code === 'INVALID_CREDENTIALS',
+  )
   assert.equal(writes, 1)
 })
 
@@ -55,17 +78,29 @@ test('signup and logout use the documented paths and methods', async () => {
     return json(member, 201)
   }
   const proof = 'P'.repeat(43)
-  assert.equal((await signup({ email: 'a@example.com', password: 'abcd1234', displayName: '회원', emailVerificationProof: proof })).email, 'a@example.com')
+  assert.equal(
+    (await signup({ email: 'a@example.com', password: 'abcd1234', displayName: '회원', emailVerificationProof: proof }))
+      .email,
+    'a@example.com',
+  )
   assert.equal(await logout(), undefined)
   assert.deepEqual(calls, ['POST /api/members', 'POST /api/auth/logout'])
   // 가입 본문에는 이메일 인증 증명이 함께 간다(2026-11-06부터 필수).
-  assert.deepEqual(bodies[0], { email: 'a@example.com', password: 'abcd1234', displayName: '회원', emailVerificationProof: proof })
+  assert.deepEqual(bodies[0], {
+    email: 'a@example.com',
+    password: 'abcd1234',
+    displayName: '회원',
+    emailVerificationProof: proof,
+  })
 })
 
 test('reset after login drops the old CSRF token and previous account caches but keeps the auth query', async () => {
   let csrfCalls = 0
   globalThis.fetch = async (url) => {
-    if (url === '/api/auth/csrf') { csrfCalls++; return json({ token: `csrf-${csrfCalls}`, headerName: 'X-CSRF-TOKEN' }) }
+    if (url === '/api/auth/csrf') {
+      csrfCalls++
+      return json({ token: `csrf-${csrfCalls}`, headerName: 'X-CSRF-TOKEN' })
+    }
     return json({})
   }
   await apiRequest('/x', { method: 'POST' })
@@ -86,23 +121,77 @@ test('reset after login drops the old CSRF token and previous account caches but
 })
 
 test('signup validation matches the server email, password and display name rules', () => {
-  const ok = validateSignup({ email: '  User@Example.COM ', password: 'abcd1234', passwordConfirm: 'abcd1234', displayName: '　 창재 ' })
+  const ok = validateSignup({
+    email: '  User@Example.COM ',
+    password: 'abcd1234',
+    passwordConfirm: 'abcd1234',
+    displayName: '　 창재 ',
+  })
   assert.equal(ok.valid, true)
   assert.equal(ok.input.email, 'user@example.com')
   assert.equal(ok.input.displayName, '창재')
   assert.equal(ok.input.password, 'abcd1234')
 
   for (const email of ['review@domain..com', '.a@b.com', 'a@-b.com', 'a@b', 'a@b.c', 'a..b@c.com', 'a@b.com.']) {
-    assert.equal(validateSignup({ email, password: 'abcd1234', passwordConfirm: 'abcd1234', displayName: '이름' }).errors.email !== undefined, true, email)
+    assert.equal(
+      validateSignup({ email, password: 'abcd1234', passwordConfirm: 'abcd1234', displayName: '이름' }).errors.email !==
+        undefined,
+      true,
+      email,
+    )
   }
-  for (const password of ['abc1234', 'abcdefgh', '12345678', 'abcd 1234', ' abcd1234', '비밀번호1234a', 'a1'.repeat(32) + 'b']) {
-    assert.equal(validateSignup({ email: 'a@b.com', password, passwordConfirm: password, displayName: '이름' }).errors.password !== undefined, true, password)
+  for (const password of [
+    'abc1234',
+    'abcdefgh',
+    '12345678',
+    'abcd 1234',
+    ' abcd1234',
+    '비밀번호1234a',
+    'a1'.repeat(32) + 'b',
+  ]) {
+    assert.equal(
+      validateSignup({ email: 'a@b.com', password, passwordConfirm: password, displayName: '이름' }).errors.password !==
+        undefined,
+      true,
+      password,
+    )
   }
-  assert.equal(validateSignup({ email: 'a@b.com', password: 'a1'.repeat(32), passwordConfirm: 'a1'.repeat(32), displayName: '이름' }).valid, true)
-  assert.equal(validateSignup({ email: 'a@b.com', password: 'abcd1234', passwordConfirm: 'abcd1235', displayName: '이름' }).errors.passwordConfirm !== undefined, true)
-  assert.equal(validateSignup({ email: 'a@b.com', password: 'abcd1234', passwordConfirm: 'abcd1234', displayName: '😀'.repeat(30) }).valid, true)
-  assert.equal(validateSignup({ email: 'a@b.com', password: 'abcd1234', passwordConfirm: 'abcd1234', displayName: '😀'.repeat(31) }).valid, false)
-  assert.equal(validateSignup({ email: 'a@b.com', password: 'abcd1234', passwordConfirm: 'abcd1234', displayName: '   ' }).valid, false)
+  assert.equal(
+    validateSignup({
+      email: 'a@b.com',
+      password: 'a1'.repeat(32),
+      passwordConfirm: 'a1'.repeat(32),
+      displayName: '이름',
+    }).valid,
+    true,
+  )
+  assert.equal(
+    validateSignup({ email: 'a@b.com', password: 'abcd1234', passwordConfirm: 'abcd1235', displayName: '이름' }).errors
+      .passwordConfirm !== undefined,
+    true,
+  )
+  assert.equal(
+    validateSignup({
+      email: 'a@b.com',
+      password: 'abcd1234',
+      passwordConfirm: 'abcd1234',
+      displayName: '😀'.repeat(30),
+    }).valid,
+    true,
+  )
+  assert.equal(
+    validateSignup({
+      email: 'a@b.com',
+      password: 'abcd1234',
+      passwordConfirm: 'abcd1234',
+      displayName: '😀'.repeat(31),
+    }).valid,
+    false,
+  )
+  assert.equal(
+    validateSignup({ email: 'a@b.com', password: 'abcd1234', passwordConfirm: 'abcd1234', displayName: '   ' }).valid,
+    false,
+  )
 })
 
 test('login validation only checks empty values and never trims the password', () => {
@@ -114,7 +203,19 @@ test('login validation only checks empty values and never trims the password', (
 
 test('next path only allows same-site paths', () => {
   assert.equal(safeNextPath('/products/1'), '/products/1')
-  for (const next of [null, '', 'https://evil.com', '//evil.com', '/\\evil.com', '/\t/evil.com', '/\n/evil.com', '/a\\b', 'products', '/login', '/signup?x=1']) {
+  for (const next of [
+    null,
+    '',
+    'https://evil.com',
+    '//evil.com',
+    '/\\evil.com',
+    '/\t/evil.com',
+    '/\n/evil.com',
+    '/a\\b',
+    'products',
+    '/login',
+    '/signup?x=1',
+  ]) {
     assert.equal(safeNextPath(next), '/', String(next))
   }
 })
@@ -122,20 +223,31 @@ test('next path only allows same-site paths', () => {
 test('a late /me response that started before login cannot overwrite the new account state', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   let finishOld
-  const pending = client.fetchQuery({
-    queryKey: memberQueryKey,
-    queryFn: () => new Promise((resolve) => { finishOld = () => resolve(null) }),
-  }).catch(() => undefined)
+  const pending = client
+    .fetchQuery({
+      queryKey: memberQueryKey,
+      queryFn: () =>
+        new Promise((resolve) => {
+          finishOld = () => resolve(null)
+        }),
+    })
+    .catch(() => undefined)
   await resetAccountState(client, member)
   finishOld() // 로그인 전에 보낸 조회가 이제야 '로그인 안 함'으로 도착
   await pending
   assert.deepEqual(client.getQueryData(memberQueryKey), member)
 
   let finishStale
-  const stale = client.fetchQuery({
-    queryKey: memberQueryKey, staleTime: 0,
-    queryFn: () => new Promise((resolve) => { finishStale = () => resolve(member) }),
-  }).catch(() => undefined)
+  const stale = client
+    .fetchQuery({
+      queryKey: memberQueryKey,
+      staleTime: 0,
+      queryFn: () =>
+        new Promise((resolve) => {
+          finishStale = () => resolve(member)
+        }),
+    })
+    .catch(() => undefined)
   await resetAccountState(client, null) // 로그아웃
   finishStale() // 로그아웃 전에 보낸 조회가 이전 회원으로 도착
   await stale
@@ -149,7 +261,12 @@ test('network or server failure is treated as unclear, client errors are not', (
   assert.equal(isUnclearResult(api(500, 'INTERNAL_ERROR')), true)
   assert.equal(isUnclearResult(api(502, 'HTTP_ERROR')), true)
   assert.equal(isUnclearResult(new TypeError('x')), true)
-  for (const [status, code] of [[400, 'VALIDATION_FAILED'], [401, 'INVALID_CREDENTIALS'], [403, 'CSRF_INVALID'], [409, 'EMAIL_ALREADY_EXISTS']]) {
+  for (const [status, code] of [
+    [400, 'VALIDATION_FAILED'],
+    [401, 'INVALID_CREDENTIALS'],
+    [403, 'CSRF_INVALID'],
+    [409, 'EMAIL_ALREADY_EXISTS'],
+  ]) {
     assert.equal(isUnclearResult(api(status, code)), false, code)
   }
 })
@@ -158,7 +275,10 @@ test('logout response lost but /me is 401: recheck clears previous wallet, order
   let csrfCalls = 0
   const commands = []
   globalThis.fetch = async (url, options) => {
-    if (url === '/api/auth/csrf') { csrfCalls++; return json({ token: `csrf-${csrfCalls}`, headerName: 'X-CSRF-TOKEN' }) }
+    if (url === '/api/auth/csrf') {
+      csrfCalls++
+      return json({ token: `csrf-${csrfCalls}`, headerName: 'X-CSRF-TOKEN' })
+    }
     if (url === '/api/me') return error('AUTHENTICATION_REQUIRED', 401)
     commands.push(`${options.method} ${url}`)
     return json({})
@@ -174,7 +294,12 @@ test('logout response lost but /me is 401: recheck clears previous wallet, order
 
   assert.equal(await recheckSession(client), 'signedOut')
   assert.equal(client.getQueryData(memberQueryKey), null)
-  for (const key of [['wallet', 'session'], ['wallet', member.id, 'balance'], ['seller-profile', member.id], ['seller-profile-session']]) {
+  for (const key of [
+    ['wallet', 'session'],
+    ['wallet', member.id, 'balance'],
+    ['seller-profile', member.id],
+    ['seller-profile-session'],
+  ]) {
     assert.equal(client.getQueryData(key), undefined, JSON.stringify(key))
   }
   assert.deepEqual(commands, [], '로그아웃을 다시 보내지 않는다')
@@ -203,7 +328,9 @@ test('if the recheck itself fails, previous personal caches are still removed an
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(memberQueryKey, member)
   client.setQueryData(['wallet', member.id, 'balance'], { balance: 1 })
-  globalThis.fetch = async () => { throw new TypeError('network failed') }
+  globalThis.fetch = async () => {
+    throw new TypeError('network failed')
+  }
   assert.equal(await recheckSession(client), 'unknown')
   assert.equal(client.getQueryData(['wallet', member.id, 'balance']), undefined)
   assert.equal(client.getQueryState(memberQueryKey).isInvalidated, true)
@@ -213,7 +340,10 @@ test('if the recheck itself fails, previous personal caches are still removed an
 test('a query 401 while the header still shows a member rechecks the session once and signs the header out', async () => {
   let meCalls = 0
   globalThis.fetch = async (url) => {
-    if (url === '/api/me') { meCalls++; return error('AUTHENTICATION_REQUIRED', 401) }
+    if (url === '/api/me') {
+      meCalls++
+      return error('AUTHENTICATION_REQUIRED', 401)
+    }
     return json({})
   }
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -233,7 +363,10 @@ test('a query 401 while the header still shows a member rechecks the session onc
 
 test('only a 401 rechecks the session after a query failure', async () => {
   let meCalls = 0
-  globalThis.fetch = async () => { meCalls++; return json(member) }
+  globalThis.fetch = async () => {
+    meCalls++
+    return json(member)
+  }
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(memberQueryKey, member)
   for (const status of [0, 403, 404, 409, 500]) {
@@ -241,7 +374,10 @@ test('only a 401 rechecks the session after a query failure', async () => {
   }
   await recheckAfterUnauthorized(client, new Error('plain'))
   assert.equal(meCalls, 0)
-  await recheckAfterUnauthorized(client, new ApiError(401, { code: 'AUTHENTICATION_REQUIRED', message: '로그인이 필요해요.', fieldErrors: [] }))
+  await recheckAfterUnauthorized(
+    client,
+    new ApiError(401, { code: 'AUTHENTICATION_REQUIRED', message: '로그인이 필요해요.', fieldErrors: [] }),
+  )
   assert.equal(meCalls, 1)
   assert.deepEqual(client.getQueryData(memberQueryKey), member, '같은 계정이 그대로면 유지한다')
   client.clear()
@@ -249,7 +385,10 @@ test('only a 401 rechecks the session after a query failure', async () => {
 
 test('when the session recheck itself fails, later 401s do not keep asking with the same login state', async () => {
   let meCalls = 0
-  globalThis.fetch = async () => { meCalls++; throw new TypeError('network failed') }
+  globalThis.fetch = async () => {
+    meCalls++
+    throw new TypeError('network failed')
+  }
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(memberQueryKey, member)
   const expired = new ApiError(401, { code: 'AUTHENTICATION_REQUIRED', message: '로그인이 필요해요.', fieldErrors: [] })
@@ -262,10 +401,23 @@ test('when the session recheck itself fails, later 401s do not keep asking with 
 test('a late recheck response after another login or logout does not overwrite the newer account state', async () => {
   const other = { ...member, id: '42', displayName: '다른 회원' }
   const expired = new ApiError(401, { code: 'AUTHENTICATION_REQUIRED', message: '로그인이 필요해요.', fieldErrors: [] })
-  for (const [label, late] of [['로그인 안 함 응답', () => error('AUTHENTICATION_REQUIRED', 401)], ['통신 실패', () => { throw new TypeError('network failed') }]]) {
+  for (const [label, late] of [
+    ['로그인 안 함 응답', () => error('AUTHENTICATION_REQUIRED', 401)],
+    [
+      '통신 실패',
+      () => {
+        throw new TypeError('network failed')
+      },
+    ],
+  ]) {
     let release
-    const waiting = new Promise((resolve) => { release = resolve })
-    globalThis.fetch = async () => { await waiting; return late() }
+    const waiting = new Promise((resolve) => {
+      release = resolve
+    })
+    globalThis.fetch = async () => {
+      await waiting
+      return late()
+    }
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     client.setQueryData(memberQueryKey, member)
 
@@ -277,7 +429,11 @@ test('a late recheck response after another login or logout does not overwrite t
 
     assert.equal(await recheck, 'superseded', label)
     assert.deepEqual(client.getQueryData(memberQueryKey), other, `${label}: 새 계정 상태 유지`)
-    assert.deepEqual(client.getQueryData(['wallet', other.id, 'balance']), { balance: 7 }, `${label}: 새 계정 캐시 유지`)
+    assert.deepEqual(
+      client.getQueryData(['wallet', other.id, 'balance']),
+      { balance: 7 },
+      `${label}: 새 계정 캐시 유지`,
+    )
     client.clear()
   }
 })

@@ -43,8 +43,11 @@ public class AdminReprocessingController {
     private final AdminActionLogService logs;
     private final CurrentMemberId currentMemberId;
 
-    public AdminReprocessingController(AdminReprocessingService reprocessing, AdminContractPdfQueryService pdfs,
-            AdminActionLogService logs, CurrentMemberId currentMemberId) {
+    public AdminReprocessingController(
+            AdminReprocessingService reprocessing,
+            AdminContractPdfQueryService pdfs,
+            AdminActionLogService logs,
+            CurrentMemberId currentMemberId) {
         this.reprocessing = reprocessing;
         this.pdfs = pdfs;
         this.logs = logs;
@@ -53,8 +56,10 @@ public class AdminReprocessingController {
 
     /** 미확정(PROCESSING·UNKNOWN) 충전 단건 재확인. 결제 키·금액·회원 ID는 받지 않는다. */
     @PostMapping("/api/admin/finance/topups/{id}/recheck")
-    public ResponseEntity<AdminActionReceipt> recheckTopup(Authentication authentication,
-            @PathVariable("id") @Min(1) long id, @RequestBody AdminReprocessingRequest request) {
+    public ResponseEntity<AdminActionReceipt> recheckTopup(
+            Authentication authentication,
+            @PathVariable("id") @Min(1) long id,
+            @RequestBody AdminReprocessingRequest request) {
         long admin = admin(authentication);
         UUID key = requestKey(request);
         rejectVersion(request);
@@ -63,8 +68,10 @@ public class AdminReprocessingController {
 
     /** 실패·중지된 충전 복구 Batch 실행 재시작. 수락은 Job 완료를 뜻하지 않는다. */
     @PostMapping("/api/admin/finance/recovery-jobs/{executionId}/restart")
-    public ResponseEntity<AdminActionReceipt> restartRecoveryJob(Authentication authentication,
-            @PathVariable("executionId") @Min(1) long executionId, @RequestBody AdminReprocessingRequest request) {
+    public ResponseEntity<AdminActionReceipt> restartRecoveryJob(
+            Authentication authentication,
+            @PathVariable("executionId") @Min(1) long executionId,
+            @RequestBody AdminReprocessingRequest request) {
         long admin = admin(authentication);
         UUID key = requestKey(request);
         rejectVersion(request);
@@ -76,8 +83,10 @@ public class AdminReprocessingController {
      * 아무것도 바꾸지 않고 거절한다. 수락은 Job 완료를 뜻하지 않는다.
      */
     @PostMapping("/api/admin/finance/recovery-jobs/{executionId}/recover-restart")
-    public ResponseEntity<AdminActionReceipt> recoverAndRestartRecoveryJob(Authentication authentication,
-            @PathVariable("executionId") @Min(1) long executionId, @RequestBody AdminReprocessingRequest request) {
+    public ResponseEntity<AdminActionReceipt> recoverAndRestartRecoveryJob(
+            Authentication authentication,
+            @PathVariable("executionId") @Min(1) long executionId,
+            @RequestBody AdminReprocessingRequest request) {
         long admin = admin(authentication);
         UUID key = requestKey(request);
         rejectVersion(request);
@@ -89,8 +98,10 @@ public class AdminReprocessingController {
      * 그 사이 계약이 바뀌면 실행 단계의 재검사가 거절하므로 이 조회 결과를 실행 허가로 쓰지 않는다.
      */
     @PostMapping("/api/admin/orders/{orderId}/contract-pdf/regenerate")
-    public ResponseEntity<AdminActionReceipt> regenerateContractPdf(Authentication authentication,
-            @PathVariable("orderId") @Min(1) long orderId, @RequestBody AdminReprocessingRequest request) {
+    public ResponseEntity<AdminActionReceipt> regenerateContractPdf(
+            Authentication authentication,
+            @PathVariable("orderId") @Min(1) long orderId,
+            @RequestBody AdminReprocessingRequest request) {
         long admin = admin(authentication);
         UUID key = requestKey(request);
         Integer version = null;
@@ -104,7 +115,8 @@ public class AdminReprocessingController {
 
     /** 감사 이력 목록(최신순). targetId는 action과 함께만 쓴다. */
     @GetMapping("/api/admin/action-logs")
-    public ResponseEntity<PageResponse<AdminActionReceipt>> actionLogs(Authentication authentication,
+    public ResponseEntity<PageResponse<AdminActionReceipt>> actionLogs(
+            Authentication authentication,
             @RequestParam(required = false) AdminAction action,
             @RequestParam(required = false) @Min(1) Long targetId,
             @RequestParam(required = false) @Min(1) Long orderId,

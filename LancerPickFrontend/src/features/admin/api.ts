@@ -1,6 +1,12 @@
 import { apiRequest } from '../../shared/api/client.ts'
 import type { PageResponse } from '../../shared/api/types.ts'
-import type { AdminProductDetail, AdminProductFilter, AdminProductSummary, ModerationLog, VisibilityInput } from './types.ts'
+import type {
+  AdminProductDetail,
+  AdminProductFilter,
+  AdminProductSummary,
+  ModerationLog,
+  VisibilityInput,
+} from './types.ts'
 import { isValidProductId } from './validation.ts'
 
 /** 관리자 권한은 서버가 세션으로 판단한다. 화면은 관리자 여부를 요청값으로 보내지 않는다. */

@@ -12,15 +12,15 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "`BATCH_JOB_EXECUTION`")
 public class BatchJobExecutionFence {
-  @Id
-  @Column(name = "`JOB_EXECUTION_ID`", insertable = false, updatable = false)
-  private Long id;
+    @Id
+    @Column(name = "`JOB_EXECUTION_ID`", insertable = false, updatable = false)
+    private Long id;
 
-  @Column(name = "`VERSION`", insertable = false, updatable = false)
-  private Long version;
+    @Column(name = "`VERSION`", insertable = false, updatable = false)
+    private Long version;
 
-  @Column(name = "`STATUS`", length = 10, insertable = false, updatable = false)
-  private String status;
+    @Column(name = "`STATUS`", length = 10, insertable = false, updatable = false)
+    private String status;
 
-  protected BatchJobExecutionFence() {}
+    protected BatchJobExecutionFence() {}
 }

@@ -7,10 +7,7 @@ import {
   pendingChatKey,
   settleChatSend,
 } from '../src/features/order-chat/pending.ts'
-import {
-  memberQueryKey,
-  resetAccountState,
-} from '../src/features/auth/session.ts'
+import { memberQueryKey, resetAccountState } from '../src/features/auth/session.ts'
 
 const clients = []
 const account = {
@@ -38,18 +35,14 @@ test('leaving a room does not expire its unconfirmed UUID and a retry keeps the 
   const first = beginChatSend(cache, '7', '11', '  원래 메시지  ')
   assert.equal(beginChatSend(cache, '7', '11', '빠른 중복 클릭'), undefined)
   await new Promise((resolve) => setTimeout(resolve, 10))
-  assert.equal(
-    cache.getQueryData(pendingChatKey('7', '11')).input.clientMessageId,
-    first.input.clientMessageId,
-  )
+  assert.equal(cache.getQueryData(pendingChatKey('7', '11')).input.clientMessageId, first.input.clientMessageId)
   settleChatSend(cache, '7', '11', first, 'uncertain')
   const second = beginChatSend(cache, '7', '11', '다른 본문으로 바꾸지 않음')
   assert.deepEqual(second.input, first.input)
   assert.equal(second.input.content, '원래 메시지')
   assert.equal(second.revision, 2)
   assert.equal(
-    beginChatSend(cache, '7', '12', '다른 주문').input.clientMessageId ===
-      first.input.clientMessageId,
+    beginChatSend(cache, '7', '12', '다른 주문').input.clientMessageId === first.input.clientMessageId,
     false,
   )
   assert.equal(beginChatSend(cache, '8', '11', '타인 계정'), undefined)
@@ -68,10 +61,7 @@ test('late failure cannot overwrite a retry, and a late success settles only its
   assert.notEqual(next.input.clientMessageId, first.input.clientMessageId)
   settleChatSend(cache, '7', '11', retry, 'uncertain')
   settleChatSend(cache, '7', '11', retry, 'confirmed')
-  assert.equal(
-    cache.getQueryData(pendingChatKey('7', '11')).input.clientMessageId,
-    next.input.clientMessageId,
-  )
+  assert.equal(cache.getQueryData(pendingChatKey('7', '11')).input.clientMessageId, next.input.clientMessageId)
 })
 
 test('history acknowledgment clears only a matching pending message; definite rejection permits editing', () => {
@@ -84,10 +74,7 @@ test('history acknowledgment clears only a matching pending message; definite re
   const rejected = beginChatSend(cache, '7', '11', '거절될 본문')
   settleChatSend(cache, '7', '11', rejected, 'rejected')
   assert.equal(cache.getQueryData(pendingChatKey('7', '11')), null)
-  assert.notEqual(
-    beginChatSend(cache, '7', '11', '수정한 본문').input.clientMessageId,
-    rejected.input.clientMessageId,
-  )
+  assert.notEqual(beginChatSend(cache, '7', '11', '수정한 본문').input.clientMessageId, rejected.input.clientMessageId)
 })
 
 test('cache invalidation neither discards the UUID nor triggers an automatic resend', async () => {
@@ -101,10 +88,7 @@ test('cache invalidation neither discards the UUID nor triggers an automatic res
   const unsubscribe = observer.subscribe(() => {})
   try {
     await cache.invalidateQueries()
-    assert.equal(
-      observer.getCurrentResult().data.input.clientMessageId,
-      first.input.clientMessageId,
-    )
+    assert.equal(observer.getCurrentResult().data.input.clientMessageId, first.input.clientMessageId)
     assert.equal(observer.getCurrentResult().fetchStatus, 'idle')
   } finally {
     unsubscribe()
@@ -121,10 +105,7 @@ test('account cleanup removes pending text and late completions cannot restore i
   await resetAccountState(cache, account)
   const next = beginChatSend(cache, '7', '11', '다시 로그인한 메시지')
   settleChatSend(cache, '7', '11', first, 'confirmed')
-  assert.equal(
-    cache.getQueryData(pendingChatKey('7', '11')).input.clientMessageId,
-    next.input.clientMessageId,
-  )
+  assert.equal(cache.getQueryData(pendingChatKey('7', '11')).input.clientMessageId, next.input.clientMessageId)
 })
 
 test('a rejected retry cannot prove the first request failed, so a later retry still uses the same UUID', () => {

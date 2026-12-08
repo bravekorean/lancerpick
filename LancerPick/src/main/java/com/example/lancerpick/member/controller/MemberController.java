@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Profile("!demo")   // demo 프로필에서는 회원 기능을 만들지 않는다
+@Profile("!demo") // demo 프로필에서는 회원 기능을 만들지 않는다
 @RequestMapping("/api/members")
 public class MemberController {
 

@@ -1,5 +1,9 @@
 // API 명세에 맞춘 요청·응답 타입을 구현할 때 정의합니다.
-export interface Category { id: string; name: string; displayOrder: number }
+export interface Category {
+  id: string
+  name: string
+  displayOrder: number
+}
 export interface ProductSummary {
   id: string
   title: string

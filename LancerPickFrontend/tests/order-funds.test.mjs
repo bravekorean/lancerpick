@@ -16,9 +16,7 @@ const server = await createServer({
   server: { middlewareMode: true, ws: false, watch: null },
   appType: 'custom',
 })
-const { OrderFundsPanel } = await server.ssrLoadModule(
-  '/src/features/orders/components/OrderFundsPanel.tsx',
-)
+const { OrderFundsPanel } = await server.ssrLoadModule('/src/features/orders/components/OrderFundsPanel.tsx')
 after(async () => {
   await server.close()
 })
@@ -32,18 +30,14 @@ test('funds lookup keeps large IDs intact, sends session and abort signal, bypas
     assert.equal(init.signal, controller.signal)
     return Response.json({ status: 'HELD', amount: 600001 })
   }
-  assert.equal(
-    (await getOrderFunds('9007199254740993', controller.signal)).amount,
-    600001,
-  )
+  assert.equal((await getOrderFunds('9007199254740993', controller.signal)).amount, 600001)
 })
 
 test('invalid order IDs never reach the server', () => {
   globalThis.fetch = async () => {
     throw new Error('must not fetch')
   }
-  for (const id of ['0', '../1', '-1', '1.2', '9223372036854775808'])
-    assert.throws(() => getOrderFunds(id))
+  for (const id of ['0', '../1', '-1', '1.2', '9223372036854775808']) assert.throws(() => getOrderFunds(id))
 })
 
 function render(status, denied = false, orderStatus = 'AWAITING_PAYMENT', props = {}) {

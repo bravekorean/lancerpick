@@ -33,13 +33,24 @@ export function NotificationsPage() {
       </PageHeading>
       <div className={styles.toolbar}>
         <div role="group" aria-label="알림 보기" className={styles.filters}>
-          <button type="button" className={styles.chip} aria-pressed={!unreadOnly} onClick={() => showPage(0, false)}>전체</button>
-          <button type="button" className={styles.chip} aria-pressed={unreadOnly} onClick={() => showPage(0, true)}>읽지 않음</button>
+          <button type="button" className={styles.chip} aria-pressed={!unreadOnly} onClick={() => showPage(0, false)}>
+            전체
+          </button>
+          <button type="button" className={styles.chip} aria-pressed={unreadOnly} onClick={() => showPage(0, true)}>
+            읽지 않음
+          </button>
         </div>
-        <button type="button" className={styles.secondary} disabled={readAll.isPending} onClick={() => readAll.mutate(captureAccountScope(client))}>
+        <button
+          type="button"
+          className={styles.secondary}
+          disabled={readAll.isPending}
+          onClick={() => readAll.mutate(captureAccountScope(client))}
+        >
           {readAll.isPending ? '처리 중…' : '모두 읽음'}
         </button>
-        {readAll.isError && readAll.variables?.() && <span role="alert">읽음 처리 결과를 확인하지 못했어요. 목록을 다시 확인해 주세요.</span>}
+        {readAll.isError && readAll.variables?.() && (
+          <span role="alert">읽음 처리 결과를 확인하지 못했어요. 목록을 다시 확인해 주세요.</span>
+        )}
       </div>
       <NotificationList page={page} unreadOnly={unreadOnly} onPageChange={(next) => showPage(next)} />
     </section>
@@ -60,12 +71,20 @@ function NotificationList({
   if (isUnauthorized(query.error))
     return (
       <p className={styles.notice}>
-        로그인하면 알림을 확인할 수 있어요.{' '}
-        <Link to={loginPath(location.pathname + location.search)}>로그인</Link>
+        로그인하면 알림을 확인할 수 있어요. <Link to={loginPath(location.pathname + location.search)}>로그인</Link>
       </p>
     )
   if (query.isError)
-    return <AsyncState title="알림을 불러오지 못했어요" description="잠시 후 다시 조회해 주세요." error={query.error} onRetry={() => { void query.refetch() }} />
+    return (
+      <AsyncState
+        title="알림을 불러오지 못했어요"
+        description="잠시 후 다시 조회해 주세요."
+        error={query.error}
+        onRetry={() => {
+          void query.refetch()
+        }}
+      />
+    )
   if (!query.data) return <AsyncState title="알림을 불러오는 중이에요" />
   return (
     <>
@@ -73,10 +92,18 @@ function NotificationList({
         <p className={styles.empty}>{unreadOnly ? '읽지 않은 알림이 없어요.' : '받은 알림이 없어요.'}</p>
       ) : (
         <ul className={styles.list}>
-          {query.data.items.map((item) => <NotificationRow key={item.id} item={item} />)}
+          {query.data.items.map((item) => (
+            <NotificationRow key={item.id} item={item} />
+          ))}
         </ul>
       )}
-      <Pager page={page} totalPages={query.data.totalPages} busy={query.isFetching} onPage={onPageChange} label="알림 페이지" />
+      <Pager
+        page={page}
+        totalPages={query.data.totalPages}
+        busy={query.isFetching}
+        onPage={onPageChange}
+        label="알림 페이지"
+      />
     </>
   )
 }

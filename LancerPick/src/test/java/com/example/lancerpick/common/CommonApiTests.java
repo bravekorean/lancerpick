@@ -25,76 +25,100 @@ import tools.jackson.databind.json.JsonMapper;
 @ActiveProfiles("demo")
 @Import(CommonApiTests.ProbeController.class)
 class CommonApiTests {
-    @Autowired MockMvc mvc;
-    @Autowired JsonMapper mapper;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JsonMapper mapper;
 
     @Test
     void publicCatalogFiltersAndPaginates() throws Exception {
         mvc.perform(get("/api/demo/products").param("size", "4"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(4))
-                .andExpect(jsonPath("$.totalElements").value(8)).andExpect(jsonPath("$.totalPages").value(2));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(4))
+                .andExpect(jsonPath("$.totalElements").value(8))
+                .andExpect(jsonPath("$.totalPages").value(2));
         mvc.perform(get("/api/demo/products").param("keyword", "웹사이트").param("categoryId", "2"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.items[0].category.id").value("2"));
         mvc.perform(get("/api/demo/products").param("page", "2147483647"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
     }
 
     @Test
     void invalidQueryHasSharedErrorAndTraceId() throws Exception {
         var result = mvc.perform(get("/api/demo/products").param("size", "0"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.fieldErrors").isArray()).andReturn();
-        String trace = mapper.readTree(result.getResponse().getContentAsString()).get("traceId").asText();
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors").isArray())
+                .andReturn();
+        String trace = mapper.readTree(result.getResponse().getContentAsString())
+                .get("traceId")
+                .asText();
         assertThat(trace).isEqualTo(result.getResponse().getHeader("X-Trace-Id"));
         mvc.perform(get("/api/demo/products").param("page", "wrong"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test
     void anonymousProtectedRequestReturnsJsonWithoutRedirect() throws Exception {
         mvc.perform(get("/api/me"))
-                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
-                .andExpect(header().doesNotExist("Location")).andExpect(jsonPath("$.traceId").isNotEmpty());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(jsonPath("$.traceId").isNotEmpty());
     }
 
     @Test
     @WithMockUser(roles = "USER")
     void userCannotAccessAdmin() throws Exception {
         mvc.perform(get("/api/admin/products"))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
     @Test
     void missingCsrfReturnsSharedError() throws Exception {
         mvc.perform(post("/api/members"))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
     }
 
     @Test
     void csrfEndpointTokenWorksWithItsSession() throws Exception {
         var result = mvc.perform(get("/api/auth/csrf"))
-                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$.token").isNotEmpty()).andReturn();
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andReturn();
         var json = mapper.readTree(result.getResponse().getContentAsString());
         var session = (MockHttpSession) result.getRequest().getSession(false);
         // 인증이 없는 보호 경로: CSRF가 통과하면 403이 아닌 401이다.
-        mvc.perform(post("/api/probe/write").session(session)
-                        .header(json.get("headerName").asText(), json.get("token").asText()))
-                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+        mvc.perform(post("/api/probe/write")
+                        .session(session)
+                        .header(
+                                json.get("headerName").asText(),
+                                json.get("token").asText()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
     @WithMockUser
     void authenticatedMutationWithCsrfCanReturn204() throws Exception {
         mvc.perform(post("/api/probe/write").with(csrf()))
-                .andExpect(status().isNoContent()).andExpect(content().string(""));
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
     }
 
     @Test
     void unknownPublicDemoResourceReturns404() throws Exception {
         mvc.perform(get("/api/demo/not-found"))
-                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
     }
 
     @Test
@@ -102,7 +126,8 @@ class CommonApiTests {
     void clientFormatMistakesAreNotServerErrors() throws Exception {
         // PDF만 제공하는 주소에 JSON만 받겠다고 요청: 500이 아니라 406 + 공통 오류 형식.
         mvc.perform(get("/api/probe/pdf").accept(org.springframework.http.MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotAcceptable()).andExpect(jsonPath("$.code").value("NOT_ACCEPTABLE"))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(jsonPath("$.code").value("NOT_ACCEPTABLE"))
                 .andExpect(jsonPath("$.traceId").isNotEmpty());
         // JSON도 받지 않으면 본문 없이 406(500 아님).
         mvc.perform(get("/api/probe/pdf").accept(org.springframework.http.MediaType.IMAGE_PNG))
@@ -112,11 +137,16 @@ class CommonApiTests {
                 .andExpect(status().isOk());
         // POST 전용 주소에 GET: 405 + 허용 메서드 안내.
         mvc.perform(get("/api/probe/write"))
-                .andExpect(status().isMethodNotAllowed()).andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
                 .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("POST")));
         // JSON 본문만 받는 주소에 다른 형식: 415.
-        mvc.perform(post("/api/probe/json").with(csrf()).contentType(org.springframework.http.MediaType.TEXT_PLAIN).content("x"))
-                .andExpect(status().isUnsupportedMediaType()).andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+        mvc.perform(post("/api/probe/json")
+                        .with(csrf())
+                        .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
+                        .content("x"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
     }
 
     @RestController
@@ -132,7 +162,8 @@ class CommonApiTests {
         }
 
         @PostMapping(value = "/api/probe/json", consumes = "application/json")
-        public org.springframework.http.ResponseEntity<Void> json(@org.springframework.web.bind.annotation.RequestBody java.util.Map<String, Object> body) {
+        public org.springframework.http.ResponseEntity<Void> json(
+                @org.springframework.web.bind.annotation.RequestBody java.util.Map<String, Object> body) {
             return org.springframework.http.ResponseEntity.noContent().build();
         }
     }

@@ -1,6 +1,7 @@
 package com.example.lancerpick.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -11,11 +12,12 @@ import org.junit.jupiter.api.Test;
 class ProductionPersistenceBoundaryTests {
     @Test
     void productionPersistenceUsesJpaRatherThanDirectJdbcOrNativeQueries() throws Exception {
-        var forbidden=Pattern.compile("import\\s+org\\.springframework\\.jdbc\\.|nativeQuery\\s*=\\s*true|createNativeQuery\\s*\\(|DriverManager\\.getConnection\\s*\\(");
-        var violations=new ArrayList<String>();
-        try(var files=Files.walk(Path.of("src/main/java"))){
-            for(var file:files.filter(p->p.toString().endsWith(".java")).toList()){
-                if(forbidden.matcher(Files.readString(file)).find())violations.add(file.toString());
+        var forbidden = Pattern.compile(
+                "import\\s+org\\.springframework\\.jdbc\\.|nativeQuery\\s*=\\s*true|createNativeQuery\\s*\\(|DriverManager\\.getConnection\\s*\\(");
+        var violations = new ArrayList<String>();
+        try (var files = Files.walk(Path.of("src/main/java"))) {
+            for (var file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                if (forbidden.matcher(Files.readString(file)).find()) violations.add(file.toString());
             }
         }
         assertThat(violations).isEmpty();

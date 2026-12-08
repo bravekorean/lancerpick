@@ -27,7 +27,10 @@ export function getWalletTopup(id: string, signal?: AbortSignal) {
 }
 
 export function confirmWalletTopup(id: string, confirmation: TopupConfirmation) {
-  return apiRequest<WalletTopup>(`/me/wallet/topups/${encodeURIComponent(id)}/confirm`, { method: 'POST', json: confirmation })
+  return apiRequest<WalletTopup>(`/me/wallet/topups/${encodeURIComponent(id)}/confirm`, {
+    method: 'POST',
+    json: confirmation,
+  })
 }
 
 export function reconcileWalletTopup(id: string) {

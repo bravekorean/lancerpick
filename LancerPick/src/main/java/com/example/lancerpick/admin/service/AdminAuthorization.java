@@ -21,41 +21,40 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Profile("!demo")
 public class AdminAuthorization {
-  private static final String DEFAULT_FORBIDDEN_MESSAGE = "관리자 권한이 필요합니다.";
+    private static final String DEFAULT_FORBIDDEN_MESSAGE = "관리자 권한이 필요합니다.";
 
-  private final MemberRepository members;
+    private final MemberRepository members;
 
-  public AdminAuthorization(MemberRepository members) {
-    this.members = members;
-  }
-
-  public void requireAdmin(long adminId) {
-    requireAdmin(adminId, DEFAULT_FORBIDDEN_MESSAGE);
-  }
-
-  /** 403 문구만 화면 문맥에 맞게 정한다(코드는 FORBIDDEN 그대로). */
-  public void requireAdmin(long adminId, String forbiddenMessage) {
-    var role = members.findRoleById(adminId).orElseThrow(AdminAuthorization::authenticationRequired);
-    if (role != MemberRole.ADMIN) {
-      throw forbidden(forbiddenMessage);
+    public AdminAuthorization(MemberRepository members) {
+        this.members = members;
     }
-  }
 
-  /** 호출 서비스의 트랜잭션 안에서 관리자 회원을 공유 잠금한 뒤 역할을 확인한다. */
-  @Transactional(propagation = Propagation.MANDATORY)
-  public void lockAdmin(long adminId) {
-    var member =
-        members.findByIdForShare(adminId).orElseThrow(AdminAuthorization::authenticationRequired);
-    if (member.getRole() != MemberRole.ADMIN) {
-      throw forbidden(DEFAULT_FORBIDDEN_MESSAGE);
+    public void requireAdmin(long adminId) {
+        requireAdmin(adminId, DEFAULT_FORBIDDEN_MESSAGE);
     }
-  }
 
-  private static BusinessException authenticationRequired() {
-    return new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
-  }
+    /** 403 문구만 화면 문맥에 맞게 정한다(코드는 FORBIDDEN 그대로). */
+    public void requireAdmin(long adminId, String forbiddenMessage) {
+        var role = members.findRoleById(adminId).orElseThrow(AdminAuthorization::authenticationRequired);
+        if (role != MemberRole.ADMIN) {
+            throw forbidden(forbiddenMessage);
+        }
+    }
 
-  private static BusinessException forbidden(String message) {
-    return new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", message);
-  }
+    /** 호출 서비스의 트랜잭션 안에서 관리자 회원을 공유 잠금한 뒤 역할을 확인한다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockAdmin(long adminId) {
+        var member = members.findByIdForShare(adminId).orElseThrow(AdminAuthorization::authenticationRequired);
+        if (member.getRole() != MemberRole.ADMIN) {
+            throw forbidden(DEFAULT_FORBIDDEN_MESSAGE);
+        }
+    }
+
+    private static BusinessException authenticationRequired() {
+        return new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+    }
+
+    private static BusinessException forbidden(String message) {
+        return new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", message);
+    }
 }

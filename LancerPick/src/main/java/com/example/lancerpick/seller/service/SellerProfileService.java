@@ -29,10 +29,7 @@ public class SellerProfileService {
     private final Clock clock;
 
     public SellerProfileService(
-            SellerProfileRepository profiles,
-            MemberRepository members,
-            EntityManager entityManager,
-            Clock clock) {
+            SellerProfileRepository profiles, MemberRepository members, EntityManager entityManager, Clock clock) {
 
         this.profiles = profiles;
         this.members = members;
@@ -53,18 +50,10 @@ public class SellerProfileService {
         var input = SellerProfileInput.from(request);
 
         // 같은 회원의 동시 등록·수정을 순서대로 처리한다.
-        Member member = entityManager.find(
-                Member.class,
-                memberId,
-                LockModeType.PESSIMISTIC_WRITE
-        );
+        Member member = entityManager.find(Member.class, memberId, LockModeType.PESSIMISTIC_WRITE);
 
         if (member == null) {
-            throw new BusinessException(
-                    HttpStatus.UNAUTHORIZED,
-                    "AUTHENTICATION_REQUIRED",
-                    "로그인이 필요합니다."
-            );
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
         }
 
         LocalDateTime now = UtcTimes.nowMicros(clock);
@@ -75,55 +64,38 @@ public class SellerProfileService {
         SellerProfile profile;
 
         if (created) {
-            profile = SellerProfile.create(
-                    memberId,
-                    input.introduction(),
-                    input.specialty(),
-                    input.portfolioUrl(),
-                    now
-            );
+            profile =
+                    SellerProfile.create(memberId, input.introduction(), input.specialty(), input.portfolioUrl(), now);
 
             // 회원 번호를 PK로 쓰는 신규 Entity를 명시적으로 등록한다.
             entityManager.persist(profile);
         } else {
             profile = existing.orElseThrow();
 
-            profile.updateProfile(
-                    input.introduction(),
-                    input.specialty(),
-                    input.portfolioUrl(),
-                    now
-            );
+            profile.updateProfile(input.introduction(), input.specialty(), input.portfolioUrl(), now);
         }
 
         entityManager.flush();
 
-        return new SaveResult(
-                toResponse(profile, member),
-                created
-        );
+        return new SaveResult(toResponse(profile, member), created);
     }
 
     private SellerProfileResponse findProfile(long memberId) {
-        var profile = profiles.findById(memberId)
-                .orElseThrow(SellerProfileService::notFound);
+        var profile = profiles.findById(memberId).orElseThrow(SellerProfileService::notFound);
 
-        var member = members.findById(memberId)
-                .orElseThrow(SellerProfileService::notFound);
+        var member = members.findById(memberId).orElseThrow(SellerProfileService::notFound);
 
         return toResponse(profile, member);
     }
 
-    private static SellerProfileResponse toResponse(
-            SellerProfile profile, Member member) {
+    private static SellerProfileResponse toResponse(SellerProfile profile, Member member) {
 
         return new SellerProfileResponse(
                 profile.getMemberId().toString(),
                 member.getDisplayName(),
                 profile.getIntroduction(),
                 profile.getSpecialty(),
-                profile.getPortfolioUrl()
-        );
+                profile.getPortfolioUrl());
     }
 
     private static long parseMemberId(String value) {
@@ -145,24 +117,12 @@ public class SellerProfileService {
     }
 
     private static BusinessException invalidId() {
-        return new BusinessException(
-                HttpStatus.BAD_REQUEST,
-                "VALIDATION_FAILED",
-                "판매자 번호는 양의 정수 범위여야 합니다."
-        );
+        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "판매자 번호는 양의 정수 범위여야 합니다.");
     }
 
     private static BusinessException notFound() {
-        return new BusinessException(
-                HttpStatus.NOT_FOUND,
-                "RESOURCE_NOT_FOUND",
-                "판매자 프로필을 찾을 수 없습니다."
-        );
+        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "판매자 프로필을 찾을 수 없습니다.");
     }
 
-    public record SaveResult(
-            SellerProfileResponse profile,
-            boolean created
-    ) {
-    }
+    public record SaveResult(SellerProfileResponse profile, boolean created) {}
 }

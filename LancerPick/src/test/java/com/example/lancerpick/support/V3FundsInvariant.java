@@ -12,8 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * 위반이다. 문서의 조회를 바꾸면 이 조회도 함께 고친다.
  */
 public final class V3FundsInvariant {
-  private static final String SQL =
-      """
+    private static final String SQL = """
       SELECT * FROM (
         SELECT o.id, o.buyer_id, o.seller_id, p.amount AS paid,
                f.order_id AS funds_order, f.payment_id AS funds_payment, f.amount AS funds_amount,
@@ -43,12 +42,12 @@ public final class V3FundsInvariant {
       ) IS NOT TRUE
       """;
 
-  private V3FundsInvariant() {}
+    private V3FundsInvariant() {}
 
-  /** 위반 행 목록. 비어 있으면 통과다. */
-  public static List<Map<String, Object>> violations(JdbcTemplate jdbc, Collection<Long> orderIds) {
-    if (orderIds.isEmpty()) return List.of();
-    String placeholders = String.join(",", Collections.nCopies(orderIds.size(), "?"));
-    return jdbc.queryForList(SQL.formatted(placeholders), orderIds.toArray());
-  }
+    /** 위반 행 목록. 비어 있으면 통과다. */
+    public static List<Map<String, Object>> violations(JdbcTemplate jdbc, Collection<Long> orderIds) {
+        if (orderIds.isEmpty()) return List.of();
+        String placeholders = String.join(",", Collections.nCopies(orderIds.size(), "?"));
+        return jdbc.queryForList(SQL.formatted(placeholders), orderIds.toArray());
+    }
 }

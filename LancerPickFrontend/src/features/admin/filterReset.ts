@@ -4,6 +4,5 @@
  * 금융 조회의 tab처럼 keys에 넣지 않은 값은 보지 않는다(초기화해도 유지).
  */
 export function canResetFilter(params: URLSearchParams, keys: readonly string[], drafts: readonly string[] = []) {
-  return [...keys, 'page'].some((key) => (params.get(key) ?? '') !== '')
-    || drafts.some((value) => value.trim() !== '')
+  return [...keys, 'page'].some((key) => (params.get(key) ?? '') !== '') || drafts.some((value) => value.trim() !== '')
 }

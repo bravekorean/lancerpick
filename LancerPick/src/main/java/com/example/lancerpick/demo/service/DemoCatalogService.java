@@ -29,20 +29,25 @@ public class DemoCatalogService {
             product("102", "제품의 매력을 담은 상세페이지 디자인", 180000, 5, 0, "오브젝트"),
             product("101", "서비스 소개를 위한 랜딩 페이지 개발", 280000, 7, 1, "웹메이트"));
 
-    public List<Category> categories() { return categories; }
+    public List<Category> categories() {
+        return categories;
+    }
 
     public PageResponse<Product> products(String keyword, String categoryId, int page, int size) {
         String query = TextNormalizer.normalize(keyword).toLowerCase(Locale.ROOT);
-        if (query.codePointCount(0, query.length()) > 100 || !PageResponse.isValidRequest(page, size)
+        if (query.codePointCount(0, query.length()) > 100
+                || !PageResponse.isValidRequest(page, size)
                 || (categoryId != null && !categoryId.matches("[1-9][0-9]{0,18}"))) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "검색 조건과 페이지 범위를 확인해 주세요.");
         }
         // 예제는 불변 메모리 데이터다. 실제 상품 담당자는 DB 조회·설명 검색·정규화를 구현한다.
         var filtered = products.stream()
                 .filter(p -> categoryId == null || p.category().id().equals(categoryId))
-                .filter(p -> p.title().toLowerCase(Locale.ROOT).contains(query)).toList();
+                .filter(p -> p.title().toLowerCase(Locale.ROOT).contains(query))
+                .toList();
         long offset = (long) page * size;
-        var items = offset >= filtered.size() ? List.<Product>of()
+        var items = offset >= filtered.size()
+                ? List.<Product>of()
                 : filtered.subList((int) offset, (int) Math.min(offset + size, filtered.size()));
         return new PageResponse<>(items, page, size, filtered.size(), (filtered.size() + size - 1) / size);
     }

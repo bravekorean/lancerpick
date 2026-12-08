@@ -20,23 +20,17 @@ const labels: Record<string, string> = {
   standardBody: '표준 계약 본문',
   specialTerms: '특약',
 }
-function contractFields(
-  canonical: string,
-): { label: string; value: string }[] {
+function contractFields(canonical: string): { label: string; value: string }[] {
   try {
     const parsed: unknown = JSON.parse(canonical)
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
-      return []
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return []
     return Object.entries(labels).flatMap(([key, label]) => {
       const value = (parsed as Record<string, unknown>)[key]
       return typeof value === 'string' || typeof value === 'number'
         ? [
             {
               label,
-              value:
-                key === 'fundingMode' && value === 'FULL_HOLD'
-                  ? '전액 보관'
-                  : String(value),
+              value: key === 'fundingMode' && value === 'FULL_HOLD' ? '전액 보관' : String(value),
             },
           ]
         : []
@@ -45,7 +39,6 @@ function contractFields(
     return []
   }
 }
-
 
 const groups = [
   { title: '거래 정보', keys: ['orderId', 'templateVersion', 'productTitle'] },
@@ -58,21 +51,39 @@ const groups = [
 /** Display only. Canonical text and hashes sent to the server are never changed. */
 export function contractSections(canonical: string) {
   const fields = contractFields(canonical)
-  return groups.flatMap(group => {
-    const items = group.keys.flatMap(key => {
-      const field = fields.find(item => item.label === labels[key])
+  return groups.flatMap((group) => {
+    const items = group.keys.flatMap((key) => {
+      const field = fields.find((item) => item.label === labels[key])
       if (!field) return []
       let { label, value } = field
       if (['total', 'deposit', 'balance'].includes(key) && /^\d+$/.test(value) && Number.isSafeInteger(Number(value))) {
         label = label.replace('(원)', '')
         value = `${Number(value).toLocaleString('ko-KR')}원`
       }
-      if (key === 'durationDays' && /^\d+$/.test(value)) { label = '작업 기간'; value += '일' }
+      if (key === 'durationDays' && /^\d+$/.test(value)) {
+        label = '작업 기간'
+        value += '일'
+      }
       if (key === 'feeRateBps' && /^\d+$/.test(value) && Number.isSafeInteger(Number(value))) {
         label = '정상 수수료율'
         value = `${Number(value) / 100}% (${value} bps)`
       }
-      return [{ key, label, value, long: ['description', 'scope', 'preparation', 'requirements', 'originalTerms', 'standardBody', 'specialTerms'].includes(key) }]
+      return [
+        {
+          key,
+          label,
+          value,
+          long: [
+            'description',
+            'scope',
+            'preparation',
+            'requirements',
+            'originalTerms',
+            'standardBody',
+            'specialTerms',
+          ].includes(key),
+        },
+      ]
     })
     return items.length ? [{ title: group.title, fields: items }] : []
   })

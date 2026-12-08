@@ -18,7 +18,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 public class MailInfrastructureConfiguration {
 
     @Bean
-    SmtpAccountMailSender smtpAccountMailSender(JavaMailSender mailSender, AccountMailDeliveryRecorder recorder,
+    SmtpAccountMailSender smtpAccountMailSender(
+            JavaMailSender mailSender,
+            AccountMailDeliveryRecorder recorder,
             @Value("${lancerpick.mail.from}") String from,
             @Value("${lancerpick.mail.queue-capacity:100}") int queueCapacity) {
         return new SmtpAccountMailSender(mailSender, recorder, from, queueCapacity);

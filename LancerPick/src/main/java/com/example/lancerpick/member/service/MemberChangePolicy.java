@@ -20,8 +20,11 @@ public final class MemberChangePolicy {
      */
     public static LocalDateTime sixMonthPeriodsAfter(LocalDateTime utc, long periods) {
         if (periods < 0) throw new IllegalArgumentException("Invalid period count");
-        return utc.atOffset(ZoneOffset.UTC).atZoneSameInstant(KOREA)
-                .plusMonths(6 * periods).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        return utc.atOffset(ZoneOffset.UTC)
+                .atZoneSameInstant(KOREA)
+                .plusMonths(6 * periods)
+                .withZoneSameInstant(ZoneOffset.UTC)
+                .toLocalDateTime();
     }
 
     /** now까지 다 지난 6개월 구간 수. now가 기준 + 6개월 전이면 0이다. */
