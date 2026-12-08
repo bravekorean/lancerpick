@@ -1,0 +1,5 @@
+# git blame에서 건너뛸 형식 전용 커밋. 전체 SHA만 적는다.
+# 사용: git config blame.ignoreRevsFile .git-blame-ignore-revs (GitHub blame 화면은 자동 적용)
+
+# style: 백엔드·프런트엔드 일괄 포매팅과 형식 검사 강제 (#14)
+db8b11bca50d0a0cf158b8573e8e0bbeb1bb7002

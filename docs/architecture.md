@@ -830,7 +830,7 @@ MVP에서는 책임 경계를 유지하고, 외부 연동·재시도 구조는 �
 
 - 백엔드는 Spotless의 palantir-java-format(4칸 들여쓰기, 120열)과 사용하지 않는 import 제거를 쓴다. `LancerPick`에서 `./gradlew spotlessApply`로 고치고 `./gradlew spotlessCheck`로 확인한다. `spotlessCheck`는 `check`에 묶여 있어 `./gradlew clean build`와 CI가 형식 위반을 실패로 처리한다. 대상은 `src/**/*.java`뿐이라 Flyway 마이그레이션(`db/migration/*.sql`)은 형식 도구가 건드리지 않는다.
 - 프런트엔드는 Prettier(세미콜론 없음, 작은따옴표, 2칸, 120열)를 쓴다. `LancerPickFrontend`에서 `npm run format`으로 고치고 `npm run format:check`로 확인한다. CI의 Frontend checks가 `format:check`를 실행한다.
-- 전체 일괄 포매팅은 기능 변경 없는 단독 PR로 적용했다. `git blame`에서 그 커밋을 건너뛰려면 저장소 루트의 `.git-blame-ignore-revs`를 `git config blame.ignoreRevsFile .git-blame-ignore-revs`로 지정한다.
+- 전체 일괄 포매팅은 기능 변경 없는 단독 PR(#14, squash 커밋 `db8b11bca50d0a0cf158b8573e8e0bbeb1bb7002`)로 적용했고, 이 커밋은 저장소 루트의 `.git-blame-ignore-revs`에 등록돼 있다. GitHub의 blame 화면은 이 파일을 자동으로 쓴다. 로컬 `git blame`에서 건너뛰려면 이 파일이 main에 들어온 뒤(파일을 추가한 PR 병합 뒤) 받은 작업 사본에서 `git config blame.ignoreRevsFile .git-blame-ignore-revs`를 실행한다. 파일이 없는 사본에서 먼저 설정하면 `git blame`이 실패한다. 이후 형식 전용 일괄 커밋을 만들면 squash 병합 뒤 main의 전체 SHA를 같은 파일에 추가한다.
 
 ### 실행·환경
 
