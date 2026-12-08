@@ -9,5 +9,4 @@ import java.time.LocalDateTime;
  * createdAt은 DB에 저장된 UTC LocalDateTime 원문이며, 응답 변환에서 UTC offset을 붙인다.
  */
 public record WalletEntryHistoryRow(
-        Long id, WalletEntryType type, long amountDelta, long balanceAfter, Long orderId,
-        LocalDateTime createdAt) {}
+        Long id, WalletEntryType type, long amountDelta, long balanceAfter, Long orderId, LocalDateTime createdAt) {}

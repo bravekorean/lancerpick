@@ -13,21 +13,18 @@ import org.springframework.scheduling.annotation.Scheduled;
 @Configuration
 @EnableScheduling
 @Profile("!demo")
-@ConditionalOnProperty(
-    name = "lancerpick.notifications.dispatch-enabled",
-    havingValue = "true",
-    matchIfMissing = true)
+@ConditionalOnProperty(name = "lancerpick.notifications.dispatch-enabled", havingValue = "true", matchIfMissing = true)
 public class OutboxDispatchScheduler {
-  private final OutboxDispatcher dispatcher;
+    private final OutboxDispatcher dispatcher;
 
-  public OutboxDispatchScheduler(OutboxDispatcher dispatcher) {
-    this.dispatcher = dispatcher;
-  }
+    public OutboxDispatchScheduler(OutboxDispatcher dispatcher) {
+        this.dispatcher = dispatcher;
+    }
 
-  @Scheduled(
-      initialDelayString = "${lancerpick.notifications.dispatch-delay-ms:2000}",
-      fixedDelayString = "${lancerpick.notifications.dispatch-delay-ms:2000}")
-  void dispatch() {
-    dispatcher.dispatchDue(100);
-  }
+    @Scheduled(
+            initialDelayString = "${lancerpick.notifications.dispatch-delay-ms:2000}",
+            fixedDelayString = "${lancerpick.notifications.dispatch-delay-ms:2000}")
+    void dispatch() {
+        dispatcher.dispatchDue(100);
+    }
 }

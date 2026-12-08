@@ -16,8 +16,7 @@ public record AdminProductSummaryResponse(
         @JsonProperty("isHidden") boolean isHidden,
         long version,
         OffsetDateTime createdAt,
-        OffsetDateTime updatedAt
-) {
+        OffsetDateTime updatedAt) {
     public record Category(String id, String name) {}
 
     public record Seller(String id, String displayName) {}

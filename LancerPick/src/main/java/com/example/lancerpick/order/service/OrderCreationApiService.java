@@ -11,23 +11,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 public class OrderCreationApiService {
-  private final OrderCreationService creation;
-  private final OrderDetailQueries details;
+    private final OrderCreationService creation;
+    private final OrderDetailQueries details;
 
-  public OrderCreationApiService(OrderCreationService creation, OrderDetailQueries details) {
-    this.creation = creation;
-    this.details = details;
-  }
+    public OrderCreationApiService(OrderCreationService creation, OrderDetailQueries details) {
+        this.creation = creation;
+        this.details = details;
+    }
 
-  /** 생성 잠금을 응답 조립까지 유지한다. 조립 실패도 새 주문과 함께 롤백한다. */
-  @Transactional(isolation = Isolation.READ_COMMITTED)
-  public Result create(long buyerId, CreateOrderRequest request) {
-    var result = creation.create(buyerId, request);
-    var detail = details.forParticipant(result.orderId(), buyerId);
-    return new Result(
-        OrderAllowedActions.attach(detail, detail.buyer().id().equals(Long.toString(buyerId))),
-        result.created());
-  }
+    /** 생성 잠금을 응답 조립까지 유지한다. 조립 실패도 새 주문과 함께 롤백한다. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Result create(long buyerId, CreateOrderRequest request) {
+        var result = creation.create(buyerId, request);
+        var detail = details.forParticipant(result.orderId(), buyerId);
+        return new Result(
+                OrderAllowedActions.attach(detail, detail.buyer().id().equals(Long.toString(buyerId))),
+                result.created());
+    }
 
-  public record Result(OrderDetailResponse order, boolean created) {}
+    public record Result(OrderDetailResponse order, boolean created) {}
 }

@@ -30,8 +30,9 @@ public class AdminOutboxService {
 
     @Transactional(readOnly = true)
     public PageResponse<OutboxIssue> issues(long adminId, String status, Long orderId, int page, int size) {
-        var admin = members.findById(adminId).orElseThrow(() ->
-                new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+        var admin = members.findById(adminId)
+                .orElseThrow(
+                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 알림 처리 상태를 조회할 수 있습니다.");
         Issue issue = parse(status);

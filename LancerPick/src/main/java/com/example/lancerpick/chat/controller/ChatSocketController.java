@@ -27,62 +27,59 @@ import org.springframework.stereotype.Controller;
 @Profile("!demo")
 @RequiredArgsConstructor
 public class ChatSocketController {
-  private final OrderChatService chatService;
-  private final ChatSocketSessions sessions;
-  private final ChatRealtimeDelivery delivery;
+    private final OrderChatService chatService;
+    private final ChatSocketSessions sessions;
+    private final ChatRealtimeDelivery delivery;
 
-  @MessageExceptionHandler(Exception.class)
-  public void malformed(@Header("simpSessionId") String socketId) {
-    // JSON 변환 실패도 프레임 본문·토큰·예외 원문을 로그나 응답에 넣지 않는다.
-    if (!sessions.allowOutbound(socketId)) return;
-    String traceId = UUID.randomUUID().toString();
-    log.warn("Chat frame malformed traceId={}", traceId);
-    delivery.error(
-        socketId,
-        new ChatSendError(
-            null,
-            null,
-            HttpStatus.BAD_REQUEST.value(),
-            "INVALID_REQUEST",
-            "메시지 형식을 확인해 주세요.",
-            traceId));
-  }
-
-  @MessageMapping("/orders/{orderId}/chat/messages")
-  public void send(
-      @DestinationVariable String orderId,
-      SendChatMessageRequest request,
-      @Header("simpSessionId") String socketId) {
-    var identity = sessions.requireValid(socketId);
-    String traceId = UUID.randomUUID().toString();
-    String clientMessageId = request == null ? null : request.clientMessageId();
-    try (var ignored = MDC.putCloseable("traceId", traceId)) {
-      try {
-        var result = chatService.send(identity.memberId(), Long.parseLong(orderId), request);
-        if (!result.created()) delivery.acknowledge(socketId, result.message());
-      } catch (BusinessException failure) {
+    @MessageExceptionHandler(Exception.class)
+    public void malformed(@Header("simpSessionId") String socketId) {
+        // JSON 변환 실패도 프레임 본문·토큰·예외 원문을 로그나 응답에 넣지 않는다.
+        if (!sessions.allowOutbound(socketId)) return;
+        String traceId = UUID.randomUUID().toString();
+        log.warn("Chat frame malformed traceId={}", traceId);
         delivery.error(
-            socketId,
-            new ChatSendError(
-                orderId,
-                clientMessageId,
-                failure.status().value(),
-                failure.code(),
-                failure.getMessage(),
-                traceId));
-      } catch (RuntimeException failure) {
-        log.error(
-            "Chat send failed traceId={} type={}", traceId, failure.getClass().getName());
-        delivery.error(
-            socketId,
-            new ChatSendError(
-                orderId,
-                clientMessageId,
-                HttpStatus.SERVICE_UNAVAILABLE.value(),
-                "CHAT_SEND_FAILED",
-                "저장 결과를 다시 확인해 주세요.",
-                traceId));
-      }
+                socketId,
+                new ChatSendError(
+                        null, null, HttpStatus.BAD_REQUEST.value(), "INVALID_REQUEST", "메시지 형식을 확인해 주세요.", traceId));
     }
-  }
+
+    @MessageMapping("/orders/{orderId}/chat/messages")
+    public void send(
+            @DestinationVariable String orderId,
+            SendChatMessageRequest request,
+            @Header("simpSessionId") String socketId) {
+        var identity = sessions.requireValid(socketId);
+        String traceId = UUID.randomUUID().toString();
+        String clientMessageId = request == null ? null : request.clientMessageId();
+        try (var ignored = MDC.putCloseable("traceId", traceId)) {
+            try {
+                var result = chatService.send(identity.memberId(), Long.parseLong(orderId), request);
+                if (!result.created()) delivery.acknowledge(socketId, result.message());
+            } catch (BusinessException failure) {
+                delivery.error(
+                        socketId,
+                        new ChatSendError(
+                                orderId,
+                                clientMessageId,
+                                failure.status().value(),
+                                failure.code(),
+                                failure.getMessage(),
+                                traceId));
+            } catch (RuntimeException failure) {
+                log.error(
+                        "Chat send failed traceId={} type={}",
+                        traceId,
+                        failure.getClass().getName());
+                delivery.error(
+                        socketId,
+                        new ChatSendError(
+                                orderId,
+                                clientMessageId,
+                                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                                "CHAT_SEND_FAILED",
+                                "저장 결과를 다시 확인해 주세요.",
+                                traceId));
+            }
+        }
+    }
 }

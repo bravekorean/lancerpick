@@ -5,5 +5,5 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ContractSignatureRepository extends JpaRepository<ContractSignature, Long> {
-  List<ContractSignature> findByContractIdOrderByIdAsc(long contractId);
+    List<ContractSignature> findByContractIdOrderByIdAsc(long contractId);
 }

@@ -43,8 +43,11 @@ class AdminProductApiIntegrationTests {
     private static final LocalDateTime OLDER = LocalDateTime.of(2026, 11, 1, 0, 0);
     private static final LocalDateTime NEWER = LocalDateTime.of(2026, 11, 2, 0, 0);
 
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     record TestMember(Long memberId) implements AuthenticatedMember {}
 
@@ -77,8 +80,10 @@ class AdminProductApiIntegrationTests {
     void anonymousIs401AndNormalUserIs403OnEveryAdminEndpoint() throws Exception {
         mvc.perform(get("/api/admin/products")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/products").with(as(user, "ROLE_USER")))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        mvc.perform(get("/api/admin/products/" + onSale).with(as(user, "ROLE_USER"))).andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        mvc.perform(get("/api/admin/products/" + onSale).with(as(user, "ROLE_USER")))
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/products/" + onSale + "/moderation-logs").with(as(user, "ROLE_USER")))
                 .andExpect(status().isForbidden());
         visibility(user, "ROLE_USER", onSale, true, "사유", 0).andExpect(status().isForbidden());
@@ -89,16 +94,20 @@ class AdminProductApiIntegrationTests {
     void sessionStillSaysAdminButDbRoleWasRemovedIs403AndNothingChanges() throws Exception {
         jdbc.update("UPDATE members SET role='USER' WHERE id=?", admin);
         visibility(onSale, true, "사유", 0)
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         assertThat(hidden(onSale)).isFalse();
         assertThat(logCount(onSale)).isZero();
     }
 
     @Test
     void patchWithoutCsrfIsForbidden() throws Exception {
-        mvc.perform(patch("/api/admin/products/" + onSale + "/visibility").with(as(admin, "ROLE_ADMIN"))
-                        .contentType(MediaType.APPLICATION_JSON).content(body(true, "사유", 0)))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        mvc.perform(patch("/api/admin/products/" + onSale + "/visibility")
+                        .with(as(admin, "ROLE_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(true, "사유", 0)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
         assertThat(hidden(onSale)).isFalse();
     }
 
@@ -146,11 +155,15 @@ class AdminProductApiIntegrationTests {
     @Test
     void keywordSearchesTitleOrDescriptionAndTreatsPercentAsPlainText() throws Exception {
         // 두 번째 상품은 설명에만 token이 한 번 더 들어 있다. % 는 와일드카드가 아니라 글자 그대로다.
-        mvc.perform(get("/api/admin/products").param("keyword", "  " + token + "%off  ").with(as(admin, "ROLE_ADMIN")))
+        mvc.perform(get("/api/admin/products")
+                        .param("keyword", "  " + token + "%off  ")
+                        .with(as(admin, "ROLE_ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(1)))
                 .andExpect(jsonPath("$.items[0].id").value(Long.toString(onSale)));
-        mvc.perform(get("/api/admin/products").param("keyword", token + "_plain").with(as(admin, "ROLE_ADMIN")))
+        mvc.perform(get("/api/admin/products")
+                        .param("keyword", token + "_plain")
+                        .with(as(admin, "ROLE_ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(0)));
     }
@@ -165,17 +178,29 @@ class AdminProductApiIntegrationTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"isHidden=yes", "isHidden=", "isHidden=TRUE", "saleStatus=DELETED", "saleStatus=",
-            "page=-1", "size=0", "size=101", "page=abc"})
+    @ValueSource(
+            strings = {
+                "isHidden=yes",
+                "isHidden=",
+                "isHidden=TRUE",
+                "saleStatus=DELETED",
+                "saleStatus=",
+                "page=-1",
+                "size=0",
+                "size=101",
+                "page=abc"
+            })
     void invalidQueryIs400(String query) throws Exception {
         adminGet("/api/admin/products?" + query)
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test
     void keywordOver100CodePointsIs400() throws Exception {
         mvc.perform(get("/api/admin/products").param("keyword", "가".repeat(101)).with(as(admin, "ROLE_ADMIN")))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         mvc.perform(get("/api/admin/products").param("keyword", "   ").with(as(admin, "ROLE_ADMIN")))
                 .andExpect(status().isOk());
     }
@@ -200,13 +225,15 @@ class AdminProductApiIntegrationTests {
     @ValueSource(strings = {"abc", "0", "-1", "9223372036854775808"})
     void invalidProductIdIs400(String id) throws Exception {
         adminGet("/api/admin/products/" + id)
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test
     void missingProductIs404() throws Exception {
         adminGet("/api/admin/products/999999999999")
-                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
         adminGet("/api/admin/products/999999999999/moderation-logs").andExpect(status().isNotFound());
         visibility(999_999_999_999L, true, "사유", 0).andExpect(status().isNotFound());
     }
@@ -224,11 +251,13 @@ class AdminProductApiIntegrationTests {
                 .andExpect(jsonPath("$.saleStatus").value("ON_SALE"));
 
         assertThat(hidden(onSale)).isTrue();
-        assertThat(jdbc.queryForObject("SELECT sale_status FROM products WHERE id=?", String.class, onSale)).isEqualTo("ON_SALE");
+        assertThat(jdbc.queryForObject("SELECT sale_status FROM products WHERE id=?", String.class, onSale))
+                .isEqualTo("ON_SALE");
         assertThat(jdbc.queryForObject("SELECT updated_at FROM products WHERE id=?", LocalDateTime.class, onSale))
                 .isAfterOrEqualTo(before);
         assertThat(logCount(onSale)).isEqualTo(1);
-        var log = jdbc.queryForMap("SELECT admin_id, action, reason FROM product_moderation_logs WHERE product_id=?", onSale);
+        var log = jdbc.queryForMap(
+                "SELECT admin_id, action, reason FROM product_moderation_logs WHERE product_id=?", onSale);
         assertThat(((Number) log.get("admin_id")).longValue()).isEqualTo(admin);
         assertThat(log.get("action")).isEqualTo("HIDE");
         assertThat(log.get("reason")).isEqualTo("부적절한 내용");
@@ -275,22 +304,26 @@ class AdminProductApiIntegrationTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "{}",
-            "{\"hidden\":true,\"expectedVersion\":0}",
-            "{\"hidden\":true,\"reason\":\"   \",\"expectedVersion\":0}",
-            "{\"hidden\":\"true\",\"reason\":\"사유\",\"expectedVersion\":0}",
-            "{\"hidden\":1,\"reason\":\"사유\",\"expectedVersion\":0}",
-            "{\"hidden\":true,\"reason\":123,\"expectedVersion\":0}",
-            "{\"hidden\":true,\"reason\":\"사유\",\"expectedVersion\":\"0\"}",
-            "{\"hidden\":true,\"reason\":\"사유\",\"expectedVersion\":-1}",
-            "{\"hidden\":true,\"reason\":\"사유\",\"expectedVersion\":0.5}",
-            "{\"hidden\":null,\"reason\":\"사유\",\"expectedVersion\":0}",
-            "{\"hidden\":true,\"reason\":\"사유\"}"
-    })
+    @ValueSource(
+            strings = {
+                "{}",
+                "{\"hidden\":true,\"expectedVersion\":0}",
+                "{\"hidden\":true,\"reason\":\"   \",\"expectedVersion\":0}",
+                "{\"hidden\":\"true\",\"reason\":\"사유\",\"expectedVersion\":0}",
+                "{\"hidden\":1,\"reason\":\"사유\",\"expectedVersion\":0}",
+                "{\"hidden\":true,\"reason\":123,\"expectedVersion\":0}",
+                "{\"hidden\":true,\"reason\":\"사유\",\"expectedVersion\":\"0\"}",
+                "{\"hidden\":true,\"reason\":\"사유\",\"expectedVersion\":-1}",
+                "{\"hidden\":true,\"reason\":\"사유\",\"expectedVersion\":0.5}",
+                "{\"hidden\":null,\"reason\":\"사유\",\"expectedVersion\":0}",
+                "{\"hidden\":true,\"reason\":\"사유\"}"
+            })
     void invalidBodyIs400AndChangesNothing(String json) throws Exception {
-        mvc.perform(patch("/api/admin/products/" + onSale + "/visibility").with(as(admin, "ROLE_ADMIN")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content(json))
+        mvc.perform(patch("/api/admin/products/" + onSale + "/visibility")
+                        .with(as(admin, "ROLE_ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         assertThat(hidden(onSale)).isFalse();
@@ -309,15 +342,19 @@ class AdminProductApiIntegrationTests {
         return mvc.perform(get(url).with(as(admin, "ROLE_ADMIN")));
     }
 
-    private ResultActions visibility(long productId, boolean hidden, String reason, long expectedVersion) throws Exception {
+    private ResultActions visibility(long productId, boolean hidden, String reason, long expectedVersion)
+            throws Exception {
         return visibility(admin, "ROLE_ADMIN", productId, hidden, reason, expectedVersion);
     }
 
-    private ResultActions visibility(long memberId, String role, long productId, boolean hidden, String reason,
-            long expectedVersion) throws Exception {
+    private ResultActions visibility(
+            long memberId, String role, long productId, boolean hidden, String reason, long expectedVersion)
+            throws Exception {
         return mvc.perform(patch("/api/admin/products/" + productId + "/visibility")
-                .with(as(memberId, role)).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(body(hidden, reason, expectedVersion)));
+                .with(as(memberId, role))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body(hidden, reason, expectedVersion)));
     }
 
     private static String body(boolean hidden, String reason, long expectedVersion) {
@@ -325,12 +362,13 @@ class AdminProductApiIntegrationTests {
     }
 
     private static org.springframework.test.web.servlet.request.RequestPostProcessor as(long memberId, String role) {
-        return authentication(UsernamePasswordAuthenticationToken.authenticated(new TestMember(memberId), null,
-                AuthorityUtils.createAuthorityList(role)));
+        return authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new TestMember(memberId), null, AuthorityUtils.createAuthorityList(role)));
     }
 
     private boolean hidden(long productId) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT is_hidden FROM products WHERE id=?", Boolean.class, productId));
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject("SELECT is_hidden FROM products WHERE id=?", Boolean.class, productId));
     }
 
     private long version(long productId) {
@@ -338,12 +376,18 @@ class AdminProductApiIntegrationTests {
     }
 
     private long logCount(long productId) {
-        return jdbc.queryForObject("SELECT COUNT(*) FROM product_moderation_logs WHERE product_id=?", Long.class, productId);
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM product_moderation_logs WHERE product_id=?", Long.class, productId);
     }
 
     private long member(String role, String displayName) {
-        return insert("INSERT INTO members(email,password_hash,display_name,role,created_at,updated_at) VALUES (?,'fixture',?,?,?,?)",
-                UUID.randomUUID() + "@admin-it.test", displayName, role, OLDER, OLDER);
+        return insert(
+                "INSERT INTO members(email,password_hash,display_name,role,created_at,updated_at) VALUES (?,'fixture',?,?,?,?)",
+                UUID.randomUUID() + "@admin-it.test",
+                displayName,
+                role,
+                OLDER,
+                OLDER);
     }
 
     private long product(String title, String description, String saleStatus, boolean hidden, LocalDateTime createdAt) {
@@ -356,11 +400,13 @@ class AdminProductApiIntegrationTests {
 
     private long insert(String sql, Object... values) {
         var key = new GeneratedKeyHolder();
-        jdbc.update(connection -> {
-            var statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-            for (int i = 0; i < values.length; i++) statement.setObject(i + 1, values[i]);
-            return statement;
-        }, key);
+        jdbc.update(
+                connection -> {
+                    var statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                    for (int i = 0; i < values.length; i++) statement.setObject(i + 1, values[i]);
+                    return statement;
+                },
+                key);
         return key.getKey().longValue();
     }
 }

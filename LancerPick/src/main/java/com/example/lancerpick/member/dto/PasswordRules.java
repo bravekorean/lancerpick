@@ -8,6 +8,5 @@ package com.example.lancerpick.member.dto;
 public final class PasswordRules {
     public static final String PATTERN = "^(?=.*[A-Za-z])(?=.*[0-9])[\\x21-\\x7E]{8,64}$";
 
-    private PasswordRules() {
-    }
+    private PasswordRules() {}
 }

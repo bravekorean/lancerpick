@@ -34,6 +34,7 @@ public class AccountGuideService {
     /** 이메일별 최소 60초 간격, 1시간당 5회(재설정과 같은 값, scope는 30자 이하·재설정과 별도). */
     static final AuthRequestLimiter.Policy REQUEST_POLICY = new AuthRequestLimiter.Policy(
             "ACCOUNT_GUIDE_EMAIL_INTERVAL", Duration.ofSeconds(60), "ACCOUNT_GUIDE_EMAIL_HOUR", 5);
+
     private static final String HMAC_PURPOSE = "ACCOUNT_GUIDE";
 
     private final MemberRepository members;
@@ -44,8 +45,13 @@ public class AccountGuideService {
     private final Clock clock;
     private final TransactionTemplate transaction;
 
-    public AccountGuideService(MemberRepository members, AuthRequestLimiter limiter, AuthSubjectHasher hasher,
-            AccountGuideMailContent mailContent, AccountMailDispatcher mailDispatcher, Clock clock,
+    public AccountGuideService(
+            MemberRepository members,
+            AuthRequestLimiter limiter,
+            AuthSubjectHasher hasher,
+            AccountGuideMailContent mailContent,
+            AccountMailDispatcher mailDispatcher,
+            Clock clock,
             PlatformTransactionManager transactionManager) {
         this.members = members;
         this.limiter = limiter;
@@ -62,9 +68,9 @@ public class AccountGuideService {
         byte[] subject = hasher.subject(HMAC_PURPOSE, email);
         LocalDateTime now = UtcTimes.nowMicros(clock);
 
-        limiter.prepare(REQUEST_POLICY, subject, now);   // 별도 커밋
+        limiter.prepare(REQUEST_POLICY, subject, now); // 별도 커밋
         Optional<AccountMail> mail = transaction.execute(status -> {
-            if (!limiter.tryAcquire(REQUEST_POLICY, subject, now)) return Optional.empty();   // 제한 초과: 보내지 않음
+            if (!limiter.tryAcquire(REQUEST_POLICY, subject, now)) return Optional.empty(); // 제한 초과: 보내지 않음
             // 가입하지 않은 이메일이면 보내지 않는다. 응답은 같다.
             return members.findByEmail(email).map(member -> mailContent.build(email));
         });

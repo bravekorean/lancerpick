@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class CurrentMemberId {
     public long require(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()
+        if (authentication == null
+                || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken
                 || !(authentication.getPrincipal() instanceof AuthenticatedMember member)) {
             throw authenticationRequired();

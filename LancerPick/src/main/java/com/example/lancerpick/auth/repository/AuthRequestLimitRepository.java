@@ -20,13 +20,18 @@ public interface AuthRequestLimitRepository extends JpaRepository<AuthRequestLim
     @Modifying(flushAutomatically = true)
     @Query("insert into AuthRequestLimit (scope, subjectHmac, windowStart, requestCount, expiresAt) "
             + "values (:scope, :subjectHmac, :windowStart, 0, :expiresAt) on conflict do nothing")
-    int insertIfAbsent(@Param("scope") String scope, @Param("subjectHmac") byte[] subjectHmac,
-            @Param("windowStart") LocalDateTime windowStart, @Param("expiresAt") LocalDateTime expiresAt);
+    int insertIfAbsent(
+            @Param("scope") String scope,
+            @Param("subjectHmac") byte[] subjectHmac,
+            @Param("windowStart") LocalDateTime windowStart,
+            @Param("expiresAt") LocalDateTime expiresAt);
 
     /** 제한 행 잠금(SELECT ... FOR UPDATE). 같은 이메일의 동시 요청은 여기서 한 줄로 선다. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select l from AuthRequestLimit l "
             + "where l.scope = :scope and l.subjectHmac = :subjectHmac and l.windowStart = :windowStart")
-    Optional<AuthRequestLimit> findForUpdate(@Param("scope") String scope, @Param("subjectHmac") byte[] subjectHmac,
+    Optional<AuthRequestLimit> findForUpdate(
+            @Param("scope") String scope,
+            @Param("subjectHmac") byte[] subjectHmac,
             @Param("windowStart") LocalDateTime windowStart);
 }

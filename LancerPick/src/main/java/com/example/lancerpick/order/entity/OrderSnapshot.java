@@ -1,16 +1,16 @@
 package com.example.lancerpick.order.entity;
 
+import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.text.TextNormalizer;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Table;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
+import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import org.springframework.data.domain.Persistable;
-import com.example.lancerpick.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
-import com.example.lancerpick.common.text.TextNormalizer;
 
 /** 상품 변경과 관계없이 주문 당시 상품·거래 조건을 보존한다. */
 @lombok.Getter
@@ -27,36 +27,28 @@ public class OrderSnapshot implements Persistable<Long> {
     @Column(name = "order_id", nullable = false, updatable = false)
     private Long orderId;
 
-    @Column(name = "product_version_snapshot",
-            nullable = false, updatable = false)
+    @Column(name = "product_version_snapshot", nullable = false, updatable = false)
     private Long productVersionSnapshot;
 
-    @Column(name = "product_title_snapshot",
-            nullable = false, updatable = false, length = 100)
+    @Column(name = "product_title_snapshot", nullable = false, updatable = false, length = 100)
     private String productTitleSnapshot;
 
-    @Column(name = "description_snapshot",
-            nullable = false, updatable = false, columnDefinition = "TEXT")
+    @Column(name = "description_snapshot", nullable = false, updatable = false, columnDefinition = "TEXT")
     private String descriptionSnapshot;
 
-    @Column(name = "scope_snapshot",
-            nullable = false, updatable = false, columnDefinition = "TEXT")
+    @Column(name = "scope_snapshot", nullable = false, updatable = false, columnDefinition = "TEXT")
     private String scopeSnapshot;
 
-    @Column(name = "preparation_snapshot",
-            nullable = false, updatable = false, columnDefinition = "TEXT")
+    @Column(name = "preparation_snapshot", nullable = false, updatable = false, columnDefinition = "TEXT")
     private String preparationSnapshot;
 
-    @Column(name = "terms_snapshot",
-            nullable = false, updatable = false, columnDefinition = "TEXT")
+    @Column(name = "terms_snapshot", nullable = false, updatable = false, columnDefinition = "TEXT")
     private String termsSnapshot;
 
-    @Column(name = "requirements",
-            nullable = false, updatable = false, columnDefinition = "TEXT")
+    @Column(name = "requirements", nullable = false, updatable = false, columnDefinition = "TEXT")
     private String requirements;
 
-    protected OrderSnapshot() {
-    }
+    protected OrderSnapshot() {}
 
     @Override
     public Long getId() {
@@ -82,53 +74,34 @@ public class OrderSnapshot implements Persistable<Long> {
             String scopeSnapshot,
             String preparationSnapshot,
             String termsSnapshot,
-            String requirements
-    ) {
+            String requirements) {
         if (orderId == null || orderId <= 0) {
-            throw new BusinessException(
-                    HttpStatus.BAD_REQUEST,
-                    "VALIDATION_FAILED",
-                    "주문 ID는 양수여야 합니다."
-            );
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 ID는 양수여야 합니다.");
         }
 
         if (productVersionSnapshot == null || productVersionSnapshot < 0) {
-            throw new BusinessException(
-                    HttpStatus.BAD_REQUEST,
-                    "VALIDATION_FAILED",
-                    "상품 버전은 0 이상이어야 합니다."
-            );
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "상품 버전은 0 이상이어야 합니다.");
         }
         OrderSnapshot snapshot = new OrderSnapshot();
 
         snapshot.orderId = orderId;
         snapshot.productVersionSnapshot = productVersionSnapshot;
-        snapshot.productTitleSnapshot =
-                normalizeRequired(productTitleSnapshot, 100, "상품명");
+        snapshot.productTitleSnapshot = normalizeRequired(productTitleSnapshot, 100, "상품명");
 
-        snapshot.descriptionSnapshot =
-                normalizeRequired(descriptionSnapshot, 10000, "상품 설명");
+        snapshot.descriptionSnapshot = normalizeRequired(descriptionSnapshot, 10000, "상품 설명");
 
-        snapshot.scopeSnapshot =
-                normalizeRequired(scopeSnapshot, 3000, "작업 범위");
+        snapshot.scopeSnapshot = normalizeRequired(scopeSnapshot, 3000, "작업 범위");
 
-        snapshot.preparationSnapshot =
-                normalizeRequired(preparationSnapshot, 3000, "구매자 준비사항");
+        snapshot.preparationSnapshot = normalizeRequired(preparationSnapshot, 3000, "구매자 준비사항");
 
-        snapshot.termsSnapshot =
-                normalizeRequired(termsSnapshot, 10000, "거래 규칙");
+        snapshot.termsSnapshot = normalizeRequired(termsSnapshot, 10000, "거래 규칙");
 
-        snapshot.requirements =
-                normalizeRequired(requirements, 5000, "구매자 요구사항");
+        snapshot.requirements = normalizeRequired(requirements, 5000, "구매자 요구사항");
 
         return snapshot;
     }
 
-    private static String normalizeRequired(
-            String value,
-            int maxLength,
-            String fieldName
-    ) {
+    private static String normalizeRequired(String value, int maxLength, String fieldName) {
         if (value == null) {
             throw invalidText(fieldName, maxLength);
         }
@@ -143,15 +116,9 @@ public class OrderSnapshot implements Persistable<Long> {
         return normalized;
     }
 
-    private static BusinessException invalidText(
-            String fieldName,
-            int maxLength
-    ) {
+    private static BusinessException invalidText(String fieldName, int maxLength) {
         return new BusinessException(
-                HttpStatus.BAD_REQUEST,
-                "VALIDATION_FAILED",
-                fieldName + "은(는) 공백 정리 후 1~" + maxLength + "자여야 합니다."
-        );
+                HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", fieldName + "은(는) 공백 정리 후 1~" + maxLength + "자여야 합니다.");
     }
 
     public Long getOrderId() {

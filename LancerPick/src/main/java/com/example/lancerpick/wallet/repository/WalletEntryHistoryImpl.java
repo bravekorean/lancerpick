@@ -17,9 +17,11 @@ public class WalletEntryHistoryImpl implements WalletEntryHistory {
     public List<WalletEntryHistoryRow> findHistory(long memberId, int pageSize, long pageOffset) {
         var e = QWalletEntry.walletEntry;
         var p = QPayment.payment;
-        return query.select(e, p.orderId)
+        return query
+                .select(e, p.orderId)
                 .from(e)
-                .leftJoin(p).on(p.id.eq(e.paymentId))
+                .leftJoin(p)
+                .on(p.id.eq(e.paymentId))
                 .where(e.memberId.eq(memberId))
                 .orderBy(e.createdAt.desc(), e.id.desc())
                 .offset(pageOffset)
@@ -28,8 +30,13 @@ public class WalletEntryHistoryImpl implements WalletEntryHistory {
                 .stream()
                 .map(tuple -> {
                     var row = tuple.get(e);
-                    return new WalletEntryHistoryRow(row.getId(), row.getType(), row.getAmountDelta(),
-                            row.getBalanceAfter(), tuple.get(p.orderId), row.getCreatedAt());
+                    return new WalletEntryHistoryRow(
+                            row.getId(),
+                            row.getType(),
+                            row.getAmountDelta(),
+                            row.getBalanceAfter(),
+                            tuple.get(p.orderId),
+                            row.getCreatedAt());
                 })
                 .toList();
     }

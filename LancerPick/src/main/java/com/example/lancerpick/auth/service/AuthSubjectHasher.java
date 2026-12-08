@@ -42,7 +42,7 @@ public class AuthSubjectHasher {
     /** 목적(예: PASSWORD_RESET)과 정규화된 이메일로 32바이트 키를 만든다. 목적이 다르면 다른 키가 된다. */
     public byte[] subject(String purpose, String normalizedEmail) {
         try {
-            Mac mac = Mac.getInstance(ALGORITHM);   // Mac은 여러 스레드가 함께 쓰면 안 되므로 호출마다 만든다
+            Mac mac = Mac.getInstance(ALGORITHM); // Mac은 여러 스레드가 함께 쓰면 안 되므로 호출마다 만든다
             mac.init(key);
             return mac.doFinal((purpose + "\n" + normalizedEmail).getBytes(StandardCharsets.UTF_8));
         } catch (GeneralSecurityException e) {

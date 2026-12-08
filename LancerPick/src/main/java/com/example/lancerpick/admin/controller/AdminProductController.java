@@ -45,7 +45,8 @@ public class AdminProductController {
             @RequestParam(required = false) String saleStatus,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(products.list(keyword, isHidden, saleStatus, page, size));
     }
 
@@ -55,16 +56,20 @@ public class AdminProductController {
     }
 
     @GetMapping("/{id}/moderation-logs")
-    public ResponseEntity<PageResponse<ModerationLogResponse>> logs(@PathVariable String id,
+    public ResponseEntity<PageResponse<ModerationLogResponse>> logs(
+            @PathVariable String id,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(products.logs(id, page, size));
     }
 
     @PatchMapping("/{id}/visibility")
-    public ResponseEntity<AdminProductDetailResponse> changeVisibility(Authentication authentication,
-            @PathVariable String id, @Valid @RequestBody UpdateProductVisibilityRequest request) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+    public ResponseEntity<AdminProductDetailResponse> changeVisibility(
+            Authentication authentication,
+            @PathVariable String id,
+            @Valid @RequestBody UpdateProductVisibilityRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(products.changeVisibility(currentMemberId.require(authentication), id, request));
     }
 }

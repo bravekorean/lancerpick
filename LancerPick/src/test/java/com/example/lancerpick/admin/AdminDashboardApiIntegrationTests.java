@@ -38,103 +38,137 @@ import tools.jackson.databind.json.JsonMapper;
 @IntegrationTest
 @AutoConfigureMockMvc
 class AdminDashboardApiIntegrationTests {
-  @Autowired MemberRepository members;
-  @Autowired OutboxEventRepository events;
-  @Autowired JdbcTemplate jdbc;
-  @Autowired MockMvc mvc;
-  @Autowired JsonMapper mapper;
+    @Autowired
+    MemberRepository members;
 
-  long admin, user;
-  final List<Long> memberIds = new ArrayList<>();
-  final List<Long> eventIds = new ArrayList<>();
-  final List<Long> inquiryIds = new ArrayList<>();
-  LocalDateTime at;
+    @Autowired
+    OutboxEventRepository events;
 
-  record Principal(Long memberId) implements AuthenticatedMember {}
+    @Autowired
+    JdbcTemplate jdbc;
 
-  static UsernamePasswordAuthenticationToken auth(long memberId, String role) {
-    return UsernamePasswordAuthenticationToken.authenticated(
-        new Principal(memberId), null, AuthorityUtils.createAuthorityList("ROLE_" + role));
-  }
+    @Autowired
+    MockMvc mvc;
 
-  @BeforeEach
-  void fixture() {
-    at = LocalDateTime.now(ZoneOffset.UTC).minusMinutes(5).truncatedTo(ChronoUnit.MICROS);
-    admin = member();
-    user = member();
-    jdbc.update("UPDATE members SET role='ADMIN' WHERE id=?", admin);
-  }
+    @Autowired
+    JsonMapper mapper;
 
-  long member() {
-    long id = members.saveAndFlush(Member.create(UUID.randomUUID() + "@admin-dashboard.test", "fixture", "표시 이름", at)).getId();
-    memberIds.add(id);
-    return id;
-  }
+    long admin, user;
+    final List<Long> memberIds = new ArrayList<>();
+    final List<Long> eventIds = new ArrayList<>();
+    final List<Long> inquiryIds = new ArrayList<>();
+    LocalDateTime at;
 
-  @AfterEach
-  void cleanup() {
-    for (long id : inquiryIds) jdbc.update("DELETE FROM support_inquiries WHERE id=?", id);
-    for (long id : eventIds) jdbc.update("DELETE FROM outbox_events WHERE id=?", id);
-    for (long id : memberIds) jdbc.update("DELETE FROM members WHERE id=?", id);
-  }
+    record Principal(Long memberId) implements AuthenticatedMember {}
 
-  JsonNode summary() throws Exception {
-    var body = mvc.perform(get("/api/admin/dashboard").with(authentication(auth(admin, "ADMIN"))))
-        .andExpect(status().isOk())
-        .andExpect(header().string("Cache-Control", "no-store"))
-        .andExpect(jsonPath("$.checkedAt").isNotEmpty())
-        .andReturn().getResponse().getContentAsString();
-    return mapper.readTree(body);
-  }
+    static UsernamePasswordAuthenticationToken auth(long memberId, String role) {
+        return UsernamePasswordAuthenticationToken.authenticated(
+                new Principal(memberId), null, AuthorityUtils.createAuthorityList("ROLE_" + role));
+    }
 
-  void generalInquiry(String status) {
-    // GENERAL 문의는 주문·취소 요청 없이 둘 수 있다(ck_inquiry_type). CLOSED만 resolved_at이 필요하다.
-    // 연결 풀에서 다른 연결이 쓰일 수 있어 LAST_INSERT_ID 대신 고유 제목으로 ID를 찾는다.
-    String subject = "dashboard-" + UUID.randomUUID();
-    jdbc.update(
-        "INSERT INTO support_inquiries(requester_id,order_id,cancellation_request_id,type,status,subject,resolved_at,created_at,updated_at)"
-            + " VALUES (?,NULL,NULL,'GENERAL',?,?,?,?,?)",
-        user, status, subject, "CLOSED".equals(status) ? at : null, at, at);
-    inquiryIds.add(jdbc.queryForObject("SELECT id FROM support_inquiries WHERE subject=?", Long.class, subject));
-  }
+    @BeforeEach
+    void fixture() {
+        at = LocalDateTime.now(ZoneOffset.UTC).minusMinutes(5).truncatedTo(ChronoUnit.MICROS);
+        admin = member();
+        user = member();
+        jdbc.update("UPDATE members SET role='ADMIN' WHERE id=?", admin);
+    }
 
-  void outbox(int attempts, boolean complete) {
-    var event = OutboxEvent.pending("ORDER_TEST", 1, "ORDER", 8_900_000_000_000_000L + eventIds.size(), "{}", at);
-    for (int i = 0; i < attempts; i++) event.fail(OutboxErrorCode.PROCESSING_FAILED, at, 5, 30);
-    if (complete) event.complete(at);
-    eventIds.add(events.saveAndFlush(event).getId());
-  }
+    long member() {
+        long id = members.saveAndFlush(
+                        Member.create(UUID.randomUUID() + "@admin-dashboard.test", "fixture", "표시 이름", at))
+                .getId();
+        memberIds.add(id);
+        return id;
+    }
 
-  @Test
-  void countsFollowActualRowsAndQueryChangesNothing() throws Exception {
-    var before = summary();
-    generalInquiry("OPEN");
-    generalInquiry("OPEN");
-    generalInquiry("IN_REVIEW");
-    generalInquiry("CLOSED");
-    outbox(5, false); // FAILED
-    outbox(2, false); // RETRYING
-    outbox(0, false); // 처음 대기: 세지 않음
-    outbox(0, true); // 완료: 세지 않음
-    String rows = jdbc.queryForList("SELECT id,status,attempt_count FROM outbox_events WHERE id IN (" +
-        String.join(",", eventIds.stream().map(String::valueOf).toList()) + ") ORDER BY id").toString();
+    @AfterEach
+    void cleanup() {
+        for (long id : inquiryIds) jdbc.update("DELETE FROM support_inquiries WHERE id=?", id);
+        for (long id : eventIds) jdbc.update("DELETE FROM outbox_events WHERE id=?", id);
+        for (long id : memberIds) jdbc.update("DELETE FROM members WHERE id=?", id);
+    }
 
-    var after = summary();
-    assertThat(after.at("/inquiries/open").asLong() - before.at("/inquiries/open").asLong()).isEqualTo(2);
-    assertThat(after.at("/inquiries/inReview").asLong() - before.at("/inquiries/inReview").asLong()).isEqualTo(1);
-    assertThat(after.at("/notifications/failed").asLong() - before.at("/notifications/failed").asLong()).isEqualTo(1);
-    assertThat(after.at("/notifications/retrying").asLong() - before.at("/notifications/retrying").asLong()).isEqualTo(1);
-    // 조회는 상태를 바꾸지 않는다.
-    assertThat(jdbc.queryForList("SELECT id,status,attempt_count FROM outbox_events WHERE id IN (" +
-        String.join(",", eventIds.stream().map(String::valueOf).toList()) + ") ORDER BY id").toString()).isEqualTo(rows);
-  }
+    JsonNode summary() throws Exception {
+        var body = mvc.perform(get("/api/admin/dashboard").with(authentication(auth(admin, "ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.checkedAt").isNotEmpty())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return mapper.readTree(body);
+    }
 
-  @Test
-  void onlyCurrentAdminsCanRead() throws Exception {
-    mvc.perform(get("/api/admin/dashboard")).andExpect(status().isUnauthorized());
-    mvc.perform(get("/api/admin/dashboard").with(authentication(auth(user, "USER")))).andExpect(status().isForbidden());
-    // 세션은 ADMIN이지만 DB에서 일반 회원인 경우.
-    mvc.perform(get("/api/admin/dashboard").with(authentication(auth(user, "ADMIN"))))
-        .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
-  }
+    void generalInquiry(String status) {
+        // GENERAL 문의는 주문·취소 요청 없이 둘 수 있다(ck_inquiry_type). CLOSED만 resolved_at이 필요하다.
+        // 연결 풀에서 다른 연결이 쓰일 수 있어 LAST_INSERT_ID 대신 고유 제목으로 ID를 찾는다.
+        String subject = "dashboard-" + UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO support_inquiries(requester_id,order_id,cancellation_request_id,type,status,subject,resolved_at,created_at,updated_at)"
+                        + " VALUES (?,NULL,NULL,'GENERAL',?,?,?,?,?)",
+                user,
+                status,
+                subject,
+                "CLOSED".equals(status) ? at : null,
+                at,
+                at);
+        inquiryIds.add(jdbc.queryForObject("SELECT id FROM support_inquiries WHERE subject=?", Long.class, subject));
+    }
+
+    void outbox(int attempts, boolean complete) {
+        var event = OutboxEvent.pending("ORDER_TEST", 1, "ORDER", 8_900_000_000_000_000L + eventIds.size(), "{}", at);
+        for (int i = 0; i < attempts; i++) event.fail(OutboxErrorCode.PROCESSING_FAILED, at, 5, 30);
+        if (complete) event.complete(at);
+        eventIds.add(events.saveAndFlush(event).getId());
+    }
+
+    @Test
+    void countsFollowActualRowsAndQueryChangesNothing() throws Exception {
+        var before = summary();
+        generalInquiry("OPEN");
+        generalInquiry("OPEN");
+        generalInquiry("IN_REVIEW");
+        generalInquiry("CLOSED");
+        outbox(5, false); // FAILED
+        outbox(2, false); // RETRYING
+        outbox(0, false); // 처음 대기: 세지 않음
+        outbox(0, true); // 완료: 세지 않음
+        String rows = jdbc.queryForList("SELECT id,status,attempt_count FROM outbox_events WHERE id IN ("
+                        + String.join(
+                                ",", eventIds.stream().map(String::valueOf).toList()) + ") ORDER BY id")
+                .toString();
+
+        var after = summary();
+        assertThat(after.at("/inquiries/open").asLong()
+                        - before.at("/inquiries/open").asLong())
+                .isEqualTo(2);
+        assertThat(after.at("/inquiries/inReview").asLong()
+                        - before.at("/inquiries/inReview").asLong())
+                .isEqualTo(1);
+        assertThat(after.at("/notifications/failed").asLong()
+                        - before.at("/notifications/failed").asLong())
+                .isEqualTo(1);
+        assertThat(after.at("/notifications/retrying").asLong()
+                        - before.at("/notifications/retrying").asLong())
+                .isEqualTo(1);
+        // 조회는 상태를 바꾸지 않는다.
+        assertThat(jdbc.queryForList("SELECT id,status,attempt_count FROM outbox_events WHERE id IN ("
+                                + String.join(
+                                        ",",
+                                        eventIds.stream().map(String::valueOf).toList()) + ") ORDER BY id")
+                        .toString())
+                .isEqualTo(rows);
+    }
+
+    @Test
+    void onlyCurrentAdminsCanRead() throws Exception {
+        mvc.perform(get("/api/admin/dashboard")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/dashboard").with(authentication(auth(user, "USER"))))
+                .andExpect(status().isForbidden());
+        // 세션은 ADMIN이지만 DB에서 일반 회원인 경우.
+        mvc.perform(get("/api/admin/dashboard").with(authentication(auth(user, "ADMIN"))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
 }

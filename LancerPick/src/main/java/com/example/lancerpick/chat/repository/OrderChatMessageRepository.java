@@ -5,6 +5,6 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface OrderChatMessageRepository extends JpaRepository<OrderChatMessage, Long> {
-  Optional<OrderChatMessage> findByOrderIdAndSenderIdAndClientMessageId(
-      long orderId, long senderId, String clientMessageId);
+    Optional<OrderChatMessage> findByOrderIdAndSenderIdAndClientMessageId(
+            long orderId, long senderId, String clientMessageId);
 }

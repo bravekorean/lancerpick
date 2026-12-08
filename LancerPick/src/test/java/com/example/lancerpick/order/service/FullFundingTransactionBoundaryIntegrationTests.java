@@ -9,12 +9,12 @@ import org.springframework.transaction.IllegalTransactionStateException;
 
 @IntegrationTest
 class FullFundingTransactionBoundaryIntegrationTests {
-  @Autowired FullFundingService funding;
+    @Autowired
+    FullFundingService funding;
 
-  @Test
-  void lockedEntryCannotStartItsOwnTransactionWithoutCallerLocks() {
-    // Must fail at the Spring transaction boundary, before inspecting the supplied order.
-    assertThatThrownBy(() -> funding.payLocked(1L, null))
-        .isInstanceOf(IllegalTransactionStateException.class);
-  }
+    @Test
+    void lockedEntryCannotStartItsOwnTransactionWithoutCallerLocks() {
+        // Must fail at the Spring transaction boundary, before inspecting the supplied order.
+        assertThatThrownBy(() -> funding.payLocked(1L, null)).isInstanceOf(IllegalTransactionStateException.class);
+    }
 }

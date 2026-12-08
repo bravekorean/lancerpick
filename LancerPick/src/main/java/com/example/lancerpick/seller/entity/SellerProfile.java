@@ -36,15 +36,10 @@ public class SellerProfile {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    protected SellerProfile() {
-    }
+    protected SellerProfile() {}
 
     public static SellerProfile create(
-            long memberId,
-            String introduction,
-            String specialty,
-            String portfolioUrl,
-            LocalDateTime now) {
+            long memberId, String introduction, String specialty, String portfolioUrl, LocalDateTime now) {
 
         var profile = new SellerProfile();
         profile.memberId = memberId;
@@ -59,11 +54,7 @@ public class SellerProfile {
         return profile;
     }
 
-    public void updateProfile(
-            String introduction,
-            String specialty,
-            String portfolioUrl,
-            LocalDateTime now) {
+    public void updateProfile(String introduction, String specialty, String portfolioUrl, LocalDateTime now) {
 
         this.introduction = introduction;
         this.specialty = specialty;

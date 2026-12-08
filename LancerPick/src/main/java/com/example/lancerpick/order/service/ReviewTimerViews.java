@@ -26,90 +26,87 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile("!demo")
 public class ReviewTimerViews {
-  private final OrderResponseTimerRepository timers;
-  private final DeliveryRepository deliveries;
-  private final CancellationRequestRepository cancellations;
-  private final OrderClosureRepository closures;
-  private final MemberSanctionQuery sanctions;
+    private final OrderResponseTimerRepository timers;
+    private final DeliveryRepository deliveries;
+    private final CancellationRequestRepository cancellations;
+    private final OrderClosureRepository closures;
+    private final MemberSanctionQuery sanctions;
 
-  ReviewTimerViews(
-      OrderResponseTimerRepository timers,
-      DeliveryRepository deliveries,
-      CancellationRequestRepository cancellations,
-      OrderClosureRepository closures,
-      MemberSanctionQuery sanctions) {
-    this.timers = timers;
-    this.deliveries = deliveries;
-    this.cancellations = cancellations;
-    this.closures = closures;
-    this.sanctions = sanctions;
-  }
-
-  ReviewTimerResponse view(Order order, long memberId, LocalDateTime now) {
-    long orderId = order.getId();
-    var active = timers.findByOrderIdAndStatus(orderId, OrderResponseTimer.ACTIVE);
-    if (active.isPresent()) return response("ACTIVE", active.get(), false);
-    if (order.getStatus() == OrderStatus.COMPLETED) {
-      var closure = closures.findByOrderId(orderId).orElse(null);
-      if (closure != null
-          && "AUTO_CONFIRMED".equals(closure.getReason())
-          && closure.getSourceTimerId() != null) {
-        var timer = timers.findById(closure.getSourceTimerId()).orElseThrow(ReviewTimerViews::integrity);
-        return response("AUTO_CONFIRMED", timer, false);
-      }
-      return empty("NOT_IN_REVIEW");
+    ReviewTimerViews(
+            OrderResponseTimerRepository timers,
+            DeliveryRepository deliveries,
+            CancellationRequestRepository cancellations,
+            OrderClosureRepository closures,
+            MemberSanctionQuery sanctions) {
+        this.timers = timers;
+        this.deliveries = deliveries;
+        this.cancellations = cancellations;
+        this.closures = closures;
+        this.sanctions = sanctions;
     }
-    if (order.getStatus() != OrderStatus.AWAITING_CONFIRMATION) return empty("NOT_IN_REVIEW");
-    if (!cancellations.findByOrderIdAndStatus(orderId, CancellationRequestStatus.PENDING).isEmpty())
-      return empty("CANCELLATION_PENDING");
-    var basis = basisAt(order, currentDelivery(order));
-    var eligible = OrderResponseTimer.eligibleAt(basis);
-    if (adminStoppedSince(orderId, basis))
-      return new ReviewTimerResponse("ADMIN_STOPPED", utc(basis), utc(eligible), null, null, false);
-    if (now.isBefore(eligible))
-      return new ReviewTimerResponse("WAITING", utc(basis), utc(eligible), null, null, false);
-    boolean canStart =
-        order.getSellerId() == memberId
-            && !sanctions.restriction(order.getBuyerId()).securityLocked();
-    return new ReviewTimerResponse("STARTABLE", utc(basis), utc(eligible), null, null, canStart);
-  }
 
-  Delivery currentDelivery(Order order) {
-    return deliveries
-        .findFirstByOrderIdOrderBySequenceNoDesc(order.getId())
-        .orElseThrow(ReviewTimerViews::integrity);
-  }
+    ReviewTimerResponse view(Order order, long memberId, LocalDateTime now) {
+        long orderId = order.getId();
+        var active = timers.findByOrderIdAndStatus(orderId, OrderResponseTimer.ACTIVE);
+        if (active.isPresent()) return response("ACTIVE", active.get(), false);
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            var closure = closures.findByOrderId(orderId).orElse(null);
+            if (closure != null && "AUTO_CONFIRMED".equals(closure.getReason()) && closure.getSourceTimerId() != null) {
+                var timer = timers.findById(closure.getSourceTimerId()).orElseThrow(ReviewTimerViews::integrity);
+                return response("AUTO_CONFIRMED", timer, false);
+            }
+            return empty("NOT_IN_REVIEW");
+        }
+        if (order.getStatus() != OrderStatus.AWAITING_CONFIRMATION) return empty("NOT_IN_REVIEW");
+        if (!cancellations
+                .findByOrderIdAndStatus(orderId, CancellationRequestStatus.PENDING)
+                .isEmpty()) return empty("CANCELLATION_PENDING");
+        var basis = basisAt(order, currentDelivery(order));
+        var eligible = OrderResponseTimer.eligibleAt(basis);
+        if (adminStoppedSince(orderId, basis))
+            return new ReviewTimerResponse("ADMIN_STOPPED", utc(basis), utc(eligible), null, null, false);
+        if (now.isBefore(eligible))
+            return new ReviewTimerResponse("WAITING", utc(basis), utc(eligible), null, null, false);
+        boolean canStart = order.getSellerId() == memberId
+                && !sanctions.restriction(order.getBuyerId()).securityLocked();
+        return new ReviewTimerResponse("STARTABLE", utc(basis), utc(eligible), null, null, canStart);
+    }
 
-  LocalDateTime basisAt(Order order, Delivery delivery) {
-    var basis = delivery.getSubmittedAt();
-    var reopened = cancellations.latestReopenedAt(order.getId()).orElse(null);
-    return reopened != null && reopened.isAfter(basis) ? reopened : basis;
-  }
+    Delivery currentDelivery(Order order) {
+        return deliveries
+                .findFirstByOrderIdOrderBySequenceNoDesc(order.getId())
+                .orElseThrow(ReviewTimerViews::integrity);
+    }
 
-  boolean adminStoppedSince(long orderId, LocalDateTime basis) {
-    return timers.latestAdminStopAt(orderId).map(at -> !at.isBefore(basis)).orElse(false);
-  }
+    LocalDateTime basisAt(Order order, Delivery delivery) {
+        var basis = delivery.getSubmittedAt();
+        var reopened = cancellations.latestReopenedAt(order.getId()).orElse(null);
+        return reopened != null && reopened.isAfter(basis) ? reopened : basis;
+    }
 
-  private static ReviewTimerResponse response(String status, OrderResponseTimer timer, boolean canStart) {
-    return new ReviewTimerResponse(
-        status,
-        utc(timer.getBasisAt()),
-        utc(timer.getEligibleAt()),
-        utc(timer.getStartedAt()),
-        utc(timer.getExpiresAt()),
-        canStart);
-  }
+    boolean adminStoppedSince(long orderId, LocalDateTime basis) {
+        return timers.latestAdminStopAt(orderId).map(at -> !at.isBefore(basis)).orElse(false);
+    }
 
-  private static ReviewTimerResponse empty(String status) {
-    return new ReviewTimerResponse(status, null, null, null, null, false);
-  }
+    private static ReviewTimerResponse response(String status, OrderResponseTimer timer, boolean canStart) {
+        return new ReviewTimerResponse(
+                status,
+                utc(timer.getBasisAt()),
+                utc(timer.getEligibleAt()),
+                utc(timer.getStartedAt()),
+                utc(timer.getExpiresAt()),
+                canStart);
+    }
 
-  private static OffsetDateTime utc(LocalDateTime value) {
-    return value == null ? null : value.atOffset(ZoneOffset.UTC);
-  }
+    private static ReviewTimerResponse empty(String status) {
+        return new ReviewTimerResponse(status, null, null, null, null, false);
+    }
 
-  private static BusinessException integrity() {
-    return new BusinessException(
-        HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "검수 타이머 기록을 확인해야 합니다.");
-  }
+    private static OffsetDateTime utc(LocalDateTime value) {
+        return value == null ? null : value.atOffset(ZoneOffset.UTC);
+    }
+
+    private static BusinessException integrity() {
+        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "검수 타이머 기록을 확인해야 합니다.");
+    }
 }

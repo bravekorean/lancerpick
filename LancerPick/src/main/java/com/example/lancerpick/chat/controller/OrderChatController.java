@@ -27,35 +27,30 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/orders/{orderId}/chat/messages")
 @RequiredArgsConstructor
 public class OrderChatController {
-  private final OrderChatService chatService;
-  private final CurrentMemberId currentMemberId;
+    private final OrderChatService chatService;
+    private final CurrentMemberId currentMemberId;
 
-  @GetMapping
-  public ResponseEntity<ChatMessagesResponse> list(
-      Authentication authentication,
-      @PathVariable @Min(1) long orderId,
-      @RequestParam(required = false) Long beforeSequence,
-      @RequestParam(required = false) Long afterSequence,
-      @RequestParam(defaultValue = "50") @Min(1) @Max(100) int limit) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(
-            chatService.list(
-                currentMemberId.require(authentication),
-                orderId,
-                beforeSequence,
-                afterSequence,
-                limit));
-  }
+    @GetMapping
+    public ResponseEntity<ChatMessagesResponse> list(
+            Authentication authentication,
+            @PathVariable @Min(1) long orderId,
+            @RequestParam(required = false) Long beforeSequence,
+            @RequestParam(required = false) Long afterSequence,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int limit) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(chatService.list(
+                        currentMemberId.require(authentication), orderId, beforeSequence, afterSequence, limit));
+    }
 
-  @PostMapping
-  public ResponseEntity<ChatMessageResponse> send(
-      Authentication authentication,
-      @PathVariable @Min(1) long orderId,
-      @Valid @RequestBody SendChatMessageRequest request) {
-    var result = chatService.send(currentMemberId.require(authentication), orderId, request);
-    return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
-        .cacheControl(CacheControl.noStore())
-        .body(result.message());
-  }
+    @PostMapping
+    public ResponseEntity<ChatMessageResponse> send(
+            Authentication authentication,
+            @PathVariable @Min(1) long orderId,
+            @Valid @RequestBody SendChatMessageRequest request) {
+        var result = chatService.send(currentMemberId.require(authentication), orderId, request);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .cacheControl(CacheControl.noStore())
+                .body(result.message());
+    }
 }

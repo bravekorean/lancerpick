@@ -34,8 +34,13 @@ public class AdminDashboardService {
     private final AdminFinanceQueries finance;
     private final Clock clock;
 
-    public AdminDashboardService(MemberRepository members, AdminInquiryQueries inquiries, AdminReviewTimerQueries timers,
-            AdminOutboxQueries outbox, AdminFinanceQueries finance, Clock clock) {
+    public AdminDashboardService(
+            MemberRepository members,
+            AdminInquiryQueries inquiries,
+            AdminReviewTimerQueries timers,
+            AdminOutboxQueries outbox,
+            AdminFinanceQueries finance,
+            Clock clock) {
         this.members = members;
         this.inquiries = inquiries;
         this.timers = timers;
@@ -46,8 +51,9 @@ public class AdminDashboardService {
 
     @Transactional(readOnly = true)
     public AdminDashboardResponse summary(long adminId) {
-        var admin = members.findById(adminId).orElseThrow(() ->
-                new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+        var admin = members.findById(adminId)
+                .orElseThrow(
+                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 운영 현황을 조회할 수 있습니다.");
         var now = UtcTimes.nowMicros(clock);
@@ -56,11 +62,9 @@ public class AdminDashboardService {
                         inquiries.count(new InquiryFilter(SupportInquiry.OPEN, null)),
                         inquiries.count(new InquiryFilter(SupportInquiry.IN_REVIEW, null))),
                 new AdminDashboardResponse.Timers(
-                        timers.countActive(),
-                        timers.countActiveExpiringBefore(now.plusHours(24))),
+                        timers.countActive(), timers.countActiveExpiringBefore(now.plusHours(24))),
                 new AdminDashboardResponse.Notifications(
-                        outbox.count(Issue.FAILED, null),
-                        outbox.count(Issue.RETRYING, null)),
+                        outbox.count(Issue.FAILED, null), outbox.count(Issue.RETRYING, null)),
                 new AdminDashboardResponse.Topups(
                         finance.countTopups(new AdminFinanceQueries.TopupFilter(null, WalletTopupStatus.UNKNOWN))),
                 now.atOffset(ZoneOffset.UTC));

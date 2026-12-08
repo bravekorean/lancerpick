@@ -34,9 +34,12 @@ public class PasswordResetController {
      * 202는 "요청을 받았다"는 뜻이지 메일이 도착했다는 뜻이 아니다.
      */
     @PostMapping("/password-reset-requests")
-    public ResponseEntity<PasswordResetAcceptedResponse> requestReset(@Valid @RequestBody PasswordResetEmailRequest body) {
+    public ResponseEntity<PasswordResetAcceptedResponse> requestReset(
+            @Valid @RequestBody PasswordResetEmailRequest body) {
         passwordResetService.requestReset(body.email());
-        return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(PasswordResetAcceptedResponse.INSTANCE);
+        return ResponseEntity.accepted()
+                .cacheControl(CacheControl.noStore())
+                .body(PasswordResetAcceptedResponse.INSTANCE);
     }
 
     /**

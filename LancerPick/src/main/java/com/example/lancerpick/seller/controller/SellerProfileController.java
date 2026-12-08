@@ -24,45 +24,34 @@ public class SellerProfileController {
     private final SellerProfileService profiles;
     private final CurrentMemberId currentMemberId;
 
-    public SellerProfileController(
-            SellerProfileService profiles,
-            CurrentMemberId currentMemberId) {
+    public SellerProfileController(SellerProfileService profiles, CurrentMemberId currentMemberId) {
 
         this.profiles = profiles;
         this.currentMemberId = currentMemberId;
     }
 
     @GetMapping("/sellers/{id}")
-    public ResponseEntity<SellerProfileResponse> getPublic(
-            @PathVariable String id) {
+    public ResponseEntity<SellerProfileResponse> getPublic(@PathVariable String id) {
 
-        return ResponseEntity.ok()
-                .cacheControl(CacheControl.noStore())
-                .body(profiles.getPublic(id));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(profiles.getPublic(id));
     }
 
     @GetMapping("/me/seller-profile")
-    public ResponseEntity<SellerProfileResponse> getMine(
-            Authentication authentication) {
+    public ResponseEntity<SellerProfileResponse> getMine(Authentication authentication) {
 
         long memberId = currentMemberId.require(authentication);
 
-        return ResponseEntity.ok()
-                .cacheControl(CacheControl.noStore())
-                .body(profiles.getMine(memberId));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(profiles.getMine(memberId));
     }
 
     @PutMapping("/me/seller-profile")
     public ResponseEntity<SellerProfileResponse> save(
-            Authentication authentication,
-            @RequestBody SellerProfileRequest request) {
+            Authentication authentication, @RequestBody SellerProfileRequest request) {
 
         long memberId = currentMemberId.require(authentication);
         var result = profiles.save(memberId, request);
 
-        HttpStatus status = result.created()
-                ? HttpStatus.CREATED
-                : HttpStatus.OK;
+        HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
 
         return ResponseEntity.status(status)
                 .cacheControl(CacheControl.noStore())

@@ -1,10 +1,10 @@
 package com.example.lancerpick.order.repository;
 
 import com.example.lancerpick.order.entity.Delivery;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.util.Optional;
 
 public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
     boolean existsByOrderIdAndSequenceNo(long orderId, int sequenceNo);
@@ -15,9 +15,13 @@ public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
     @Query(value = "select d.sequenceNo from Delivery d where d.id=:deliveryId and d.orderId=:orderId")
     Optional<Integer> sequenceForOrderDelivery(@Param("orderId") long orderId, @Param("deliveryId") long deliveryId);
 
-    @Query(value = "select count(c) from CancellationRequest c where c.orderId=:orderId and c.status=com.example.lancerpick.order.entity.CancellationRequestStatus.PENDING")
+    @Query(
+            value =
+                    "select count(c) from CancellationRequest c where c.orderId=:orderId and c.status=com.example.lancerpick.order.entity.CancellationRequestStatus.PENDING")
     long pendingCancellations(@Param("orderId") long orderId);
 
-    @Query(value = "select count(r) from RevisionRequest r join Delivery d on d.id=r.deliveryId and d.orderId=r.orderId and d.sequenceNo=1 where r.orderId=:orderId")
+    @Query(
+            value =
+                    "select count(r) from RevisionRequest r join Delivery d on d.id=r.deliveryId and d.orderId=r.orderId and d.sequenceNo=1 where r.orderId=:orderId")
     long revisions(@Param("orderId") long orderId);
 }

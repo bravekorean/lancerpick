@@ -22,8 +22,7 @@ public class Category {
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 
-    protected Category() {
-    }
+    protected Category() {}
 
     public Long getId() {
         return id;

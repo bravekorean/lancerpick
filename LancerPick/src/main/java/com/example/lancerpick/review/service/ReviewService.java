@@ -43,10 +43,10 @@ public class ReviewService {
             throw invalid();
         }
         // 기존 주문 명령과 같은 회원 공유 잠금 → 주문 배타 잠금 순서. 동시 후기 쓰기를 직렬화한다.
-        var actor = orders.findActorForShare(memberId).orElseThrow(() ->
-                error(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
-        var order = orders.findForDecision(orderId, memberId).orElseThrow(() ->
-                error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문을 찾을 수 없습니다."));
+        var actor = orders.findActorForShare(memberId)
+                .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+        var order = orders.findForDecision(orderId, memberId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문을 찾을 수 없습니다."));
         if (!order.getBuyerId().equals(memberId)) {
             throw error(HttpStatus.FORBIDDEN, "FORBIDDEN", "구매자만 후기를 작성할 수 있습니다.");
         }
@@ -58,8 +58,13 @@ public class ReviewService {
         }
         var now = UtcTimes.nowMicros(clock);
         var review = reviews.saveAndFlush(Review.create(orderId, request.rating(), content, now));
-        return new ReviewResponse(review.getId().toString(), idOf(orderId), actor.getDisplayName(),
-                review.getRating(), review.getContent(), now.atOffset(ZoneOffset.UTC));
+        return new ReviewResponse(
+                review.getId().toString(),
+                idOf(orderId),
+                actor.getDisplayName(),
+                review.getRating(),
+                review.getContent(),
+                now.atOffset(ZoneOffset.UTC));
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -75,27 +80,41 @@ public class ReviewService {
         var counts = queries.countByRating(productId);
         long reviewCount = counts.values().stream().mapToLong(Long::longValue).sum();
         double ratingSum = counts.entrySet().stream()
-                .mapToDouble(entry -> entry.getKey() * (double) entry.getValue()).sum();
-        var summary = new ProductReviewsResponse.Summary(reviewCount == 0 ? null : ratingSum / reviewCount, reviewCount);
+                .mapToDouble(entry -> entry.getKey() * (double) entry.getValue())
+                .sum();
+        var summary =
+                new ProductReviewsResponse.Summary(reviewCount == 0 ? null : ratingSum / reviewCount, reviewCount);
         long total = rating == null ? reviewCount : counts.getOrDefault(rating, 0L);
         long offset = (long) page * size;
         var items = offset >= total ? List.<PublicReviewResponse>of() : queries.find(productId, rating, size, offset);
-        return new ProductReviewsResponse(items, page, size, total,
-                (int) Math.min(Integer.MAX_VALUE, total / size + (total % size == 0 ? 0 : 1)), summary);
+        return new ProductReviewsResponse(
+                items,
+                page,
+                size,
+                total,
+                (int) Math.min(Integer.MAX_VALUE, total / size + (total % size == 0 ? 0 : 1)),
+                summary);
     }
 
-    private static String idOf(long id) { return Long.toString(id); }
+    private static String idOf(long id) {
+        return Long.toString(id);
+    }
+
     private static long parseId(String value) {
         try {
             if (value == null || !value.matches("[0-9]{1,19}")) throw invalid();
             long id = Long.parseLong(value);
             if (id <= 0) throw invalid();
             return id;
-        } catch (NumberFormatException e) { throw invalid(); }
+        } catch (NumberFormatException e) {
+            throw invalid();
+        }
     }
+
     private static BusinessException invalid() {
         return error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력값을 확인해 주세요.");
     }
+
     private static BusinessException error(HttpStatus status, String code, String message) {
         return new BusinessException(status, code, message);
     }

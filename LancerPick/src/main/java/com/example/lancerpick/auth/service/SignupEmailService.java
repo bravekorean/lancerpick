@@ -45,8 +45,9 @@ public class SignupEmailService {
     /** 인증한 뒤 비밀번호·표시 이름을 입력할 시간. 증명 만료는 인증 시점부터 센다(2026-11-06 결정). */
     static final Duration PROOF_TTL = Duration.ofMinutes(30);
     /** 이메일+목적별 최소 60초 간격, 1시간당 5회(3인 설계 7.1). 재설정과 따로 센다. scope는 30자 이하. */
-    static final AuthRequestLimiter.Policy REQUEST_POLICY = new AuthRequestLimiter.Policy(
-            "SIGNUP_EMAIL_INTERVAL", Duration.ofSeconds(60), "SIGNUP_EMAIL_HOUR", 5);
+    static final AuthRequestLimiter.Policy REQUEST_POLICY =
+            new AuthRequestLimiter.Policy("SIGNUP_EMAIL_INTERVAL", Duration.ofSeconds(60), "SIGNUP_EMAIL_HOUR", 5);
+
     private static final String HMAC_PURPOSE = "SIGNUP_EMAIL";
 
     private final MemberRepository members;
@@ -58,9 +59,15 @@ public class SignupEmailService {
     private final Clock clock;
     private final TransactionTemplate transaction;
 
-    public SignupEmailService(MemberRepository members, AccountChallengeRepository challenges,
-            AuthRequestLimiter limiter, AuthSubjectHasher hasher, SignupEmailMailContent mailContent,
-            AccountMailDispatcher mailDispatcher, Clock clock, PlatformTransactionManager transactionManager) {
+    public SignupEmailService(
+            MemberRepository members,
+            AccountChallengeRepository challenges,
+            AuthRequestLimiter limiter,
+            AuthSubjectHasher hasher,
+            SignupEmailMailContent mailContent,
+            AccountMailDispatcher mailDispatcher,
+            Clock clock,
+            PlatformTransactionManager transactionManager) {
         this.members = members;
         this.challenges = challenges;
         this.limiter = limiter;
@@ -89,7 +96,7 @@ public class SignupEmailService {
 
     private Optional<AccountMail> issue(String email, byte[] subject, LocalDateTime now) {
         if (!limiter.tryAcquire(REQUEST_POLICY, subject, now)) {
-            return Optional.empty();   // 제한 초과: 발급하지 않는다. 응답은 같은 202
+            return Optional.empty(); // 제한 초과: 발급하지 않는다. 응답은 같은 202
         }
         OneTimeTokens.Issued token = OneTimeTokens.issue();
         AccountChallenge challenge = AccountChallenge.signupEmail(email, token.hash(), now, now.plus(LINK_TTL));
@@ -106,8 +113,8 @@ public class SignupEmailService {
     @Transactional
     public SignupEmailVerificationResponse verify(String token) {
         byte[] tokenHash = OneTimeTokens.hashOf(token).orElseThrow(() -> rejected("MALFORMED", null));
-        AccountChallenge challenge = challenges.findByTokenHashForUpdate(tokenHash)
-                .orElseThrow(() -> rejected("UNKNOWN", null));
+        AccountChallenge challenge =
+                challenges.findByTokenHashForUpdate(tokenHash).orElseThrow(() -> rejected("UNKNOWN", null));
 
         LocalDateTime now = now();
         String rejection = challenge.signupVerificationRejection(tokenHash, now);
@@ -120,8 +127,8 @@ public class SignupEmailService {
         challenge.verifyForSignup(proof.hash(), now, proofExpiresAt);
         // 메일을 받은 본인임이 확인됐으므로 여기서만 가입 여부를 알려 준다(3인 설계 §5.2). 가입 API도 409로 한 번 더 막는다.
         boolean alreadyRegistered = members.existsByEmail(challenge.getEmail());
-        return new SignupEmailVerificationResponse(challenge.getEmail(), proof.value(),
-                proofExpiresAt.atOffset(ZoneOffset.UTC), alreadyRegistered);
+        return new SignupEmailVerificationResponse(
+                challenge.getEmail(), proof.value(), proofExpiresAt.atOffset(ZoneOffset.UTC), alreadyRegistered);
     }
 
     private LocalDateTime now() {
@@ -131,8 +138,8 @@ public class SignupEmailService {
     /** 내부 원인은 안전한 코드로 로그에만 남기고(토큰 X), 응답은 하나로 통일한다. */
     private static BusinessException rejected(String reason, Long challengeId) {
         log.info("signup email verification rejected reason={} challengeId={}", reason, challengeId);
-        return new BusinessException(HttpStatus.BAD_REQUEST, "SIGNUP_EMAIL_TOKEN_INVALID",
-                "유효하지 않거나 만료된 인증 링크입니다. 인증 메일을 다시 요청해 주세요.");
+        return new BusinessException(
+                HttpStatus.BAD_REQUEST, "SIGNUP_EMAIL_TOKEN_INVALID", "유효하지 않거나 만료된 인증 링크입니다. 인증 메일을 다시 요청해 주세요.");
     }
 
     private static BusinessException invalidEmail() {

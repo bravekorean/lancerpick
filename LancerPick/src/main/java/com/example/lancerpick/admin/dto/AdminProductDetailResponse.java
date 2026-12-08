@@ -20,5 +20,4 @@ public record AdminProductDetailResponse(
         String saleStatus,
         @JsonProperty("isHidden") boolean isHidden,
         OffsetDateTime createdAt,
-        OffsetDateTime updatedAt
-) {}
+        OffsetDateTime updatedAt) {}

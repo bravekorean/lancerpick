@@ -8,14 +8,11 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
-import lombok.Getter;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import java.time.LocalDateTime;
 import java.util.UUID;
+import lombok.Getter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "member_sanctions")
@@ -39,11 +36,7 @@ public class MemberSanction {
     @Column(name = "applied_by", nullable = false, updatable = false)
     private long appliedBy;
 
-    @Column(
-            name = "request_key",
-            nullable = false,
-            updatable = false,
-            columnDefinition = "CHAR(36)")
+    @Column(name = "request_key", nullable = false, updatable = false, columnDefinition = "CHAR(36)")
     private String requestKey;
 
     @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)

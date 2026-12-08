@@ -1,7 +1,5 @@
 package com.example.lancerpick.auth;
 
-import com.example.lancerpick.support.TestMembers;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,6 +13,7 @@ import com.example.lancerpick.common.security.LoginMember;
 import com.example.lancerpick.member.dto.ChangePasswordRequest;
 import com.example.lancerpick.member.service.MemberService;
 import com.example.lancerpick.support.IntegrationTest;
+import com.example.lancerpick.support.TestMembers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -50,9 +49,14 @@ class PasswordChangeIntegrationTests {
     private static final String PASSWORD = "abcd1234";
     private static final String NEW_PASSWORD = "newpass5678";
 
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired MemberService memberService;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    MemberService memberService;
 
     @AfterEach
     void removeOnlyThisTestsMembers() {
@@ -65,12 +69,15 @@ class PasswordChangeIntegrationTests {
     @Test
     void loginStoresTheCurrentAuthVersionInThePrincipal() throws Exception {
         String email = signupMember();
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
 
-        SecurityContext context = (SecurityContext) session.getAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
-        assertThat(context.getAuthentication().getPrincipal()).isInstanceOfSatisfying(LoginMember.class,
-                member -> assertThat(member.authVersion()).isEqualTo(0L));
+        SecurityContext context = (SecurityContext)
+                session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        assertThat(context.getAuthentication().getPrincipal())
+                .isInstanceOfSatisfying(
+                        LoginMember.class,
+                        member -> assertThat(member.authVersion()).isEqualTo(0L));
     }
 
     @Test
@@ -80,8 +87,10 @@ class PasswordChangeIntegrationTests {
         String oldHash = passwordHash(email);
         long balanceBefore = walletBalance(id);
         long entriesBefore = walletEntryCount(id);
-        MockHttpSession sessionA = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
-        MockHttpSession sessionB = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession sessionA =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession sessionB =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
 
         changePassword(sessionA, PASSWORD, NEW_PASSWORD)
                 .andExpect(status().isNoContent())
@@ -95,14 +104,20 @@ class PasswordChangeIntegrationTests {
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
         assertThat(sessionB.isInvalid()).isTrue();
 
-        login(email, PASSWORD).andExpect(status().isUnauthorized())
+        login(email, PASSWORD)
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
-        MockHttpSession fresh = sessionOf(login(email, NEW_PASSWORD).andExpect(status().isOk()).andReturn());
-        mvc.perform(get("/api/me").session(fresh)).andExpect(status().isOk())
+        MockHttpSession fresh =
+                sessionOf(login(email, NEW_PASSWORD).andExpect(status().isOk()).andReturn());
+        mvc.perform(get("/api/me").session(fresh))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email));
 
         assertThat(authVersion(id)).isEqualTo(1L);
-        assertThat(passwordHash(email)).startsWith("{bcrypt}").isNotEqualTo(oldHash).doesNotContain(NEW_PASSWORD);
+        assertThat(passwordHash(email))
+                .startsWith("{bcrypt}")
+                .isNotEqualTo(oldHash)
+                .doesNotContain(NEW_PASSWORD);
         // 비밀번호 변경은 지갑을 다시 만들거나 적립금을 지급하지 않는다.
         assertThat(walletBalance(id)).isEqualTo(balanceBefore);
         assertThat(walletEntryCount(id)).isEqualTo(entriesBefore);
@@ -112,7 +127,8 @@ class PasswordChangeIntegrationTests {
     void wrongCurrentPasswordChangesNothingAndKeepsTheSession() throws Exception {
         String email = signupMember();
         long id = memberId(email);
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
 
         changePassword(session, "wrong1234", NEW_PASSWORD)
                 .andExpect(status().isBadRequest())
@@ -135,7 +151,8 @@ class PasswordChangeIntegrationTests {
     @Test
     void newPasswordEqualToCurrentIsRejected() throws Exception {
         String email = signupMember();
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
 
         changePassword(session, PASSWORD, PASSWORD)
                 .andExpect(status().isBadRequest())
@@ -148,7 +165,8 @@ class PasswordChangeIntegrationTests {
     @ValueSource(strings = {"abc1234", "abcdefgh", "12345678", "abcd 1234", " abcd5678", "비밀번호1234a"})
     void newPasswordMustFollowTheSignupPolicy(String newPassword) throws Exception {
         String email = signupMember();
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
 
         changePassword(session, PASSWORD, newPassword)
                 .andExpect(status().isBadRequest())
@@ -160,11 +178,16 @@ class PasswordChangeIntegrationTests {
     @Test
     void missingFieldsAreRejected() throws Exception {
         String email = signupMember();
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
 
-        for (String body : List.of("{}", "{\"currentPassword\":\"" + PASSWORD + "\"}", "{\"newPassword\":\"" + NEW_PASSWORD + "\"}")) {
-            mvc.perform(post("/api/me/password").session(session).with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON).content(body))
+        for (String body : List.of(
+                "{}", "{\"currentPassword\":\"" + PASSWORD + "\"}", "{\"newPassword\":\"" + NEW_PASSWORD + "\"}")) {
+            mvc.perform(post("/api/me/password")
+                            .session(session)
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
@@ -173,14 +196,19 @@ class PasswordChangeIntegrationTests {
 
     @Test
     void anonymousAndMissingCsrfAreRejected() throws Exception {
-        mvc.perform(post("/api/me/password").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/me/password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(body(PASSWORD, NEW_PASSWORD)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
 
         String email = signupMember();
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
-        mvc.perform(post("/api/me/password").session(session).contentType(MediaType.APPLICATION_JSON)
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        mvc.perform(post("/api/me/password")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(body(PASSWORD, NEW_PASSWORD)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
@@ -191,9 +219,12 @@ class PasswordChangeIntegrationTests {
     void sessionWithAnOldAuthVersionIsDroppedButPublicPagesStillWork() throws Exception {
         String email = signupMember();
         long id = memberId(email);
-        MockHttpSession stale = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
-        MockHttpSession staleForPublic = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
-        MockHttpSession staleForChange = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession stale =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession staleForPublic =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession staleForChange =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
         // 다른 서버·기기에서 비밀번호가 바뀐 상황을 만든다(테스트 DB 픽스처).
         jdbc.update("UPDATE members SET auth_version = auth_version + 1 WHERE id = ?", id);
 
@@ -218,7 +249,8 @@ class PasswordChangeIntegrationTests {
     void deletedMemberSessionIsDropped() throws Exception {
         String email = signupMember();
         long id = memberId(email);
-        MockHttpSession session = sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
+        MockHttpSession session =
+                sessionOf(login(email, PASSWORD).andExpect(status().isOk()).andReturn());
         jdbc.update("DELETE FROM wallet_entries WHERE member_id = ?", id);
         jdbc.update("DELETE FROM wallets WHERE member_id = ?", id);
         jdbc.update("DELETE FROM members WHERE id = ?", id);
@@ -253,7 +285,11 @@ class PasswordChangeIntegrationTests {
             assertThat(outcomes).filteredOn(o -> o.startsWith("OK:")).hasSize(1);
             assertThat(outcomes).contains("AUTHENTICATION_REQUIRED");
             assertThat(authVersion(id)).isEqualTo(1L);
-            String winner = outcomes.stream().filter(o -> o.startsWith("OK:")).findFirst().orElseThrow().substring(3);
+            String winner = outcomes.stream()
+                    .filter(o -> o.startsWith("OK:"))
+                    .findFirst()
+                    .orElseThrow()
+                    .substring(3);
             login(email, winner).andExpect(status().isOk());
             login(email, PASSWORD).andExpect(status().isUnauthorized());
         } finally {
@@ -263,20 +299,27 @@ class PasswordChangeIntegrationTests {
 
     private String signupMember() throws Exception {
         String email = EMAIL_PREFIX + UUID.randomUUID().toString().substring(0, 12) + "@example.com";
-        mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/members")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(TestMembers.signupJson(jdbc, email, PASSWORD, "비번변경")))
                 .andExpect(status().isCreated());
         return email;
     }
 
     private ResultActions login(String email, String password) throws Exception {
-        return mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/auth/login")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"));
     }
 
     private ResultActions changePassword(MockHttpSession session, String current, String next) throws Exception {
-        return mvc.perform(post("/api/me/password").session(session).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(body(current, next)));
+        return mvc.perform(post("/api/me/password")
+                .session(session)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body(current, next)));
     }
 
     private static String body(String current, String next) {

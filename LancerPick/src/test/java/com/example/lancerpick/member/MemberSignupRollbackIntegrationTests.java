@@ -25,11 +25,15 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class MemberSignupRollbackIntegrationTests {
     private static final String EMAIL_PREFIX = "signup-rollback-it-";
 
-    @Autowired MemberService memberService;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    MemberService memberService;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     // 실패를 재현하기 위해 지갑 초기화만 대체한다. 실제 지갑 처리는 MemberSignupIntegrationTests에서 확인한다.
-    @MockitoBean WalletInitializationService walletInitializationService;
+    @MockitoBean
+    WalletInitializationService walletInitializationService;
 
     @AfterEach
     void removeOnlyThisTestsMembers() {
@@ -41,16 +45,20 @@ class MemberSignupRollbackIntegrationTests {
     void walletInitializationFailureRollsBackNewMemberAndProofConsumption() {
         String email = EMAIL_PREFIX + UUID.randomUUID().toString().substring(0, 12) + "@example.com";
         doThrow(new IllegalStateException("simulated wallet failure"))
-                .when(walletInitializationService).initializeForNewMember(anyLong());
+                .when(walletInitializationService)
+                .initializeForNewMember(anyLong());
         SignupRequest request = TestMembers.signupRequest(jdbc, email, "abcd1234", "롤백");
 
         assertThatThrownBy(() -> memberService.signup(request))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("simulated wallet failure");
 
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE email = ?", Long.class, email)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE email = ?", Long.class, email))
+                .isZero();
         assertThat(jdbc.queryForObject(
-                "SELECT consumed_at IS NULL FROM account_challenges WHERE purpose = 'SIGNUP_EMAIL' AND email = ?",
-                Boolean.class, email)).isTrue();
+                        "SELECT consumed_at IS NULL FROM account_challenges WHERE purpose = 'SIGNUP_EMAIL' AND email = ?",
+                        Boolean.class,
+                        email))
+                .isTrue();
     }
 }

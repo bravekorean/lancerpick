@@ -16,12 +16,11 @@ import java.util.regex.Pattern;
 public final class OneTimeTokens {
     private static final int TOKEN_BYTES = 32;
     private static final Pattern FORMAT = Pattern.compile("^[A-Za-z0-9_-]{43}$");
-    private static final SecureRandom RANDOM = new SecureRandom();   // 여러 스레드가 함께 써도 안전하다
+    private static final SecureRandom RANDOM = new SecureRandom(); // 여러 스레드가 함께 써도 안전하다
     private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
 
-    private OneTimeTokens() {
-    }
+    private OneTimeTokens() {}
 
     /** value: 메일 링크에 넣을 원문, hash: DB에 저장할 값. toString에 원문이 찍히지 않게 덮어쓴다. */
     public record Issued(String value, byte[] hash) {

@@ -6,14 +6,14 @@ import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import com.example.lancerpick.wallet.gateway.TossGatewayException;
 import com.example.lancerpick.wallet.gateway.TossPaymentGateway;
 import com.example.lancerpick.wallet.gateway.TossPaymentGateway.Payment;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /** 외부 호출을 조율한다. 상위 DB 트랜잭션 안에서 호출하지 못하게 NEVER를 적용한다. */
 @Service
@@ -25,8 +25,11 @@ public class WalletTopupApprovalService {
     private final TopupApprovalTransactions transactions;
     private final TossPaymentGateway gateway;
 
-    public WalletTopupApprovalService(WalletTopupService topups, TopupApprovalTransactions transactions, TossPaymentGateway gateway) {
-        this.topups = topups; this.transactions = transactions; this.gateway = gateway;
+    public WalletTopupApprovalService(
+            WalletTopupService topups, TopupApprovalTransactions transactions, TossPaymentGateway gateway) {
+        this.topups = topups;
+        this.transactions = transactions;
+        this.gateway = gateway;
     }
 
     public WalletTopupResponse confirm(long memberId, long id, String paymentKey, String orderId, long amount) {
@@ -68,7 +71,10 @@ public class WalletTopupApprovalService {
             throw exception;
         } catch (RuntimeException exception) {
             // 외부 승인 후 로컬 커밋 실패는 실패 결제로 단정하지 않는다. rollback 후 별도 기록.
-            log.warn("Top-up credit pending topupId={} failureType={}", id, exception.getClass().getSimpleName());
+            log.warn(
+                    "Top-up credit pending topupId={} failureType={}",
+                    id,
+                    exception.getClass().getSimpleName());
             return transactions.unknown(memberId, id, "CREDIT_PENDING");
         }
     }

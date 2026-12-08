@@ -50,6 +50,7 @@ public class PasswordResetService {
     /** 이메일+목적별 최소 60초 간격, 1시간당 5회(3인 설계 7.1). scope는 30자 이하. */
     static final AuthRequestLimiter.Policy REQUEST_POLICY = new AuthRequestLimiter.Policy(
             "PASSWORD_RESET_EMAIL_INTERVAL", Duration.ofSeconds(60), "PASSWORD_RESET_EMAIL_HOUR", 5);
+
     private static final String HMAC_PURPOSE = "PASSWORD_RESET";
 
     private final MemberRepository members;
@@ -62,9 +63,15 @@ public class PasswordResetService {
     private final Clock clock;
     private final TransactionTemplate transaction;
 
-    public PasswordResetService(MemberRepository members, AccountChallengeRepository challenges,
-            AuthRequestLimiter limiter, AuthSubjectHasher hasher, PasswordResetMailContent mailContent,
-            AccountMailDispatcher mailDispatcher, PasswordEncoder passwordEncoder, Clock clock,
+    public PasswordResetService(
+            MemberRepository members,
+            AccountChallengeRepository challenges,
+            AuthRequestLimiter limiter,
+            AuthSubjectHasher hasher,
+            PasswordResetMailContent mailContent,
+            AccountMailDispatcher mailDispatcher,
+            PasswordEncoder passwordEncoder,
+            Clock clock,
             PlatformTransactionManager transactionManager) {
         this.members = members;
         this.challenges = challenges;
@@ -86,7 +93,7 @@ public class PasswordResetService {
         byte[] subject = hasher.subject(HMAC_PURPOSE, email);
         LocalDateTime now = now();
 
-        limiter.prepare(REQUEST_POLICY, subject, now);   // 별도 커밋, 교착 시 재시도는 limiter가 한다
+        limiter.prepare(REQUEST_POLICY, subject, now); // 별도 커밋, 교착 시 재시도는 limiter가 한다
         Optional<AccountMail> mail = transaction.execute(status -> issue(email, subject, now));
 
         // 커밋이 끝난 뒤에만 여기 온다. 발송 실패는 응답에 드러내지 않는다(dispatch는 예외를 던지지 않음).
@@ -95,15 +102,15 @@ public class PasswordResetService {
 
     private Optional<AccountMail> issue(String email, byte[] subject, LocalDateTime now) {
         if (!limiter.tryAcquire(REQUEST_POLICY, subject, now)) {
-            return Optional.empty();   // 제한 초과: 발급하지 않는다. 응답은 같은 202(3인 설계 6.1 2번)
+            return Optional.empty(); // 제한 초과: 발급하지 않는다. 응답은 같은 202(3인 설계 6.1 2번)
         }
         Member member = members.findByEmail(email).orElse(null);
         if (member == null) {
-            return Optional.empty();   // 가입하지 않은 이메일: 발급하지 않는다. 응답은 같은 202
+            return Optional.empty(); // 가입하지 않은 이메일: 발급하지 않는다. 응답은 같은 202
         }
         OneTimeTokens.Issued token = OneTimeTokens.issue();
-        AccountChallenge challenge = AccountChallenge.passwordReset(member.getId(), email, token.hash(),
-                member.getAuthVersion(), now, now.plus(TOKEN_TTL));
+        AccountChallenge challenge = AccountChallenge.passwordReset(
+                member.getId(), email, token.hash(), member.getAuthVersion(), now, now.plus(TOKEN_TTL));
         challenges.saveAndFlush(challenge);
         // 토큰 원문은 이 메일 객체(메모리)에만 있다. DB·로그에 남기지 않는다.
         return Optional.of(mailContent.build(challenge.getId(), email, token.value(), TOKEN_TTL));
@@ -121,8 +128,8 @@ public class PasswordResetService {
         // 1) 잠그지 않고 회원 ID만 찾는다 → 2) 회원 잠금 → 3) 토큰 잠금. 잠금 순서: 회원 → 토큰(3인 설계 7.1).
         Long memberId = challenges.findMemberIdByTokenHash(tokenHash).orElseThrow(() -> rejected("UNKNOWN", null));
         Member member = members.findByIdForUpdate(memberId).orElseThrow(() -> rejected("MEMBER_MISSING", null));
-        AccountChallenge challenge = challenges.findByTokenHashForUpdate(tokenHash)
-                .orElseThrow(() -> rejected("UNKNOWN", null));
+        AccountChallenge challenge =
+                challenges.findByTokenHashForUpdate(tokenHash).orElseThrow(() -> rejected("UNKNOWN", null));
 
         // 잠근 뒤의 최신 값으로 다시 확인한다. 잠그기 전에 확인하면 동시 요청 두 건이 모두 통과할 수 있다.
         LocalDateTime now = now();
@@ -131,7 +138,7 @@ public class PasswordResetService {
             throw rejected(rejection, challenge.getId());
         }
 
-        member.changePassword(passwordEncoder.encode(newPassword), now);   // 해시 변경 + auth_version + 1
+        member.changePassword(passwordEncoder.encode(newPassword), now); // 해시 변경 + auth_version + 1
         challenge.consume(now);
         // 트랜잭션 종료 시 두 행을 함께 UPDATE한다. 하나라도 실패하면 둘 다 롤백된다.
     }
@@ -143,8 +150,8 @@ public class PasswordResetService {
     /** 내부 원인은 안전한 코드로 로그에만 남기고(토큰 X), 응답은 하나로 통일한다. */
     private static BusinessException rejected(String reason, Long challengeId) {
         log.info("password reset rejected reason={} challengeId={}", reason, challengeId);
-        return new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_RESET_TOKEN_INVALID",
-                "유효하지 않거나 만료된 링크입니다. 비밀번호 재설정을 다시 요청해 주세요.");
+        return new BusinessException(
+                HttpStatus.BAD_REQUEST, "PASSWORD_RESET_TOKEN_INVALID", "유효하지 않거나 만료된 링크입니다. 비밀번호 재설정을 다시 요청해 주세요.");
     }
 
     private static BusinessException invalidEmail() {

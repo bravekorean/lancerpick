@@ -37,7 +37,10 @@ public class AccountMailDispatcher {
         try {
             queued = sender.enqueue(mail);
         } catch (RuntimeException e) {
-            log.warn("account mail enqueue failed challengeId={} type={}", mail.challengeId(), e.getClass().getName());
+            log.warn(
+                    "account mail enqueue failed challengeId={} type={}",
+                    mail.challengeId(),
+                    e.getClass().getName());
             fail(mail, "MAIL_ENQUEUE_FAILED");
             return;
         }
@@ -50,11 +53,13 @@ public class AccountMailDispatcher {
     private void fail(AccountMail mail, String code) {
         Long challengeId = mail.challengeId();
         log.warn("account mail not sent challengeId={} code={}", challengeId, code);
-        if (!mail.tracked()) return;   // 기록 대상 행이 없는 안내 메일은 로그만 남긴다.
+        if (!mail.tracked()) return; // 기록 대상 행이 없는 안내 메일은 로그만 남긴다.
         try {
             recorder.markFailed(challengeId, code);
         } catch (RuntimeException e) {
-            log.error("account mail delivery status not recorded challengeId={} type={}", challengeId,
+            log.error(
+                    "account mail delivery status not recorded challengeId={} type={}",
+                    challengeId,
                     e.getClass().getName());
         }
     }

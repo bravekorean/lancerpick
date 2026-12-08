@@ -33,8 +33,8 @@ public class WalletTopupService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "충전 금액은 1원부터 100만원까지 입력해 주세요.");
         }
         if (!wallets.existsById(authenticatedMemberId)) throw notFound();
-        var topup = WalletTopup.request(authenticatedMemberId, "topup_" + UUID.randomUUID(),
-                amount, UUID.randomUUID(), clock.instant());
+        var topup = WalletTopup.request(
+                authenticatedMemberId, "topup_" + UUID.randomUUID(), amount, UUID.randomUUID(), clock.instant());
         return WalletTopupResponse.from(topups.saveAndFlush(topup));
     }
 
@@ -43,8 +43,8 @@ public class WalletTopupService {
         requirePositiveId(authenticatedMemberId);
         requirePositiveId(topupId);
         // 타인 건과 존재하지 않는 건을 동일하게 404 처리한다.
-        return WalletTopupResponse.from(topups.findByIdAndMemberId(topupId, authenticatedMemberId)
-                .orElseThrow(WalletTopupService::notFound));
+        return WalletTopupResponse.from(
+                topups.findByIdAndMemberId(topupId, authenticatedMemberId).orElseThrow(WalletTopupService::notFound));
     }
 
     private static void requirePositiveId(long id) {

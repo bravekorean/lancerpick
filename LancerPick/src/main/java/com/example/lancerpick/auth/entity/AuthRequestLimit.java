@@ -21,8 +21,8 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "auth_request_limits")
-@Getter                                             // [Lombok] 모든 필드의 getter 자동 생성
-@NoArgsConstructor(access = AccessLevel.PROTECTED)  // [Lombok] JPA가 쓰는 빈 생성자를 protected로 자동 생성
+@Getter // [Lombok] 모든 필드의 getter 자동 생성
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // [Lombok] JPA가 쓰는 빈 생성자를 protected로 자동 생성
 public class AuthRequestLimit {
 
     @Id
@@ -37,14 +37,14 @@ public class AuthRequestLimit {
 
     @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(name = "window_start", nullable = false, updatable = false)
-    private LocalDateTime windowStart;                    // UTC
+    private LocalDateTime windowStart; // UTC
 
     @Column(name = "request_count", nullable = false)
-    private int requestCount;                             // 허용된(실제 처리한) 요청 수
+    private int requestCount; // 허용된(실제 처리한) 요청 수
 
     @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(name = "expires_at", nullable = false)
-    private LocalDateTime expiresAt;                      // UTC. 이 시각 전까지 이 행의 제한이 유효하다
+    private LocalDateTime expiresAt; // UTC. 이 시각 전까지 이 행의 제한이 유효하다
 
     /** 간격 제한 행: expires_at(= 마지막 허용 시각 + 간격)이 아직 지나지 않았으면 막힌다. */
     public boolean isCoolingDownAt(LocalDateTime now) {

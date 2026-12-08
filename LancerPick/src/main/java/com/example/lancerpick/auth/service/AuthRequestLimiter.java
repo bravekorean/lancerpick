@@ -36,8 +36,7 @@ public class AuthRequestLimiter {
     static final LocalDateTime INTERVAL_ANCHOR = LocalDateTime.of(2000, 1, 1, 0, 0);
 
     /** intervalScope·hourlyScope는 auth_request_limits.scope(최대 30자). */
-    public record Policy(String intervalScope, Duration minInterval, String hourlyScope, int hourlyLimit) {
-    }
+    public record Policy(String intervalScope, Duration minInterval, String hourlyScope, int hourlyLimit) {}
 
     private static final Logger log = LoggerFactory.getLogger(AuthRequestLimiter.class);
     private static final int PREPARE_ATTEMPTS = 3;
@@ -97,7 +96,7 @@ public class AuthRequestLimiter {
         }
         interval.recordIntervalUse(now, policy.minInterval());
         hourly.recordWindowUse();
-        return true;   // 트랜잭션 종료 시 변경 감지로 UPDATE
+        return true; // 트랜잭션 종료 시 변경 감지로 UPDATE
     }
 
     private AuthRequestLimit lock(String scope, byte[] subject, LocalDateTime windowStart) {

@@ -4,7 +4,7 @@ import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.dto.SecurityLockApplied;
 import com.example.lancerpick.member.entity.SanctionKind;
 import com.example.lancerpick.member.repository.MemberSanctionRepository;
-
+import java.time.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -15,8 +15,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
-
-import java.time.Clock;
 
 /**
  * At-least-once internal delivery. Pending source rows survive missing handlers, crashes and
@@ -49,22 +47,14 @@ public class SecurityLockDelivery {
             return false;
         }
         var row = repository.findById(id).orElse(null);
-        if (row == null
-                || row.getKind() != SanctionKind.SECURITY_LOCK
-                || row.getTimerStopDeliveredAt() != null) {
+        if (row == null || row.getKind() != SanctionKind.SECURITY_LOCK || row.getTimerStopDeliveredAt() != null) {
             return false;
         }
         try {
-            handler.stop(
-                    new SecurityLockApplied(
-                            id,
-                            row.getAppliedBy(),
-                            row.getMemberId(),
-                            row.getReason(),
-                            row.getStartsAt()));
+            handler.stop(new SecurityLockApplied(
+                    id, row.getAppliedBy(), row.getMemberId(), row.getReason(), row.getStartsAt()));
             var at = UtcTimes.nowMicros(clock);
-            if (at.isBefore(row.getStartsAt()))
-                throw new IllegalStateException("Clock moved backwards");
+            if (at.isBefore(row.getStartsAt())) throw new IllegalStateException("Clock moved backwards");
             tx.executeWithoutResult(ignored -> repository.markTimerStopDelivered(id, at));
             return true;
         } catch (RuntimeException exception) {
@@ -98,8 +88,7 @@ public class SecurityLockDelivery {
             } catch (org.springframework.dao.DataAccessResourceFailureException
                     | org.springframework.dao.TransientDataAccessResourceException
                     | org.springframework.dao.RecoverableDataAccessException
-                    | org.springframework.transaction.CannotCreateTransactionException
-                            unavailable) {
+                    | org.springframework.transaction.CannotCreateTransactionException unavailable) {
                 // Avoid waiting once per row when the database itself is unavailable.
                 throw unavailable;
             } catch (RuntimeException failure) {

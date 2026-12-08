@@ -16,16 +16,16 @@ public record MemberResponse(
         String role,
         boolean hasSellerProfile,
         OffsetDateTime displayNameChangeAvailableAt,
-        boolean emailVerified
-) {
+        boolean emailVerified) {
     public static MemberResponse from(Member member, boolean hasSellerProfile) {
         return new MemberResponse(
-                String.valueOf(member.getId()),   // 팀 규칙: ID는 JSON에서 문자열
+                String.valueOf(member.getId()), // 팀 규칙: ID는 JSON에서 문자열
                 member.getEmail(),
                 member.getDisplayName(),
                 member.getRole().name(),
                 hasSellerProfile,
-                member.getDisplayNameChangedAt() == null ? null
+                member.getDisplayNameChangedAt() == null
+                        ? null
                         : MemberChangePolicy.sixMonthsAfter(member.getDisplayNameChangedAt())
                                 .atOffset(ZoneOffset.UTC),
                 member.getEmailVerifiedAt() != null);

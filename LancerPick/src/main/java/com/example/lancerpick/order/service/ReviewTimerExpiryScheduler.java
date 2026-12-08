@@ -14,22 +14,22 @@ import org.springframework.scheduling.annotation.Scheduled;
 @EnableScheduling
 @Profile("!demo")
 @ConditionalOnProperty(
-    name = "lancerpick.order.review-timer.expiry-enabled",
-    havingValue = "true",
-    matchIfMissing = true)
+        name = "lancerpick.order.review-timer.expiry-enabled",
+        havingValue = "true",
+        matchIfMissing = true)
 public class ReviewTimerExpiryScheduler {
-  private final ReviewTimerService reviewTimers;
+    private final ReviewTimerService reviewTimers;
 
-  public ReviewTimerExpiryScheduler(ReviewTimerService reviewTimers) {
-    this.reviewTimers = reviewTimers;
-  }
+    public ReviewTimerExpiryScheduler(ReviewTimerService reviewTimers) {
+        this.reviewTimers = reviewTimers;
+    }
 
-  @Scheduled(
-      initialDelayString = "${lancerpick.order.review-timer.expiry-delay-ms:30000}",
-      fixedDelayString = "${lancerpick.order.review-timer.expiry-delay-ms:30000}")
-  void expireDue() {
-    reviewTimers.expireDue(50);
-    // 만료 처리 뒤에 사전 안내를 보낸다. 같은 실행에서 이미 만료된 타이머는 안내 대상이 아니다.
-    reviewTimers.noticeDue(50);
-  }
+    @Scheduled(
+            initialDelayString = "${lancerpick.order.review-timer.expiry-delay-ms:30000}",
+            fixedDelayString = "${lancerpick.order.review-timer.expiry-delay-ms:30000}")
+    void expireDue() {
+        reviewTimers.expireDue(50);
+        // 만료 처리 뒤에 사전 안내를 보낸다. 같은 실행에서 이미 만료된 타이머는 안내 대상이 아니다.
+        reviewTimers.noticeDue(50);
+    }
 }

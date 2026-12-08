@@ -11,10 +11,10 @@ import java.time.OffsetDateTime;
  * @param inquiryStatus 처리 후 문의 상태(항상 CLOSED)
  */
 public record AdminCancellationReviewResponse(
-    String inquiryId,
-    String orderId,
-    String cancellationRequestId,
-    String decision,
-    String orderStatus,
-    String inquiryStatus,
-    OffsetDateTime resolvedAt) {}
+        String inquiryId,
+        String orderId,
+        String cancellationRequestId,
+        String decision,
+        String orderStatus,
+        String inquiryStatus,
+        OffsetDateTime resolvedAt) {}

@@ -25,15 +25,19 @@ public class ProductFavoriteController {
     }
 
     @GetMapping
-    public ResponseEntity<PageResponse<ProductSummaryResponse>> list(Authentication auth,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+    public ResponseEntity<PageResponse<ProductSummaryResponse>> list(
+            Authentication auth,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(favorites.list(current.require(auth), page, size));
     }
 
     @GetMapping("/{productId}")
     public ResponseEntity<Status> status(Authentication auth, @PathVariable long productId) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(new Status(favorites.contains(current.require(auth), positive(productId))));
     }
 

@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.IntConsumer;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -45,11 +45,20 @@ class WalletInitializationIntegrationTests {
     private static final LocalDateTime GRANTED_AT = LocalDateTime.parse("2026-11-02T03:04:05.123456");
     private final Set<Long> fixtureMembers = ConcurrentHashMap.newKeySet();
 
-    @Autowired WalletInitializationService service;
-    @Autowired WalletRepository wallets;
-    @Autowired WalletEntryRepository entries;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired PlatformTransactionManager transactionManager;
+    @Autowired
+    WalletInitializationService service;
+
+    @Autowired
+    WalletRepository wallets;
+
+    @Autowired
+    WalletEntryRepository entries;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     @AfterEach
     void removeOnlyThisTestsFixtures() {
@@ -67,7 +76,10 @@ class WalletInitializationIntegrationTests {
         });
 
         var wallet = wallets.findById(id).orElseThrow();
-        var grant = entries.findAll().stream().filter(e -> e.getMemberId() == id).findFirst().orElseThrow();
+        var grant = entries.findAll().stream()
+                .filter(e -> e.getMemberId() == id)
+                .findFirst()
+                .orElseThrow();
         assertThat(wallet.getBalance()).isEqualTo(1_000_000L);
         assertThat(wallet.getUpdatedAt()).isEqualTo(GRANTED_AT);
         assertThat(grant.getType()).isEqualTo(WalletEntryType.INITIAL_GRANT);
@@ -96,8 +108,10 @@ class WalletInitializationIntegrationTests {
         inTransaction(() -> service.initializeForNewMember(id));
 
         assertCounts(id, 1, 1, 1);
-        assertThat(jdbc.queryForObject("SELECT balance FROM wallets WHERE member_id = ?", Long.class, id)).isEqualTo(1_000_000L);
-        assertThat(jdbc.queryForObject("SELECT id FROM wallet_entries WHERE member_id = ?", Long.class, id)).isEqualTo(originalEntry);
+        assertThat(jdbc.queryForObject("SELECT balance FROM wallets WHERE member_id = ?", Long.class, id))
+                .isEqualTo(1_000_000L);
+        assertThat(jdbc.queryForObject("SELECT id FROM wallet_entries WHERE member_id = ?", Long.class, id))
+                .isEqualTo(originalEntry);
         assertThat(wallets.findById(id).orElseThrow().getUpdatedAt()).isEqualTo(GRANTED_AT);
     }
 
@@ -118,7 +132,8 @@ class WalletInitializationIntegrationTests {
         concurrent(4, ignored -> inTransaction(() -> service.initializeForNewMember(id)));
         assertCounts(id, 1, 1, 1);
         assertThat(wallets.findById(id).orElseThrow().getBalance()).isEqualTo(1_000_000L);
-        assertThat(jdbc.queryForObject("SELECT SUM(amount_delta) FROM wallet_entries WHERE member_id = ?", Long.class, id))
+        assertThat(jdbc.queryForObject(
+                        "SELECT SUM(amount_delta) FROM wallet_entries WHERE member_id = ?", Long.class, id))
                 .isEqualTo(1_000_000L);
     }
 
@@ -133,7 +148,8 @@ class WalletInitializationIntegrationTests {
 
     @Test
     void oldRepeatableReadSnapshotStillRecognizesGrantCommittedByAnotherTransaction() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT @@transaction_isolation", String.class)).isEqualTo("REPEATABLE-READ");
+        assertThat(jdbc.queryForObject("SELECT @@transaction_isolation", String.class))
+                .isEqualTo("REPEATABLE-READ");
         long id = createMember();
         var executor = Executors.newSingleThreadExecutor();
         try {
@@ -141,7 +157,8 @@ class WalletInitializationIntegrationTests {
                 // 일반 조회로 스냅샷을 먼저 만든 뒤 다른 트랜잭션이 최초 지급을 커밋한다.
                 jdbc.queryForObject("SELECT COUNT(*) FROM wallets WHERE member_id = ?", Long.class, id);
                 try {
-                    executor.submit(() -> inTransaction(() -> service.initializeForNewMember(id))).get(15, TimeUnit.SECONDS);
+                    executor.submit(() -> inTransaction(() -> service.initializeForNewMember(id)))
+                            .get(15, TimeUnit.SECONDS);
                 } catch (Exception exception) {
                     throw new IllegalStateException(exception);
                 }
@@ -159,13 +176,17 @@ class WalletInitializationIntegrationTests {
         long otherId = createMember();
         jdbc.update("INSERT INTO wallets(member_id,balance,updated_at) VALUES (?,1000000,?)", otherId, GRANTED_AT);
         // 다른 지갑에 목표 이벤트 키를 선점한 비정상 fixture로 원장 INSERT 실패를 실제 DB에서 만든다.
-        jdbc.update("INSERT INTO wallet_entries(member_id,type,amount_delta,balance_after,event_key,created_at) VALUES (?,'INITIAL_GRANT',1000000,1000000,?,?)",
-                otherId, "INITIAL_GRANT:" + targetId, GRANTED_AT);
+        jdbc.update(
+                "INSERT INTO wallet_entries(member_id,type,amount_delta,balance_after,event_key,created_at) VALUES (?,'INITIAL_GRANT',1000000,1000000,?,?)",
+                otherId,
+                "INITIAL_GRANT:" + targetId,
+                GRANTED_AT);
 
         assertThatThrownBy(() -> inTransaction(() -> {
-            insertMember(targetId);
-            service.initializeForNewMember(targetId);
-        })).isInstanceOf(DataIntegrityViolationException.class);
+                    insertMember(targetId);
+                    service.initializeForNewMember(targetId);
+                }))
+                .isInstanceOf(DataIntegrityViolationException.class);
 
         assertCounts(targetId, 0, 0, 0);
         assertCounts(otherId, 1, 1, 1);
@@ -175,10 +196,11 @@ class WalletInitializationIntegrationTests {
     void laterSignupFailureRollsBackMemberWalletAndEntryTogether() {
         long id = nextId();
         assertThatThrownBy(() -> inTransaction(() -> {
-            insertMember(id);
-            service.initializeForNewMember(id);
-            throw new IllegalStateException("simulated signup failure");
-        })).isInstanceOf(IllegalStateException.class);
+                    insertMember(id);
+                    service.initializeForNewMember(id);
+                    throw new IllegalStateException("simulated signup failure");
+                }))
+                .isInstanceOf(IllegalStateException.class);
         assertCounts(id, 0, 0, 0);
     }
 
@@ -187,7 +209,8 @@ class WalletInitializationIntegrationTests {
         long id = createMember();
         jdbc.update("INSERT INTO wallets(member_id,balance,updated_at) VALUES (?,0,?)", id, GRANTED_AT);
         assertThatThrownBy(() -> inTransaction(() -> service.initializeForNewMember(id)))
-                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.code()).isEqualTo("DATA_INTEGRITY_ERROR"));
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("DATA_INTEGRITY_ERROR"));
         assertCounts(id, 1, 1, 0);
         assertThat(wallets.findById(id).orElseThrow().getBalance()).isZero();
     }
@@ -196,11 +219,20 @@ class WalletInitializationIntegrationTests {
     void refusesGrantRecordOwnedByAnotherMember() {
         long first = createMember();
         long second = createMember();
-        jdbc.update("INSERT INTO wallets(member_id,balance,updated_at) VALUES (?,0,?), (?,1000000,?)", first, GRANTED_AT, second, GRANTED_AT);
-        jdbc.update("INSERT INTO wallet_entries(member_id,type,amount_delta,balance_after,event_key,created_at) VALUES (?,'INITIAL_GRANT',1000000,1000000,?,?)",
-                second, "INITIAL_GRANT:" + first, GRANTED_AT);
+        jdbc.update(
+                "INSERT INTO wallets(member_id,balance,updated_at) VALUES (?,0,?), (?,1000000,?)",
+                first,
+                GRANTED_AT,
+                second,
+                GRANTED_AT);
+        jdbc.update(
+                "INSERT INTO wallet_entries(member_id,type,amount_delta,balance_after,event_key,created_at) VALUES (?,'INITIAL_GRANT',1000000,1000000,?,?)",
+                second,
+                "INITIAL_GRANT:" + first,
+                GRANTED_AT);
         assertThatThrownBy(() -> inTransaction(() -> service.initializeForNewMember(first)))
-                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.code()).isEqualTo("DATA_INTEGRITY_ERROR"));
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("DATA_INTEGRITY_ERROR"));
         assertCounts(first, 1, 1, 0);
         assertCounts(second, 1, 1, 1);
     }
@@ -209,9 +241,11 @@ class WalletInitializationIntegrationTests {
     void rejectsMissingAndInvalidMemberWithoutCreatingMoney() {
         long missing = nextId();
         assertThatThrownBy(() -> inTransaction(() -> service.initializeForNewMember(missing)))
-                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.code()).isEqualTo("RESOURCE_NOT_FOUND"));
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("RESOURCE_NOT_FOUND"));
         assertThatThrownBy(() -> inTransaction(() -> service.initializeForNewMember(0)))
-                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.code()).isEqualTo("VALIDATION_FAILED"));
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.code()).isEqualTo("VALIDATION_FAILED"));
         assertCounts(missing, 0, 0, 0);
     }
 
@@ -228,8 +262,13 @@ class WalletInitializationIntegrationTests {
     }
 
     private void insertMember(long id) {
-        jdbc.update("INSERT INTO members(id,email,password_hash,display_name,role,created_at,updated_at) VALUES (?,?,?,'지갑 테스트','USER',?,?)",
-                id, "wallet-test-" + id + "@example.test", "test-only-not-a-real-hash", GRANTED_AT, GRANTED_AT);
+        jdbc.update(
+                "INSERT INTO members(id,email,password_hash,display_name,role,created_at,updated_at) VALUES (?,?,?,'지갑 테스트','USER',?,?)",
+                id,
+                "wallet-test-" + id + "@example.test",
+                "test-only-not-a-real-hash",
+                GRANTED_AT,
+                GRANTED_AT);
     }
 
     private void inTransaction(Runnable task) {
@@ -237,9 +276,12 @@ class WalletInitializationIntegrationTests {
     }
 
     private void assertCounts(long id, long memberCount, long walletCount, long entryCount) {
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE id = ?", Long.class, id)).isEqualTo(memberCount);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallets WHERE member_id = ?", Long.class, id)).isEqualTo(walletCount);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallet_entries WHERE member_id = ?", Long.class, id)).isEqualTo(entryCount);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE id = ?", Long.class, id))
+                .isEqualTo(memberCount);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallets WHERE member_id = ?", Long.class, id))
+                .isEqualTo(walletCount);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallet_entries WHERE member_id = ?", Long.class, id))
+                .isEqualTo(entryCount);
     }
 
     private void concurrent(int workers, IntConsumer task) throws Exception {

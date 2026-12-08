@@ -29,8 +29,9 @@ public class AdminReviewTimerService {
 
     @Transactional(readOnly = true)
     public PageResponse<ActiveTimer> active(long adminId, int page, int size) {
-        var admin = members.findById(adminId).orElseThrow(() ->
-                new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+        var admin = members.findById(adminId)
+                .orElseThrow(
+                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 타이머를 조회할 수 있습니다.");
         long total = queries.countActive();

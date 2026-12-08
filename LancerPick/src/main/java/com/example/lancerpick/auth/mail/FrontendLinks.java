@@ -42,9 +42,13 @@ public class FrontendLinks {
             throw new IllegalStateException("lancerpick.frontend.base-url is not a valid URL");
         }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-        if (!(scheme.equals("http") || scheme.equals("https")) || uri.getHost() == null
-                || uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null) {
-            throw new IllegalStateException("lancerpick.frontend.base-url must be an http(s) origin without query or fragment");
+        if (!(scheme.equals("http") || scheme.equals("https"))
+                || uri.getHost() == null
+                || uri.getRawUserInfo() != null
+                || uri.getRawQuery() != null
+                || uri.getRawFragment() != null) {
+            throw new IllegalStateException(
+                    "lancerpick.frontend.base-url must be an http(s) origin without query or fragment");
         }
         String text = uri.toString();
         while (text.endsWith("/")) {

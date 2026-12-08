@@ -16,32 +16,30 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
 public class NewTradeRestrictions {
-  private final MemberSanctionQuery sanctions;
+    private final MemberSanctionQuery sanctions;
 
-  public NewTradeRestrictions(MemberSanctionQuery sanctions) {
-    this.sanctions = sanctions;
-  }
+    public NewTradeRestrictions(MemberSanctionQuery sanctions) {
+        this.sanctions = sanctions;
+    }
 
-  public void requireBuyerCanOrder(long buyerId) {
-    if (restricted(buyerId))
-      throw restricted("이용 제한 중에는 새 주문을 신청할 수 없습니다.");
-  }
+    public void requireBuyerCanOrder(long buyerId) {
+        if (restricted(buyerId)) throw restricted("이용 제한 중에는 새 주문을 신청할 수 없습니다.");
+    }
 
-  /** 구매자가 주문하려는 상품의 판매자. 판매자 제재 사유·종류는 알리지 않는다. */
-  public void requireSellerCanReceiveOrder(long sellerId) {
-    if (restricted(sellerId)) throw restricted("현재 이 판매자에게는 새 주문을 신청할 수 없습니다.");
-  }
+    /** 구매자가 주문하려는 상품의 판매자. 판매자 제재 사유·종류는 알리지 않는다. */
+    public void requireSellerCanReceiveOrder(long sellerId) {
+        if (restricted(sellerId)) throw restricted("현재 이 판매자에게는 새 주문을 신청할 수 없습니다.");
+    }
 
-  public void requireSellerCanAccept(long sellerId) {
-    if (restricted(sellerId))
-      throw restricted("이용 제한 중에는 새 주문을 수락할 수 없습니다. 거절이나 진행 중 거래 처리는 할 수 있습니다.");
-  }
+    public void requireSellerCanAccept(long sellerId) {
+        if (restricted(sellerId)) throw restricted("이용 제한 중에는 새 주문을 수락할 수 없습니다. 거절이나 진행 중 거래 처리는 할 수 있습니다.");
+    }
 
-  private boolean restricted(long memberId) {
-    return sanctions.restriction(memberId).blocksNewActivity();
-  }
+    private boolean restricted(long memberId) {
+        return sanctions.restriction(memberId).blocksNewActivity();
+    }
 
-  private static BusinessException restricted(String message) {
-    return new BusinessException(HttpStatus.FORBIDDEN, "MEMBER_RESTRICTED", message);
-  }
+    private static BusinessException restricted(String message) {
+        return new BusinessException(HttpStatus.FORBIDDEN, "MEMBER_RESTRICTED", message);
+    }
 }

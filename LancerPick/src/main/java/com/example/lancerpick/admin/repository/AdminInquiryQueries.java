@@ -36,9 +36,11 @@ public class AdminInquiryQueries {
 
     /** 최신 접수 순. 처리할 문의를 먼저 보려면 status=OPEN으로 거른다. */
     public List<Summary> find(InquiryFilter filter, int size, long offset) {
-        return query.select(i, m.displayName)
+        return query
+                .select(i, m.displayName)
                 .from(i)
-                .join(m).on(m.id.eq(i.requesterId))
+                .join(m)
+                .on(m.id.eq(i.requesterId))
                 .where(where(filter))
                 .orderBy(i.createdAt.desc(), i.id.desc())
                 .limit(size)

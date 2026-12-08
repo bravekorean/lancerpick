@@ -22,13 +22,14 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("!demo")
 @RequestMapping("/api/me")
 public class ExistingEmailVerificationController {
-    static final PasswordResetAcceptedResponse ACCEPTED = new PasswordResetAcceptedResponse(
-            "인증 메일을 보냈습니다. 15분 안에 메일의 링크를 열어 주세요.");
+    static final PasswordResetAcceptedResponse ACCEPTED =
+            new PasswordResetAcceptedResponse("인증 메일을 보냈습니다. 15분 안에 메일의 링크를 열어 주세요.");
 
     private final ExistingEmailVerificationService service;
     private final CurrentMemberId currentMemberId;
 
-    public ExistingEmailVerificationController(ExistingEmailVerificationService service, CurrentMemberId currentMemberId) {
+    public ExistingEmailVerificationController(
+            ExistingEmailVerificationService service, CurrentMemberId currentMemberId) {
         this.service = service;
         this.currentMemberId = currentMemberId;
     }
@@ -42,8 +43,8 @@ public class ExistingEmailVerificationController {
 
     /** POST /api/me/email-verifications — 성공하면 204. 세션·비밀번호는 그대로다. */
     @PostMapping("/email-verifications")
-    public ResponseEntity<Void> verify(Authentication authentication,
-            @Valid @RequestBody ExistingEmailVerificationRequest body) {
+    public ResponseEntity<Void> verify(
+            Authentication authentication, @Valid @RequestBody ExistingEmailVerificationRequest body) {
         service.verify(currentMemberId.require(authentication), body.token());
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }

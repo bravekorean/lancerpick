@@ -60,12 +60,23 @@ import org.springframework.test.web.servlet.MockMvc;
 @IntegrationTest
 @AutoConfigureMockMvc
 class AdminReprocessingApiIntegrationTests {
-    @Autowired MemberRepository members;
-    @Autowired AdminActionLogRepository logs;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired MockMvc mvc;
-    @MockitoBean AdminReprocessingService reprocessing;
-    @MockitoBean AdminContractPdfQueryService pdfs;
+    @Autowired
+    MemberRepository members;
+
+    @Autowired
+    AdminActionLogRepository logs;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean
+    AdminReprocessingService reprocessing;
+
+    @MockitoBean
+    AdminContractPdfQueryService pdfs;
 
     static final String KEY = "6f1c2b9e-4d3a-4f6b-8c1d-2e3f4a5b6c7d";
     long admin, user, topupTarget, jobTarget;
@@ -90,7 +101,8 @@ class AdminReprocessingApiIntegrationTests {
     }
 
     long member(LocalDateTime at) {
-        long id = members.saveAndFlush(Member.create(UUID.randomUUID() + "@admin-reprocess.test", "fixture", "표시 이름", at))
+        long id = members.saveAndFlush(
+                        Member.create(UUID.randomUUID() + "@admin-reprocess.test", "fixture", "표시 이름", at))
                 .getId();
         memberIds.add(id);
         return id;
@@ -104,8 +116,20 @@ class AdminReprocessingApiIntegrationTests {
 
     static AdminActionReceipt receipt(AdminAction action, long targetId, AdminActionStatus status, String code) {
         var at = OffsetDateTime.parse("2026-11-10T00:00:00Z");
-        return new AdminActionReceipt("10", "1", action, action.targetType(), Long.toString(targetId), null, "확인 요청",
-                KEY, status, code, at, at.plusMinutes(10), status == AdminActionStatus.REQUESTED ? null : at);
+        return new AdminActionReceipt(
+                "10",
+                "1",
+                action,
+                action.targetType(),
+                Long.toString(targetId),
+                null,
+                "확인 요청",
+                KEY,
+                status,
+                code,
+                at,
+                at.plusMinutes(10),
+                status == AdminActionStatus.REQUESTED ? null : at);
     }
 
     static String body(String reason, String key) {
@@ -121,8 +145,11 @@ class AdminReprocessingApiIntegrationTests {
                         receipt(AdminAction.TOPUP_RECHECK, 7, AdminActionStatus.SUCCEEDED, "TOPUP_CREDITED"), true));
         // 사유는 서버(감사 서비스)가 정리하므로 Controller는 받은 그대로 넘긴다.
         for (var expected : List.of(HttpStatus.ACCEPTED, HttpStatus.OK)) {
-            mvc.perform(post("/api/admin/finance/topups/7/recheck").with(csrf()).with(authentication(auth(admin, "ADMIN")))
-                            .contentType("application/json").content(body("  확인 요청 ", KEY)))
+            mvc.perform(post("/api/admin/finance/topups/7/recheck")
+                            .with(csrf())
+                            .with(authentication(auth(admin, "ADMIN")))
+                            .contentType("application/json")
+                            .content(body("  확인 요청 ", KEY)))
                     .andExpect(status().is(expected.value()))
                     .andExpect(header().string("Cache-Control", "no-store"))
                     .andExpect(jsonPath("$.action").value("TOPUP_RECHECK"))
@@ -136,11 +163,18 @@ class AdminReprocessingApiIntegrationTests {
     void batchRestartPassesExecutionIdAndKeepsRejectionAsReceipt() throws Exception {
         when(reprocessing.restartTopupRecovery(admin, 31L, "재시작", UUID.fromString(KEY)))
                 .thenReturn(new AdminReprocessingService.Result(
-                        receipt(AdminAction.TOPUP_RECOVERY_RESTART, 31, AdminActionStatus.REJECTED, "BATCH_RESTART_REJECTED"),
+                        receipt(
+                                AdminAction.TOPUP_RECOVERY_RESTART,
+                                31,
+                                AdminActionStatus.REJECTED,
+                                "BATCH_RESTART_REJECTED"),
                         false));
         // 접수 이후 업무 거절은 HTTP 오류가 아니라 receipt 상태로 알린다.
-        mvc.perform(post("/api/admin/finance/recovery-jobs/31/restart").with(csrf()).with(authentication(auth(admin, "ADMIN")))
-                        .contentType("application/json").content(body("재시작", KEY.toUpperCase())))
+        mvc.perform(post("/api/admin/finance/recovery-jobs/31/restart")
+                        .with(csrf())
+                        .with(authentication(auth(admin, "ADMIN")))
+                        .contentType("application/json")
+                        .content(body("재시작", KEY.toUpperCase())))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.resultCode").value("BATCH_RESTART_REJECTED"));
@@ -150,29 +184,38 @@ class AdminReprocessingApiIntegrationTests {
     void interruptedJobRecoveryPassesExecutionIdAndRejectsVersion() throws Exception {
         when(reprocessing.recoverAndRestartTopupRecovery(admin, 31L, "중단 확인", UUID.fromString(KEY)))
                 .thenReturn(new AdminReprocessingService.Result(
-                        receipt(AdminAction.TOPUP_RECOVERY_RECOVER_RESTART, 31, AdminActionStatus.SUCCEEDED,
+                        receipt(
+                                AdminAction.TOPUP_RECOVERY_RECOVER_RESTART,
+                                31,
+                                AdminActionStatus.SUCCEEDED,
                                 "BATCH_RECOVER_RESTART_ACCEPTED"),
                         false));
-        mvc.perform(post("/api/admin/finance/recovery-jobs/31/recover-restart").with(csrf())
+        mvc.perform(post("/api/admin/finance/recovery-jobs/31/recover-restart")
+                        .with(csrf())
                         .with(authentication(auth(admin, "ADMIN")))
-                        .contentType("application/json").content(body("중단 확인", KEY)))
+                        .contentType("application/json")
+                        .content(body("중단 확인", KEY)))
                 .andExpect(status().isAccepted())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.action").value("TOPUP_RECOVERY_RECOVER_RESTART"))
                 .andExpect(jsonPath("$.resultCode").value("BATCH_RECOVER_RESTART_ACCEPTED"));
         // 버전 값·CSRF 누락·일반 회원은 서비스까지 가지 않는다.
-        mvc.perform(post("/api/admin/finance/recovery-jobs/31/recover-restart").with(csrf())
+        mvc.perform(post("/api/admin/finance/recovery-jobs/31/recover-restart")
+                        .with(csrf())
                         .with(authentication(auth(admin, "ADMIN")))
                         .contentType("application/json")
                         .content("{\"reason\":\"중단 확인\",\"requestKey\":\"" + KEY + "\",\"version\":1}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/admin/finance/recovery-jobs/31/recover-restart")
                         .with(authentication(auth(admin, "ADMIN")))
-                        .contentType("application/json").content(body("중단 확인", KEY)))
+                        .contentType("application/json")
+                        .content(body("중단 확인", KEY)))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/admin/finance/recovery-jobs/31/recover-restart").with(csrf())
+        mvc.perform(post("/api/admin/finance/recovery-jobs/31/recover-restart")
+                        .with(csrf())
                         .with(authentication(auth(user, "USER")))
-                        .contentType("application/json").content(body("중단 확인", KEY)))
+                        .contentType("application/json")
+                        .content(body("중단 확인", KEY)))
                 .andExpect(status().isForbidden());
         verify(reprocessing, times(1)).recoverAndRestartTopupRecovery(anyLong(), anyLong(), any(), any());
     }
@@ -188,27 +231,39 @@ class AdminReprocessingApiIntegrationTests {
                 .thenReturn(new AdminContractPdfResponse("55", "902", 3, "FAILED", true, false, at, at, at, candidate));
         when(reprocessing.regenerateContractPdf(eq(admin), anyLong(), eq("재생성"), eq(UUID.fromString(KEY))))
                 .thenReturn(new AdminReprocessingService.Result(
-                        receipt(AdminAction.CONTRACT_PDF_REGENERATE, 901, AdminActionStatus.FAILED, "PDF_GENERATION_FAILED"),
+                        receipt(
+                                AdminAction.CONTRACT_PDF_REGENERATE,
+                                901,
+                                AdminActionStatus.FAILED,
+                                "PDF_GENERATION_FAILED"),
                         false));
-        mvc.perform(post("/api/admin/orders/55/contract-pdf/regenerate").with(csrf()).with(authentication(auth(admin, "ADMIN")))
+        mvc.perform(post("/api/admin/orders/55/contract-pdf/regenerate")
+                        .with(csrf())
+                        .with(authentication(auth(admin, "ADMIN")))
                         .contentType("application/json")
                         .content("{\"reason\":\"재생성\",\"requestKey\":\"" + KEY + "\",\"version\":2}"))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.resultCode").value("PDF_GENERATION_FAILED"));
         verify(reprocessing).regenerateContractPdf(admin, 901L, "재생성", UUID.fromString(KEY));
         // 버전을 생략하면 현재 계약.
-        mvc.perform(post("/api/admin/orders/55/contract-pdf/regenerate").with(csrf()).with(authentication(auth(admin, "ADMIN")))
-                        .contentType("application/json").content(body("재생성", KEY)))
+        mvc.perform(post("/api/admin/orders/55/contract-pdf/regenerate")
+                        .with(csrf())
+                        .with(authentication(auth(admin, "ADMIN")))
+                        .contentType("application/json")
+                        .content(body("재생성", KEY)))
                 .andExpect(status().isAccepted());
         verify(reprocessing).regenerateContractPdf(admin, 902L, "재생성", UUID.fromString(KEY));
     }
 
     @Test
     void missingContractStopsBeforeAnyAuditRequest() throws Exception {
-        when(pdfs.inspect(admin, 56L, null)).thenThrow(
-                new BusinessException(HttpStatus.NOT_FOUND, "CONTRACT_NOT_FOUND", "계약을 찾을 수 없습니다."));
-        mvc.perform(post("/api/admin/orders/56/contract-pdf/regenerate").with(csrf()).with(authentication(auth(admin, "ADMIN")))
-                        .contentType("application/json").content(body("재생성", KEY)))
+        when(pdfs.inspect(admin, 56L, null))
+                .thenThrow(new BusinessException(HttpStatus.NOT_FOUND, "CONTRACT_NOT_FOUND", "계약을 찾을 수 없습니다."));
+        mvc.perform(post("/api/admin/orders/56/contract-pdf/regenerate")
+                        .with(csrf())
+                        .with(authentication(auth(admin, "ADMIN")))
+                        .contentType("application/json")
+                        .content(body("재생성", KEY)))
                 .andExpect(status().isNotFound());
         verify(reprocessing, never()).regenerateContractPdf(anyLong(), anyLong(), anyString(), any());
     }
@@ -218,38 +273,54 @@ class AdminReprocessingApiIntegrationTests {
         String path = "/api/admin/finance/topups/7/recheck";
         mvc.perform(post(path).with(csrf()).contentType("application/json").content(body("사유", KEY)))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(post(path).with(csrf()).with(authentication(auth(user, "USER")))
-                        .contentType("application/json").content(body("사유", KEY)))
+        mvc.perform(post(path)
+                        .with(csrf())
+                        .with(authentication(auth(user, "USER")))
+                        .contentType("application/json")
+                        .content(body("사유", KEY)))
                 .andExpect(status().isForbidden());
         // CSRF 토큰이 없으면 거절한다.
-        mvc.perform(post(path).with(authentication(auth(admin, "ADMIN"))).contentType("application/json").content(body("사유", KEY)))
+        mvc.perform(post(path)
+                        .with(authentication(auth(admin, "ADMIN")))
+                        .contentType("application/json")
+                        .content(body("사유", KEY)))
                 .andExpect(status().isForbidden());
         for (String bad : List.of(
                 body("사유", "not-a-uuid"),
                 "{\"reason\":\"사유\"}",
                 "{\"reason\":\"사유\",\"requestKey\":123}",
                 "{\"reason\":\"사유\",\"requestKey\":\"" + KEY + "\",\"version\":1}")) {
-            mvc.perform(post(path).with(csrf()).with(authentication(auth(admin, "ADMIN"))).contentType("application/json").content(bad))
+            mvc.perform(post(path)
+                            .with(csrf())
+                            .with(authentication(auth(admin, "ADMIN")))
+                            .contentType("application/json")
+                            .content(bad))
                     .andExpect(status().isBadRequest());
         }
         for (String bad : List.of(
                 "{\"reason\":\"사유\",\"requestKey\":\"" + KEY + "\",\"version\":0}",
                 "{\"reason\":\"사유\",\"requestKey\":\"" + KEY + "\",\"version\":\"2\"}",
                 "{\"reason\":\"사유\",\"requestKey\":\"" + KEY + "\",\"version\":3000000000}")) {
-            mvc.perform(post("/api/admin/orders/55/contract-pdf/regenerate").with(csrf()).with(authentication(auth(admin, "ADMIN")))
-                            .contentType("application/json").content(bad))
+            mvc.perform(post("/api/admin/orders/55/contract-pdf/regenerate")
+                            .with(csrf())
+                            .with(authentication(auth(admin, "ADMIN")))
+                            .contentType("application/json")
+                            .content(bad))
                     .andExpect(status().isBadRequest());
         }
-        mvc.perform(post("/api/admin/finance/topups/0/recheck").with(csrf()).with(authentication(auth(admin, "ADMIN")))
-                        .contentType("application/json").content(body("사유", KEY)))
+        mvc.perform(post("/api/admin/finance/topups/0/recheck")
+                        .with(csrf())
+                        .with(authentication(auth(admin, "ADMIN")))
+                        .contentType("application/json")
+                        .content(body("사유", KEY)))
                 .andExpect(status().isBadRequest());
         verify(reprocessing, never()).recheckTopup(anyLong(), anyLong(), anyString(), any());
         verify(pdfs, never()).inspect(anyLong(), anyLong(), any());
     }
 
     long log(AdminAction action, long targetId, LocalDateTime at, boolean done) {
-        var entry = AdminActionLog.request(admin, action, targetId, null, "운영 확인 사유", UUID.randomUUID().toString(), at,
-                at.plusMinutes(10));
+        var entry = AdminActionLog.request(
+                admin, action, targetId, null, "운영 확인 사유", UUID.randomUUID().toString(), at, at.plusMinutes(10));
         if (done) entry.complete(AdminActionStatus.UNKNOWN, "TOPUP_RESULT_UNCONFIRMED", at.plusSeconds(1));
         return logs.saveAndFlush(entry).getId();
     }
@@ -262,8 +333,10 @@ class AdminReprocessingApiIntegrationTests {
         long otherCommand = log(AdminAction.TOPUP_RECOVERY_RESTART, topupTarget, at.plusSeconds(3), false);
         long otherTarget = log(AdminAction.TOPUP_RECHECK, jobTarget, at.plusSeconds(4), false);
 
-        String body = mvc.perform(get("/api/admin/action-logs").param("action", "TOPUP_RECHECK")
-                        .param("targetId", Long.toString(topupTarget)).with(authentication(auth(admin, "ADMIN"))))
+        String body = mvc.perform(get("/api/admin/action-logs")
+                        .param("action", "TOPUP_RECHECK")
+                        .param("targetId", Long.toString(topupTarget))
+                        .with(authentication(auth(admin, "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.totalElements").value(2))
@@ -273,29 +346,42 @@ class AdminReprocessingApiIntegrationTests {
                 .andExpect(jsonPath("$.items[1].id").value(Long.toString(older)))
                 .andExpect(jsonPath("$.items[1].status").value("UNKNOWN"))
                 .andExpect(jsonPath("$.items[1].reason").value("운영 확인 사유"))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         assertThat(body).doesNotContain("\"id\":\"" + otherCommand + "\"", "\"id\":\"" + otherTarget + "\"");
 
         // 조건 없이 보면 다른 기록도 함께 최신순으로 나온다(다른 테스트 기록이 있을 수 있어 순서만 본다).
-        String all = mvc.perform(get("/api/admin/action-logs").param("size", "100").with(authentication(auth(admin, "ADMIN"))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(all.indexOf("\"id\":\"" + otherTarget + "\"")).isNotNegative()
+        String all = mvc.perform(
+                        get("/api/admin/action-logs").param("size", "100").with(authentication(auth(admin, "ADMIN"))))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(all.indexOf("\"id\":\"" + otherTarget + "\""))
+                .isNotNegative()
                 .isLessThan(all.indexOf("\"id\":\"" + older + "\""));
     }
 
     @Test
     void actionLogsNeedCurrentAdminAndDocumentedValues() throws Exception {
         mvc.perform(get("/api/admin/action-logs")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/admin/action-logs").with(authentication(auth(user, "USER")))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/action-logs").with(authentication(auth(user, "USER"))))
+                .andExpect(status().isForbidden());
         // 세션은 ADMIN이지만 DB에서 강등된 경우.
         mvc.perform(get("/api/admin/action-logs").with(authentication(auth(user, "ADMIN"))))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         for (String[] bad : List.of(
-                new String[] {"action", "topup_recheck"}, new String[] {"action", "DELETE"},
-                new String[] {"targetId", "5"}, new String[] {"orderId", "0"}, new String[] {"size", "101"},
+                new String[] {"action", "topup_recheck"},
+                new String[] {"action", "DELETE"},
+                new String[] {"targetId", "5"},
+                new String[] {"orderId", "0"},
+                new String[] {"size", "101"},
                 new String[] {"page", "-1"})) {
             mvc.perform(get("/api/admin/action-logs").param(bad[0], bad[1]).with(authentication(auth(admin, "ADMIN"))))
-                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
     }
 }

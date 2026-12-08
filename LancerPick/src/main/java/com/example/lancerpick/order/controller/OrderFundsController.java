@@ -19,14 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/api/orders/{id}/funds")
 public class OrderFundsController {
-  private final FullFundingService fullFundingService;
-  private final CurrentMemberId currentMemberId;
+    private final FullFundingService fullFundingService;
+    private final CurrentMemberId currentMemberId;
 
-  @GetMapping
-  public ResponseEntity<OrderFundsResponse> summary(
-      Authentication authentication, @PathVariable("id") @Min(1) long orderId) {
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(fullFundingService.summary(currentMemberId.require(authentication), orderId));
-  }
+    @GetMapping
+    public ResponseEntity<OrderFundsResponse> summary(
+            Authentication authentication, @PathVariable("id") @Min(1) long orderId) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(fullFundingService.summary(currentMemberId.require(authentication), orderId));
+    }
 }

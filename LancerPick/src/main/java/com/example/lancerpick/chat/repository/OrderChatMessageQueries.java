@@ -11,26 +11,24 @@ import org.springframework.stereotype.Repository;
 @Repository
 @Profile("!demo")
 public class OrderChatMessageQueries {
-  private final JPAQueryFactory queryFactory;
+    private final JPAQueryFactory queryFactory;
 
-  public OrderChatMessageQueries(EntityManager entityManager) {
-    this.queryFactory = new JPAQueryFactory(entityManager);
-  }
+    public OrderChatMessageQueries(EntityManager entityManager) {
+        this.queryFactory = new JPAQueryFactory(entityManager);
+    }
 
-  public List<OrderChatMessage> find(
-      long orderId, Long beforeSequence, Long afterSequence, int limit) {
-    var message = QOrderChatMessage.orderChatMessage;
-    var query = queryFactory.selectFrom(message).where(message.orderId.eq(orderId));
-    if (afterSequence != null) {
-      return query
-          .where(message.sequence.gt(afterSequence))
-          .orderBy(message.sequence.asc())
-          .limit(limit)
-          .fetch();
+    public List<OrderChatMessage> find(long orderId, Long beforeSequence, Long afterSequence, int limit) {
+        var message = QOrderChatMessage.orderChatMessage;
+        var query = queryFactory.selectFrom(message).where(message.orderId.eq(orderId));
+        if (afterSequence != null) {
+            return query.where(message.sequence.gt(afterSequence))
+                    .orderBy(message.sequence.asc())
+                    .limit(limit)
+                    .fetch();
+        }
+        if (beforeSequence != null) {
+            query.where(message.sequence.lt(beforeSequence));
+        }
+        return query.orderBy(message.sequence.desc()).limit(limit).fetch();
     }
-    if (beforeSequence != null) {
-      query.where(message.sequence.lt(beforeSequence));
-    }
-    return query.orderBy(message.sequence.desc()).limit(limit).fetch();
-  }
 }

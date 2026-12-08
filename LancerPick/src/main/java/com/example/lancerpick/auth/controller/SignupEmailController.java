@@ -25,8 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SignupEmailController {
 
     /** 가입 여부·요청 제한·발송 결과와 상관없이 같은 본문. 202를 "메일 도착"으로 표현하지 않는다. */
-    record Accepted(String message) {
-    }
+    record Accepted(String message) {}
 
     private static final Accepted ACCEPTED = new Accepted("입력한 주소로 가입 인증 메일을 보냅니다. 메일함을 확인해 주세요.");
 
@@ -45,7 +44,8 @@ public class SignupEmailController {
 
     /** POST /api/auth/signup-email-verifications — 200 인증 결과와 가입 증명. 토큰 오류는 400 SIGNUP_EMAIL_TOKEN_INVALID. */
     @PostMapping("/signup-email-verifications")
-    public ResponseEntity<SignupEmailVerificationResponse> verify(@Valid @RequestBody SignupEmailVerificationRequest body) {
+    public ResponseEntity<SignupEmailVerificationResponse> verify(
+            @Valid @RequestBody SignupEmailVerificationRequest body) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(signupEmailService.verify(body.token()));
     }
 }

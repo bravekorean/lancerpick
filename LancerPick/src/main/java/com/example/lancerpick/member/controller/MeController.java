@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** 로그인한 본인 정보. 회원 ID는 요청값이 아니라 인증 정보에서만 꺼낸다. */
 @RestController
-@Profile("!demo")   // demo 프로필에서는 회원 기능을 만들지 않는다
+@Profile("!demo") // demo 프로필에서는 회원 기능을 만들지 않는다
 @RequestMapping("/api/me")
 public class MeController {
 
@@ -46,8 +46,8 @@ public class MeController {
 
     /** PATCH /api/me — 표시 이름 수정 */
     @PatchMapping
-    public ResponseEntity<MemberResponse> updateMe(Authentication authentication,
-            @Valid @RequestBody UpdateMeRequest request) {
+    public ResponseEntity<MemberResponse> updateMe(
+            Authentication authentication, @Valid @RequestBody UpdateMeRequest request) {
         MemberResponse member = memberService.updateMe(currentMemberId.require(authentication), request);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(member);
     }
@@ -58,15 +58,16 @@ public class MeController {
      * 비밀번호 저장(트랜잭션 커밋)이 끝난 뒤에 세션을 지운다. 저장이 실패하면 세션은 그대로 남는다.
      */
     @PostMapping("/password")
-    public ResponseEntity<Void> changePassword(Authentication authentication,
+    public ResponseEntity<Void> changePassword(
+            Authentication authentication,
             @Valid @RequestBody ChangePasswordRequest body,
-            HttpServletRequest request, HttpServletResponse response) {
+            HttpServletRequest request,
+            HttpServletResponse response) {
         long memberId = currentMemberId.require(authentication);
-        Long expectedAuthVersion = authentication.getPrincipal() instanceof LoginMember member
-                ? member.authVersion()
-                : null;
+        Long expectedAuthVersion =
+                authentication.getPrincipal() instanceof LoginMember member ? member.authVersion() : null;
         memberService.changePassword(memberId, expectedAuthVersion, body);
-        authService.logout(request, response, authentication);   // 로그아웃과 같은 공통 세션 정리
+        authService.logout(request, response, authentication); // 로그아웃과 같은 공통 세션 정리
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 }

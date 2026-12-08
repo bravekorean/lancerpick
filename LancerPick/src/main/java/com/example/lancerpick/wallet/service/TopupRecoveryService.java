@@ -20,24 +20,24 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class TopupRecoveryService {
-  private final TopupRecoveryTransactions transactions;
-  private final TossPaymentGateway gateway;
+    private final TopupRecoveryTransactions transactions;
+    private final TossPaymentGateway gateway;
 
-  public Result recover(long id, Instant staleBefore) {
-    gateway.requireAvailable();
-    var optional = transactions.claim(id, staleBefore);
-    if (optional.isEmpty()) return Result.STALE;
-    var claim = optional.get();
-    try {
-      var payment = gateway.lookup(claim.paymentKey());
-      return transactions.apply(claim, payment);
-    } catch (TossGatewayException unavailable) {
-      return transactions.defer(claim, "PROVIDER_UNAVAILABLE");
-    } catch (BusinessException invalidResult) {
-      return transactions.defer(claim, "RESULT_REQUIRES_REVIEW");
-    } catch (RuntimeException failedCommit) {
-      log.warn("Top-up recovery deferred topupId={} code=CREDIT_PENDING", id);
-      return transactions.defer(claim, "CREDIT_PENDING");
+    public Result recover(long id, Instant staleBefore) {
+        gateway.requireAvailable();
+        var optional = transactions.claim(id, staleBefore);
+        if (optional.isEmpty()) return Result.STALE;
+        var claim = optional.get();
+        try {
+            var payment = gateway.lookup(claim.paymentKey());
+            return transactions.apply(claim, payment);
+        } catch (TossGatewayException unavailable) {
+            return transactions.defer(claim, "PROVIDER_UNAVAILABLE");
+        } catch (BusinessException invalidResult) {
+            return transactions.defer(claim, "RESULT_REQUIRES_REVIEW");
+        } catch (RuntimeException failedCommit) {
+            log.warn("Top-up recovery deferred topupId={} code=CREDIT_PENDING", id);
+            return transactions.defer(claim, "CREDIT_PENDING");
+        }
     }
-  }
 }

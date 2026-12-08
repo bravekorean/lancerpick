@@ -8,14 +8,29 @@ import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 /** JSON 원본 타입을 확인해 문자열 숫자 강제 변환·null·미정의 필드를 거절한다. */
-public record ProductWriteInput(long categoryId, String title, String description,
-        String scopeDescription, String preparationDescription, long priceAmount, int durationDays) {
-    private static final Set<String> FIELDS = Set.of("categoryId", "title", "description", "scopeDescription", "preparationDescription", "priceAmount", "durationDays");
+public record ProductWriteInput(
+        long categoryId,
+        String title,
+        String description,
+        String scopeDescription,
+        String preparationDescription,
+        long priceAmount,
+        int durationDays) {
+    private static final Set<String> FIELDS = Set.of(
+            "categoryId",
+            "title",
+            "description",
+            "scopeDescription",
+            "preparationDescription",
+            "priceAmount",
+            "durationDays");
 
     public static ProductWriteInput parse(JsonNode body, Product existing) {
         if (body == null || !body.isObject()) throw invalid();
         for (var field : body.properties()) {
-            if ((!FIELDS.contains(field.getKey()) && !(existing != null && field.getKey().equals("expectedVersion"))) || field.getValue().isNull()) throw invalid();
+            if ((!FIELDS.contains(field.getKey())
+                            && !(existing != null && field.getKey().equals("expectedVersion")))
+                    || field.getValue().isNull()) throw invalid();
         }
         if (existing == null && body.size() != FIELDS.size()) throw invalid();
         if (existing != null && (body.size() < 2 || !body.has("expectedVersion"))) throw invalid();
@@ -24,7 +39,11 @@ public record ProductWriteInput(long categoryId, String title, String descriptio
                 text(body, "title", 100, existing == null ? null : existing.getTitle()),
                 text(body, "description", 10000, existing == null ? null : existing.getDescription()),
                 text(body, "scopeDescription", 3000, existing == null ? null : existing.getScopeDescription()),
-                text(body, "preparationDescription", 3000, existing == null ? null : existing.getPreparationDescription()),
+                text(
+                        body,
+                        "preparationDescription",
+                        3000,
+                        existing == null ? null : existing.getPreparationDescription()),
                 number(body, "priceAmount", 1, 1000000, existing == null ? 0 : existing.getPrice()),
                 (int) number(body, "durationDays", 1, 30, existing == null ? 0 : existing.getDurationDays()));
     }
@@ -36,8 +55,13 @@ public record ProductWriteInput(long categoryId, String title, String descriptio
 
     public static long id(String raw) {
         if (raw == null || !raw.matches("[0-9]{1,19}")) throw invalid();
-        try { long id = Long.parseLong(raw); if (id <= 0) throw invalid(); return id; }
-        catch (NumberFormatException exception) { throw invalid(); }
+        try {
+            long id = Long.parseLong(raw);
+            if (id <= 0) throw invalid();
+            return id;
+        } catch (NumberFormatException exception) {
+            throw invalid();
+        }
     }
 
     private static String textNode(JsonNode value) {
@@ -46,7 +70,10 @@ public record ProductWriteInput(long categoryId, String title, String descriptio
     }
 
     private static String text(JsonNode body, String field, int max, String fallback) {
-        if (!body.has(field)) { if (fallback == null) throw invalid(); return fallback; }
+        if (!body.has(field)) {
+            if (fallback == null) throw invalid();
+            return fallback;
+        }
         String value = TextNormalizer.normalize(textNode(body.get(field)));
         int length = value.codePointCount(0, value.length());
         if (length < 1 || length > max) throw invalid();

@@ -57,7 +57,8 @@ public class OrderListQueries {
         if (c.orderNumberOnly()) {
             where.and(c.orderId() == null ? Expressions.FALSE.isTrue() : o.id.eq(c.orderId()));
         } else if (c.keyword() != null) {
-            String pattern = "%" + c.keyword().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+            String pattern =
+                    "%" + c.keyword().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
             where.and(s.productTitleSnapshot.like(pattern, '!').or(m.displayName.like(pattern, '!')));
         }
         if (c.createdFrom() != null) where.and(o.createdAt.goe(c.createdFrom()));
@@ -70,10 +71,14 @@ public class OrderListQueries {
     }
 
     public long count(Condition c) {
-        Long total = query.select(o.id.count()).from(o)
-                .leftJoin(s).on(s.orderId.eq(o.id))
-                .join(m).on(counterparty(c))
-                .where(predicate(c)).fetchOne();
+        Long total = query.select(o.id.count())
+                .from(o)
+                .leftJoin(s)
+                .on(s.orderId.eq(o.id))
+                .join(m)
+                .on(counterparty(c))
+                .where(predicate(c))
+                .fetchOne();
         return total == null ? 0 : total;
     }
 
@@ -81,23 +86,42 @@ public class OrderListQueries {
         var orderBy = c.oldestFirst()
                 ? new OrderSpecifier<?>[] {o.createdAt.asc(), o.id.asc()}
                 : new OrderSpecifier<?>[] {o.createdAt.desc(), o.id.desc()};
-        return query.select(o, s, m, r).from(o)
-                .leftJoin(s).on(s.orderId.eq(o.id))
-                .join(m).on(counterparty(c))
-                .leftJoin(r).on(r.orderId.eq(o.id))
-                .where(predicate(c)).orderBy(orderBy).limit(size).offset(offset).fetch().stream().map(tuple -> {
+        return query
+                .select(o, s, m, r)
+                .from(o)
+                .leftJoin(s)
+                .on(s.orderId.eq(o.id))
+                .join(m)
+                .on(counterparty(c))
+                .leftJoin(r)
+                .on(r.orderId.eq(o.id))
+                .where(predicate(c))
+                .orderBy(orderBy)
+                .limit(size)
+                .offset(offset)
+                .fetch()
+                .stream()
+                .map(tuple -> {
                     var order = tuple.get(o);
                     var snapshot = tuple.get(s);
                     var other = tuple.get(m);
                     var revision = tuple.get(r);
                     if (snapshot == null)
-                        throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "주문 조건 기록을 확인해야 합니다.");
-                    LocalDateTime due = order.getPaidAt() == null ? null : revision != null ? revision.getDueAt() : order.getDueAt();
-                    return new OrderSummaryResponse(order.getId().toString(), order.getStatus().name(),
-                            snapshot.getProductTitleSnapshot(), order.getPriceAmount(),
+                        throw new BusinessException(
+                                HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "주문 조건 기록을 확인해야 합니다.");
+                    LocalDateTime due = order.getPaidAt() == null
+                            ? null
+                            : revision != null ? revision.getDueAt() : order.getDueAt();
+                    return new OrderSummaryResponse(
+                            order.getId().toString(),
+                            order.getStatus().name(),
+                            snapshot.getProductTitleSnapshot(),
+                            order.getPriceAmount(),
                             new Participant(other.getId().toString(), other.getDisplayName()),
                             order.getCreatedAt().atOffset(ZoneOffset.UTC),
-                            due == null ? null : due.atOffset(ZoneOffset.UTC), order.getPolicyVersion());
-                }).toList();
+                            due == null ? null : due.atOffset(ZoneOffset.UTC),
+                            order.getPolicyVersion());
+                })
+                .toList();
     }
 }

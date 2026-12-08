@@ -14,30 +14,29 @@ import org.springframework.security.web.csrf.CsrfException;
 @Slf4j
 @RequiredArgsConstructor
 public class ChatInboundSecurity implements ChannelInterceptor {
-  private final ChatSocketSessions sessions;
-  private final XorCsrfChannelInterceptor csrf = new XorCsrfChannelInterceptor();
+    private final ChatSocketSessions sessions;
+    private final XorCsrfChannelInterceptor csrf = new XorCsrfChannelInterceptor();
 
-  @Override
-  public Message<?> preSend(Message<?> message, MessageChannel channel) {
-    try {
-      csrf.preSend(message, channel);
-      return new ChatInboundGuard(sessions).preSend(message, channel);
-    } catch (CsrfException rejected) {
-      reject(message, "CSRF_INVALID");
-    } catch (AccessDeniedException rejected) {
-      String code =
-          switch (rejected.getMessage()) {
-            case "AUTHENTICATION_REQUIRED" -> "AUTHENTICATION_REQUIRED";
-            case "CHAT_RATE_LIMITED" -> "CHAT_RATE_LIMITED";
-            default -> "FORBIDDEN";
-          };
-      reject(message, code);
+    @Override
+    public Message<?> preSend(Message<?> message, MessageChannel channel) {
+        try {
+            csrf.preSend(message, channel);
+            return new ChatInboundGuard(sessions).preSend(message, channel);
+        } catch (CsrfException rejected) {
+            reject(message, "CSRF_INVALID");
+        } catch (AccessDeniedException rejected) {
+            String code = switch (rejected.getMessage()) {
+                case "AUTHENTICATION_REQUIRED" -> "AUTHENTICATION_REQUIRED";
+                case "CHAT_RATE_LIMITED" -> "CHAT_RATE_LIMITED";
+                default -> "FORBIDDEN";
+            };
+            reject(message, code);
+        }
+        return null;
     }
-    return null;
-  }
 
-  private void reject(Message<?> message, String code) {
-    log.warn("Chat connection rejected: {}", code);
-    sessions.reject(SimpMessageHeaderAccessor.getSessionId(message.getHeaders()), code);
-  }
+    private void reject(Message<?> message, String code) {
+        log.warn("Chat connection rejected: {}", code);
+        sessions.reject(SimpMessageHeaderAccessor.getSessionId(message.getHeaders()), code);
+    }
 }

@@ -37,98 +37,91 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableScheduling
 @RequiredArgsConstructor
 public class ChatWebSocketConfiguration implements WebSocketMessageBrokerConfigurer {
-  private final ChatSocketSessions sessions;
-  private final JsonMapper jsonMapper;
+    private final ChatSocketSessions sessions;
+    private final JsonMapper jsonMapper;
 
-  @Override
-  public void registerStompEndpoints(StompEndpointRegistry registry) {
-    var handshake = new ChatHandshake();
-    registry
-        .addEndpoint("/ws")
-        .setHandshakeHandler(handshake)
-        .addInterceptors(handshake, new CsrfTokenHandshakeInterceptor());
-    registry.setErrorHandler(new ChatSocketErrorHandler()).setPreserveReceiveOrder(true);
-  }
+    @Override
+    public void registerStompEndpoints(StompEndpointRegistry registry) {
+        var handshake = new ChatHandshake();
+        registry.addEndpoint("/ws")
+                .setHandshakeHandler(handshake)
+                .addInterceptors(handshake, new CsrfTokenHandshakeInterceptor());
+        registry.setErrorHandler(new ChatSocketErrorHandler()).setPreserveReceiveOrder(true);
+    }
 
-  @Override
-  public void configureMessageBroker(MessageBrokerRegistry registry) {
-    registry.setApplicationDestinationPrefixes("/app");
-    registry.setUserDestinationPrefix("/user");
-    registry.setPreservePublishOrder(true);
-    registry
-        .enableSimpleBroker("/queue")
-        .setTaskScheduler(chatHeartbeatScheduler())
-        .setHeartbeatValue(new long[] {10000, 10000});
-  }
+    @Override
+    public void configureMessageBroker(MessageBrokerRegistry registry) {
+        registry.setApplicationDestinationPrefixes("/app");
+        registry.setUserDestinationPrefix("/user");
+        registry.setPreservePublishOrder(true);
+        registry.enableSimpleBroker("/queue")
+                .setTaskScheduler(chatHeartbeatScheduler())
+                .setHeartbeatValue(new long[] {10000, 10000});
+    }
 
-  @Bean
-  public ThreadPoolTaskScheduler chatHeartbeatScheduler() {
-    var scheduler = new ThreadPoolTaskScheduler();
-    scheduler.setPoolSize(1);
-    scheduler.setThreadNamePrefix("chat-heartbeat-");
-    return scheduler;
-  }
+    @Bean
+    public ThreadPoolTaskScheduler chatHeartbeatScheduler() {
+        var scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(1);
+        scheduler.setThreadNamePrefix("chat-heartbeat-");
+        return scheduler;
+    }
 
-  @Bean
-  public HttpSessionEventPublisher chatSessionEventPublisher() {
-    return new HttpSessionEventPublisher();
-  }
+    @Bean
+    public HttpSessionEventPublisher chatSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
 
-  @Override
-  public void configureClientInboundChannel(ChannelRegistration registration) {
-    registration.taskExecutor().corePoolSize(2).maxPoolSize(2).queueCapacity(100);
-    registration.interceptors(new ChatInboundSecurity(sessions));
-  }
+    @Override
+    public void configureClientInboundChannel(ChannelRegistration registration) {
+        registration.taskExecutor().corePoolSize(2).maxPoolSize(2).queueCapacity(100);
+        registration.interceptors(new ChatInboundSecurity(sessions));
+    }
 
-  @Override
-  public void configureClientOutboundChannel(ChannelRegistration registration) {
-    registration.taskExecutor().corePoolSize(2).maxPoolSize(2).queueCapacity(100);
-    registration.interceptors(
-        new ChannelInterceptor() {
-          @Override
-          public Message<?> preSend(Message<?> message, MessageChannel channel) {
-            return sessions.allowOutbound(
-                    SimpMessageHeaderAccessor.getSessionId(message.getHeaders()))
-                ? message
-                : null;
-          }
+    @Override
+    public void configureClientOutboundChannel(ChannelRegistration registration) {
+        registration.taskExecutor().corePoolSize(2).maxPoolSize(2).queueCapacity(100);
+        registration.interceptors(new ChannelInterceptor() {
+            @Override
+            public Message<?> preSend(Message<?> message, MessageChannel channel) {
+                return sessions.allowOutbound(SimpMessageHeaderAccessor.getSessionId(message.getHeaders()))
+                        ? message
+                        : null;
+            }
         });
-  }
+    }
 
-  @Override
-  public boolean configureMessageConverters(List<MessageConverter> converters) {
-    converters.add(new JacksonJsonMessageConverter(jsonMapper));
-    return true;
-  }
+    @Override
+    public boolean configureMessageConverters(List<MessageConverter> converters) {
+        converters.add(new JacksonJsonMessageConverter(jsonMapper));
+        return true;
+    }
 
-  @Override
-  public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
-    registration
-        .setMessageSizeLimit(16384)
-        .setSendBufferSizeLimit(65536)
-        .setSendTimeLimit(10000)
-        .setTimeToFirstMessage(10000);
-    registration.addDecoratorFactory(handler ->
-        new WebSocketHandlerDecorator(handler) {
-          @Override
-          public void afterConnectionEstablished(WebSocketSession session) throws Exception {
-            session.setTextMessageSizeLimit(16384);
-            sessions.register(session);
-            if (session.isOpen()) super.afterConnectionEstablished(session);
-          }
+    @Override
+    public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
+        registration
+                .setMessageSizeLimit(16384)
+                .setSendBufferSizeLimit(65536)
+                .setSendTimeLimit(10000)
+                .setTimeToFirstMessage(10000);
+        registration.addDecoratorFactory(handler -> new WebSocketHandlerDecorator(handler) {
+            @Override
+            public void afterConnectionEstablished(WebSocketSession session) throws Exception {
+                session.setTextMessageSizeLimit(16384);
+                sessions.register(session);
+                if (session.isOpen()) super.afterConnectionEstablished(session);
+            }
 
-          @Override
-          public void handleMessage(WebSocketSession session, WebSocketMessage<?> message)
-              throws Exception {
-            if (sessions.allowFrame(session.getId())) super.handleMessage(session, message);
-          }
+            @Override
+            public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
+                if (sessions.allowFrame(session.getId())) super.handleMessage(session, message);
+            }
 
-          @Override
-          public void afterConnectionClosed(WebSocketSession session, CloseStatus status)
-              throws Exception {
-            sessions.remove(session.getId());
-            super.afterConnectionClosed(session, status);
-          }
+            @Override
+            public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
+                sessions.remove(session.getId());
+                super.afterConnectionClosed(session, status);
+            }
         });
-  }
+    }
 }

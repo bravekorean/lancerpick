@@ -27,13 +27,22 @@ public class TopupApprovalTransactions {
     private final WalletEntryRepository entries;
     private final Clock clock;
 
-    public TopupApprovalTransactions(WalletTopupRepository topups, WalletRepository wallets,
-            WalletEntryRepository entries, Clock clock) {
-        this.topups = topups; this.wallets = wallets; this.entries = entries; this.clock = clock;
+    public TopupApprovalTransactions(
+            WalletTopupRepository topups, WalletRepository wallets, WalletEntryRepository entries, Clock clock) {
+        this.topups = topups;
+        this.wallets = wallets;
+        this.entries = entries;
+        this.clock = clock;
     }
 
-    public record Attempt(long memberId, long topupId, String paymentKey, String orderId,
-            long amount, String requestKey, boolean execute) {}
+    public record Attempt(
+            long memberId,
+            long topupId,
+            String paymentKey,
+            String orderId,
+            long amount,
+            String requestKey,
+            boolean execute) {}
 
     public Attempt prepare(long memberId, long id, String paymentKey, String orderId, long amount) {
         WalletTopup topup = owned(memberId, id);
@@ -58,7 +67,8 @@ public class TopupApprovalTransactions {
 
     public Attempt recoveryAttempt(long memberId, long id) {
         var topup = owned(memberId, id);
-        boolean active = topup.getStatus() == WalletTopupStatus.PROCESSING || topup.getStatus() == WalletTopupStatus.UNKNOWN;
+        boolean active =
+                topup.getStatus() == WalletTopupStatus.PROCESSING || topup.getStatus() == WalletTopupStatus.UNKNOWN;
         return attempt(topup, active);
     }
 
@@ -77,9 +87,12 @@ public class TopupApprovalTransactions {
         if (topup.getStatus() != WalletTopupStatus.PROCESSING && topup.getStatus() != WalletTopupStatus.UNKNOWN) {
             throw new BusinessException(HttpStatus.CONFLICT, "TOPUP_STATE_CONFLICT", "충전 처리 상태를 확인해 주세요.");
         }
-        if (payment == null || !Objects.equals(payment.paymentKey(), topup.getPaymentKey())
+        if (payment == null
+                || !Objects.equals(payment.paymentKey(), topup.getPaymentKey())
                 || !Objects.equals(payment.orderId(), topup.getTossOrderId())
-                || payment.totalAmount() != topup.getAmount() || !"KRW".equals(payment.currency()) || !topup.isTest()) {
+                || payment.totalAmount() != topup.getAmount()
+                || !"KRW".equals(payment.currency())
+                || !topup.isTest()) {
             throw mismatch();
         }
         if (!"DONE".equals(payment.status())) {
@@ -90,7 +103,8 @@ public class TopupApprovalTransactions {
             }
             return WalletTopupResponse.from(topup);
         }
-        if (payment.balanceAmount() != topup.getAmount() || payment.approvedAt() == null
+        if (payment.balanceAmount() != topup.getAmount()
+                || payment.approvedAt() == null
                 || payment.approvedAt().toInstant().isBefore(topup.getCreatedAt())) throw mismatch();
 
         var wallet = wallets.findByMemberIdForUpdate(memberId).orElseThrow(TopupApprovalTransactions::integrity);
@@ -100,29 +114,43 @@ public class TopupApprovalTransactions {
         long balance = Math.addExact(wallet.getBalance(), topup.getAmount());
         topup.complete(payment.approvedAt().toInstant(), clock.instant());
         if (wallets.updateTopupBalance(memberId, balance, topup.getCompletedAt()) != 1) throw integrity();
-        if (entries.insertTopup(memberId, id, topup.getAmount(), balance, eventKey, topup.getCompletedAt()) != 1) throw integrity();
+        if (entries.insertTopup(memberId, id, topup.getAmount(), balance, eventKey, topup.getCompletedAt()) != 1)
+            throw integrity();
         topups.flush();
         return WalletTopupResponse.from(topup);
     }
 
     private void verifyCompleted(WalletTopup topup) {
-        var entry = entries.findByEventKeyForUpdate("TOPUP:" + topup.getId()).orElseThrow(TopupApprovalTransactions::integrity);
+        var entry = entries.findByEventKeyForUpdate("TOPUP:" + topup.getId())
+                .orElseThrow(TopupApprovalTransactions::integrity);
         if (!Objects.equals(entry.getMemberId(), topup.getMemberId())
-                || !Objects.equals(entry.getTopupId(), topup.getId()) || entry.getPaymentId() != null
-                || entry.getType() != WalletEntryType.TOPUP || entry.getAmountDelta() != topup.getAmount()) throw integrity();
+                || !Objects.equals(entry.getTopupId(), topup.getId())
+                || entry.getPaymentId() != null
+                || entry.getType() != WalletEntryType.TOPUP
+                || entry.getAmountDelta() != topup.getAmount()) throw integrity();
     }
 
     private WalletTopup owned(long memberId, long id) {
-        return topups.findOwnedByIdForUpdate(id, memberId).orElseThrow(() ->
-                new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "충전 신청을 찾을 수 없습니다."));
+        return topups.findOwnedByIdForUpdate(id, memberId)
+                .orElseThrow(
+                        () -> new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "충전 신청을 찾을 수 없습니다."));
     }
+
     private static Attempt attempt(WalletTopup topup, boolean execute) {
-        return new Attempt(topup.getMemberId(), topup.getId(), topup.getPaymentKey(), topup.getTossOrderId(),
-                topup.getAmount(), topup.getApprovalRequestKey(), execute);
+        return new Attempt(
+                topup.getMemberId(),
+                topup.getId(),
+                topup.getPaymentKey(),
+                topup.getTossOrderId(),
+                topup.getAmount(),
+                topup.getApprovalRequestKey(),
+                execute);
     }
+
     private static BusinessException mismatch() {
         return new BusinessException(HttpStatus.BAD_GATEWAY, "TOPUP_PAYMENT_MISMATCH", "외부 결제 결과를 확인해야 합니다.");
     }
+
     private static BusinessException integrity() {
         return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "충전 지급 기록을 확인해야 합니다.");
     }

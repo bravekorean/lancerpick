@@ -28,8 +28,11 @@ public class AccountGuideController {
      * 본문은 재설정 요청과 같은 {email} 형식이라 같은 DTO를 쓴다.
      */
     @PostMapping("/account-guide-requests")
-    public ResponseEntity<AccountGuideAcceptedResponse> requestGuide(@Valid @RequestBody PasswordResetEmailRequest body) {
+    public ResponseEntity<AccountGuideAcceptedResponse> requestGuide(
+            @Valid @RequestBody PasswordResetEmailRequest body) {
         accountGuideService.requestGuide(body.email());
-        return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(AccountGuideAcceptedResponse.INSTANCE);
+        return ResponseEntity.accepted()
+                .cacheControl(CacheControl.noStore())
+                .body(AccountGuideAcceptedResponse.INSTANCE);
     }
 }

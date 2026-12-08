@@ -30,8 +30,11 @@ import org.springframework.test.web.servlet.ResultActions;
 class MemberSignupIntegrationTests {
     private static final String EMAIL_PREFIX = "signup-it-";
 
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @AfterEach
     void removeOnlyThisTestsMembers() {
@@ -59,24 +62,32 @@ class MemberSignupIntegrationTests {
         Long id = jdbc.queryForObject("SELECT id FROM members WHERE email = ?", Long.class, email);
         String hash = jdbc.queryForObject("SELECT password_hash FROM members WHERE id = ?", String.class, id);
         assertThat(hash).startsWith("{bcrypt}").isNotEqualTo("abcd1234");
-        assertThat(jdbc.queryForObject("SELECT balance FROM wallets WHERE member_id = ?", Long.class, id)).isEqualTo(1_000_000L);
+        assertThat(jdbc.queryForObject("SELECT balance FROM wallets WHERE member_id = ?", Long.class, id))
+                .isEqualTo(1_000_000L);
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM wallet_entries WHERE member_id = ? AND type = 'INITIAL_GRANT' AND amount_delta = 1000000",
-                Long.class, id)).isEqualTo(1L);
+                        "SELECT COUNT(*) FROM wallet_entries WHERE member_id = ? AND type = 'INITIAL_GRANT' AND amount_delta = 1000000",
+                        Long.class,
+                        id))
+                .isEqualTo(1L);
         // 이메일 인증을 마친 가입이므로 인증 시각이 가입 시각으로 기록된다.
-        assertThat(jdbc.queryForObject("SELECT email_verified_at = created_at FROM members WHERE id = ?", Boolean.class, id))
+        assertThat(jdbc.queryForObject(
+                        "SELECT email_verified_at = created_at FROM members WHERE id = ?", Boolean.class, id))
                 .isTrue();
     }
 
     @Test
     void roleInRequestBodyIsIgnored() throws Exception {
         String email = uniqueEmail();
-        mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"password\":\"abcd1234\",\"displayName\":\"권한\",\"role\":\"ADMIN\""
+        mvc.perform(post("/api/members")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email
+                                + "\",\"password\":\"abcd1234\",\"displayName\":\"권한\",\"role\":\"ADMIN\""
                                 + ",\"emailVerificationProof\":\"" + TestMembers.verifiedProof(jdbc, email) + "\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.role").value("USER"));
-        assertThat(jdbc.queryForObject("SELECT role FROM members WHERE email = ?", String.class, email)).isEqualTo("USER");
+        assertThat(jdbc.queryForObject("SELECT role FROM members WHERE email = ?", String.class, email))
+                .isEqualTo("USER");
     }
 
     @Test
@@ -89,10 +100,13 @@ class MemberSignupIntegrationTests {
                 .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_EXISTS"))
                 .andExpect(jsonPath("$.traceId").isNotEmpty());
 
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE email = ?", Long.class, email)).isEqualTo(1L);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE email = ?", Long.class, email))
+                .isEqualTo(1L);
         Long id = jdbc.queryForObject("SELECT id FROM members WHERE email = ?", Long.class, email);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallets WHERE member_id = ?", Long.class, id)).isEqualTo(1L);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallet_entries WHERE member_id = ?", Long.class, id)).isEqualTo(1L);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallets WHERE member_id = ?", Long.class, id))
+                .isEqualTo(1L);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallet_entries WHERE member_id = ?", Long.class, id))
+                .isEqualTo(1L);
     }
 
     @ParameterizedTest
@@ -122,8 +136,11 @@ class MemberSignupIntegrationTests {
         signup(email, "abcd1234", "이메일")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE email LIKE ?", Long.class,
-                email.substring(0, email.indexOf('@')) + "%")).isZero();
+        assertThat(jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM members WHERE email LIKE ?",
+                        Long.class,
+                        email.substring(0, email.indexOf('@')) + "%"))
+                .isZero();
     }
 
     @Test
@@ -131,8 +148,8 @@ class MemberSignupIntegrationTests {
         String base = EMAIL_PREFIX + UUID.randomUUID().toString().substring(0, 8);
         signup("." + base + "@example.com", "abcd1234", "점").andExpect(status().isBadRequest());
         signup(base + "..x@example.com", "abcd1234", "점").andExpect(status().isBadRequest());
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE email LIKE ?", Long.class,
-                "%" + base + "%")).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE email LIKE ?", Long.class, "%" + base + "%"))
+                .isZero();
     }
 
     @ParameterizedTest
@@ -147,7 +164,10 @@ class MemberSignupIntegrationTests {
 
     @Test
     void missingFieldsAreRejected() throws Exception {
-        mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/members")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
@@ -155,7 +175,8 @@ class MemberSignupIntegrationTests {
     @Test
     void signupWithoutCsrfTokenIsForbiddenAndCreatesNothing() throws Exception {
         String email = uniqueEmail();
-        mvc.perform(post("/api/members").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/members")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(body(email, "abcd1234", "CSRF")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
@@ -164,12 +185,15 @@ class MemberSignupIntegrationTests {
 
     /** 매번 이 이메일에 묶인 새 가입 증명을 만들어 함께 보낸다(TestMembers). */
     private ResultActions signup(String email, String password, String displayName) throws Exception {
-        return mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/members")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
                 .content(TestMembers.signupJson(jdbc, email, password, displayName)));
     }
 
     private static String body(String email, String password, String displayName) {
-        return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\",\"displayName\":\"" + displayName + "\"}";
+        return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\",\"displayName\":\"" + displayName
+                + "\"}";
     }
 
     private static String uniqueEmail() {
@@ -177,7 +201,10 @@ class MemberSignupIntegrationTests {
     }
 
     private void assertNoMember(String email) {
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM members WHERE email = ?", Long.class,
-                email.trim().toLowerCase())).isZero();
+        assertThat(jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM members WHERE email = ?",
+                        Long.class,
+                        email.trim().toLowerCase()))
+                .isZero();
     }
 }

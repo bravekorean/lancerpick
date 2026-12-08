@@ -27,9 +27,9 @@ import org.hibernate.type.SqlTypes;
  */
 @Entity
 @Table(name = "account_challenges")
-@DynamicUpdate                                      // 바뀐 컬럼만 UPDATE한다. 사용 처리와 발송 결과 기록이 서로의 컬럼을 덮어쓰지 않게 한다.
-@Getter                                             // [Lombok] 모든 필드의 getter(getId(), getMemberId() ...) 자동 생성
-@NoArgsConstructor(access = AccessLevel.PROTECTED)  // [Lombok] JPA가 쓰는 빈 생성자를 protected로 자동 생성
+@DynamicUpdate // 바뀐 컬럼만 UPDATE한다. 사용 처리와 발송 결과 기록이 서로의 컬럼을 덮어쓰지 않게 한다.
+@Getter // [Lombok] 모든 필드의 getter(getId(), getMemberId() ...) 자동 생성
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // [Lombok] JPA가 쓰는 빈 생성자를 protected로 자동 생성
 public class AccountChallenge {
 
     @Id
@@ -45,30 +45,30 @@ public class AccountChallenge {
     private Long memberId;
 
     @Column(name = "email", nullable = false, length = 254, updatable = false)
-    private String email;                                 // 정규화된 이메일. 스키마가 요구하는 값(NOT NULL)
+    private String email; // 정규화된 이메일. 스키마가 요구하는 값(NOT NULL)
 
     // 가입 인증(SIGNUP_EMAIL)은 인증하는 순간 메일 링크 토큰의 해시를 가입 증명(proof)의 해시로 바꾼다(verifyForSignup).
     @Column(name = "token_hash", nullable = false, columnDefinition = "BINARY(32)")
-    private byte[] tokenHash;                             // SHA-256(토큰 원문 32바이트). 원문은 메일·인증 응답에만 있다
+    private byte[] tokenHash; // SHA-256(토큰 원문 32바이트). 원문은 메일·인증 응답에만 있다
 
     @Column(name = "credential_version", updatable = false)
-    private Long credentialVersion;                       // 발급 당시 members.auth_version
+    private Long credentialVersion; // 발급 당시 members.auth_version
 
     @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(name = "issued_at", nullable = false, updatable = false)
-    private LocalDateTime issuedAt;                       // UTC
+    private LocalDateTime issuedAt; // UTC
 
     @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(name = "expires_at", nullable = false)
-    private LocalDateTime expiresAt;                      // UTC. 가입 인증은 인증 시점에 증명 만료로 다시 정한다
+    private LocalDateTime expiresAt; // UTC. 가입 인증은 인증 시점에 증명 만료로 다시 정한다
 
     @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(name = "verified_at")
-    private LocalDateTime verifiedAt;                     // 가입 인증용. 재설정에서는 쓰지 않는다
+    private LocalDateTime verifiedAt; // 가입 인증용. 재설정에서는 쓰지 않는다
 
     @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(name = "consumed_at")
-    private LocalDateTime consumedAt;                     // 사용한 시각. 한 번 쓰면 다시 쓸 수 없다
+    private LocalDateTime consumedAt; // 사용한 시각. 한 번 쓰면 다시 쓸 수 없다
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
@@ -76,11 +76,16 @@ public class AccountChallenge {
     private ChallengeDeliveryStatus deliveryStatus;
 
     @Column(name = "last_error_code", length = 100)
-    private String lastErrorCode;                         // 안전한 오류 코드만(메일 내용·토큰·예외 메시지 X)
+    private String lastErrorCode; // 안전한 오류 코드만(메일 내용·토큰·예외 메시지 X)
 
     /** 비밀번호 재설정 링크 발급. 발송 결과는 처음에 PENDING이다. */
-    public static AccountChallenge passwordReset(long memberId, String email, byte[] tokenHash,
-            long credentialVersion, LocalDateTime issuedAt, LocalDateTime expiresAt) {
+    public static AccountChallenge passwordReset(
+            long memberId,
+            String email,
+            byte[] tokenHash,
+            long credentialVersion,
+            LocalDateTime issuedAt,
+            LocalDateTime expiresAt) {
         AccountChallenge challenge = new AccountChallenge();
         challenge.purpose = ChallengePurpose.PASSWORD_RESET;
         challenge.memberId = memberId;
@@ -97,8 +102,8 @@ public class AccountChallenge {
      * 가입 이메일 인증 메일 발급(3인 설계 §5.1). 가입 전이라 member_id·credential_version은 없다(V5 CHECK).
      * 이미 가입된 주소에도 같은 행을 만든다(요청 단계에서 가입 여부를 드러내지 않음).
      */
-    public static AccountChallenge signupEmail(String email, byte[] tokenHash, LocalDateTime issuedAt,
-            LocalDateTime expiresAt) {
+    public static AccountChallenge signupEmail(
+            String email, byte[] tokenHash, LocalDateTime issuedAt, LocalDateTime expiresAt) {
         AccountChallenge challenge = new AccountChallenge();
         challenge.purpose = ChallengePurpose.SIGNUP_EMAIL;
         challenge.email = email;
@@ -141,8 +146,13 @@ public class AccountChallenge {
      * 기존 회원 이메일 인증 메일 발급(3인 설계 §5.2). 로그인한 회원 본인 주소로만 보내며 발급 당시 auth_version을 남긴다
      * (V5 CHECK: EXISTING_EMAIL은 member_id·credential_version 필수).
      */
-    public static AccountChallenge existingEmail(long memberId, String email, byte[] tokenHash,
-            long credentialVersion, LocalDateTime issuedAt, LocalDateTime expiresAt) {
+    public static AccountChallenge existingEmail(
+            long memberId,
+            String email,
+            byte[] tokenHash,
+            long credentialVersion,
+            LocalDateTime issuedAt,
+            LocalDateTime expiresAt) {
         AccountChallenge challenge = new AccountChallenge();
         challenge.purpose = ChallengePurpose.EXISTING_EMAIL;
         challenge.memberId = memberId;
@@ -159,12 +169,12 @@ public class AccountChallenge {
      * 기존 회원 이메일 인증 토큰을 쓸 수 없는 이유. 쓸 수 있으면 null. 회원·이 행을 잠근 뒤에 호출한다. 응답은 모두 같은 400이다.
      * 다른 회원의 토큰(로그인한 계정과 다름), 발급 후 비밀번호 변경·세션 폐기, 주소 불일치도 거절한다.
      */
-    public String existingEmailRejection(long lockedMemberId, long currentAuthVersion, String currentEmail,
-            LocalDateTime now) {
+    public String existingEmailRejection(
+            long lockedMemberId, long currentAuthVersion, String currentEmail, LocalDateTime now) {
         if (purpose != ChallengePurpose.EXISTING_EMAIL) return "WRONG_PURPOSE";
         if (memberId == null || memberId != lockedMemberId) return "MEMBER_MISMATCH";
         if (consumedAt != null) return "ALREADY_CONSUMED";
-        if (!now.isBefore(expiresAt)) return "EXPIRED";   // 경계 시각은 만료(DB CHECK: consumed_at < expires_at)
+        if (!now.isBefore(expiresAt)) return "EXPIRED"; // 경계 시각은 만료(DB CHECK: consumed_at < expires_at)
         if (credentialVersion == null || credentialVersion != currentAuthVersion) return "CREDENTIAL_CHANGED";
         if (!email.equals(currentEmail)) return "EMAIL_CHANGED";
         return null;
@@ -176,7 +186,7 @@ public class AccountChallenge {
             return "WRONG_PURPOSE";
         }
         if (verifiedAt == null) {
-            return "NOT_VERIFIED";   // 메일 링크 토큰 자체를 증명으로 보낸 경우
+            return "NOT_VERIFIED"; // 메일 링크 토큰 자체를 증명으로 보낸 경우
         }
         if (consumedAt != null) {
             return "ALREADY_CONSUMED";
@@ -220,6 +230,6 @@ public class AccountChallenge {
     }
 
     public byte[] getTokenHash() {
-        return tokenHash.clone();   // 배열은 바깥에서 바꾸지 못하게 복사본을 준다(Lombok getter 대신 직접 작성)
+        return tokenHash.clone(); // 배열은 바깥에서 바꾸지 못하게 복사본을 준다(Lombok getter 대신 직접 작성)
     }
 }

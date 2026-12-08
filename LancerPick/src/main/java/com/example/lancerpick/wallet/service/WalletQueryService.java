@@ -4,8 +4,8 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.wallet.dto.WalletBalanceResponse;
 import com.example.lancerpick.wallet.dto.WalletEntryResponse;
-import com.example.lancerpick.wallet.repository.WalletEntryRepository;
 import com.example.lancerpick.wallet.repository.WalletEntryHistoryRow;
+import com.example.lancerpick.wallet.repository.WalletEntryRepository;
 import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -32,8 +32,7 @@ public class WalletQueryService {
 
     public WalletBalanceResponse getBalance(long authenticatedMemberId) {
         requireValidMemberId(authenticatedMemberId);
-        var wallet = wallets.findById(authenticatedMemberId)
-                .orElseThrow(WalletQueryService::walletNotFound);
+        var wallet = wallets.findById(authenticatedMemberId).orElseThrow(WalletQueryService::walletNotFound);
         return WalletBalanceResponse.of(wallet.getBalance());
     }
 
@@ -48,15 +47,20 @@ public class WalletQueryService {
         long total = entries.countByMemberId(authenticatedMemberId);
         int totalPages = PageResponse.totalPages(total, size);
         long offset = (long) page * size;
-        List<WalletEntryResponse> items = offset >= total ? List.of()
+        List<WalletEntryResponse> items = offset >= total
+                ? List.of()
                 : entries.findHistory(authenticatedMemberId, size, offset).stream()
-                        .map(WalletQueryService::toResponse).toList();
+                        .map(WalletQueryService::toResponse)
+                        .toList();
         return new PageResponse<>(items, page, size, total, totalPages);
     }
 
     private static WalletEntryResponse toResponse(WalletEntryHistoryRow entry) {
-        return new WalletEntryResponse(entry.id().toString(), entry.type(),
-                entry.amountDelta(), entry.balanceAfter(),
+        return new WalletEntryResponse(
+                entry.id().toString(),
+                entry.type(),
+                entry.amountDelta(),
+                entry.balanceAfter(),
                 entry.orderId() == null ? null : entry.orderId().toString(),
                 entry.createdAt().atOffset(ZoneOffset.UTC));
     }

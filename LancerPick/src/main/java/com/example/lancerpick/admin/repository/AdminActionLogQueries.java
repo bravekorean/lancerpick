@@ -29,13 +29,15 @@ public class AdminActionLogQueries {
     }
 
     public long count(Filter filter) {
-        Long total = query.select(a.id.count()).from(a).where(conditions(filter)).fetchOne();
+        Long total =
+                query.select(a.id.count()).from(a).where(conditions(filter)).fetchOne();
         return total == null ? 0 : total;
     }
 
     /** 최근 요청부터(ID 내림차순). */
     public List<AdminActionReceipt> find(Filter filter, int size, long offset) {
-        return query.selectFrom(a)
+        return query
+                .selectFrom(a)
                 .where(conditions(filter))
                 .orderBy(a.id.desc())
                 .limit(size)

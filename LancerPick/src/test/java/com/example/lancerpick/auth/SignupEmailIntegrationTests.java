@@ -57,12 +57,23 @@ class SignupEmailIntegrationTests {
     private static final String EMAIL_PREFIX = "signup-email-it-";
     private static final String PASSWORD = "abcd1234";
 
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired FakeAccountMailSender mails;
-    @Autowired AuthSubjectHasher hasher;
-    @Autowired SignupEmailService signupEmailService;
-    @Autowired MemberService memberService;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    FakeAccountMailSender mails;
+
+    @Autowired
+    AuthSubjectHasher hasher;
+
+    @Autowired
+    SignupEmailService signupEmailService;
+
+    @Autowired
+    MemberService memberService;
 
     private final JsonMapper json = JsonMapper.builder().build();
     private final List<String> usedEmails = new ArrayList<>();
@@ -76,7 +87,8 @@ class SignupEmailIntegrationTests {
     void removeOnlyThisTestsRows() {
         for (String email : usedEmails) {
             for (String purpose : List.of("SIGNUP_EMAIL", "PASSWORD_RESET")) {
-                jdbc.update("DELETE FROM auth_request_limits WHERE subject_hmac = ?", (Object) hasher.subject(purpose, email));
+                jdbc.update("DELETE FROM auth_request_limits WHERE subject_hmac = ?", (Object)
+                        hasher.subject(purpose, email));
             }
         }
         jdbc.update("DELETE FROM account_challenges WHERE email LIKE ?", EMAIL_PREFIX + "%");
@@ -90,16 +102,18 @@ class SignupEmailIntegrationTests {
     void fullFlowCreatesAVerifiedMemberWithWalletOnlyAfterVerification() throws Exception {
         String email = newEmail();
 
-        requestMail(email).andExpect(status().isAccepted())
-                .andExpect(header().string("Cache-Control", "no-store"));
+        requestMail(email).andExpect(status().isAccepted()).andExpect(header().string("Cache-Control", "no-store"));
         AccountMail mail = onlyMail(email);
         assertThat(mail.subject()).isEqualTo("[랜서픽] 회원가입 이메일 인증 안내");
-        assertThat(mail.body()).contains("http://localhost:5173/signup/verify#token=").contains("15분");
+        assertThat(mail.body())
+                .contains("http://localhost:5173/signup/verify#token=")
+                .contains("15분");
         // 인증 메일만으로는 회원·지갑·적립금이 생기지 않는다.
         assertThat(memberCount(email)).isZero();
 
         String token = FakeAccountMailSender.tokenIn(mail);
-        JsonNode verified = body(verify(token).andExpect(status().isOk())
+        JsonNode verified = body(verify(token)
+                .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.alreadyRegistered").value(false))
@@ -109,18 +123,30 @@ class SignupEmailIntegrationTests {
         assertThat(memberCount(email)).isZero();
 
         // 메일 링크는 한 번만 쓸 수 있다.
-        verify(token).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SIGNUP_EMAIL_TOKEN_INVALID"));
+        verify(token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SIGNUP_EMAIL_TOKEN_INVALID"));
 
-        signup(email, proof).andExpect(status().isCreated()).andExpect(jsonPath("$.email").value(email));
+        signup(email, proof)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value(email));
         long id = jdbc.queryForObject("SELECT id FROM members WHERE email = ?", Long.class, email);
-        assertThat(jdbc.queryForObject("SELECT email_verified_at IS NOT NULL FROM members WHERE id = ?", Boolean.class, id)).isTrue();
-        assertThat(jdbc.queryForObject("SELECT balance FROM wallets WHERE member_id = ?", Long.class, id)).isEqualTo(1_000_000L);
-        assertThat(jdbc.queryForObject("SELECT consumed_at IS NOT NULL FROM account_challenges WHERE email = ?", Boolean.class,
-                email)).isTrue();
+        assertThat(jdbc.queryForObject(
+                        "SELECT email_verified_at IS NOT NULL FROM members WHERE id = ?", Boolean.class, id))
+                .isTrue();
+        assertThat(jdbc.queryForObject("SELECT balance FROM wallets WHERE member_id = ?", Long.class, id))
+                .isEqualTo(1_000_000L);
+        assertThat(jdbc.queryForObject(
+                        "SELECT consumed_at IS NOT NULL FROM account_challenges WHERE email = ?", Boolean.class, email))
+                .isTrue();
 
         // 증명도 한 번만 쓸 수 있고, 로그인은 새 비밀번호로 된다(자동 로그인 없음).
-        signup(email, proof).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
-        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        signup(email, proof)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
+        mvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isOk());
     }
@@ -138,7 +164,8 @@ class SignupEmailIntegrationTests {
         assertThat((byte[]) issued.get("token_hash")).isEqualTo(sha256(token));
         assertThat(((Number) issued.get("ttl")).longValue()).isEqualTo(15 * 60);
 
-        String proof = body(verify(token).andExpect(status().isOk())).get("proof").asText();
+        String proof =
+                body(verify(token).andExpect(status().isOk())).get("proof").asText();
         Map<String, Object> verified = challengeRow(email);
         assertThat((byte[]) verified.get("token_hash")).isEqualTo(sha256(proof));
         assertThat(verified.get("verified_at")).isNotNull();
@@ -148,21 +175,31 @@ class SignupEmailIntegrationTests {
     @Test
     void registeredEmailGetsTheSameRequestResponseAndLearnsItOnlyAfterVerifying() throws Exception {
         String registered = newEmail();
-        mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content(TestMembers.signupJson(jdbc, registered, PASSWORD, "기존"))).andExpect(status().isCreated());
+        mvc.perform(post("/api/members")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(TestMembers.signupJson(jdbc, registered, PASSWORD, "기존")))
+                .andExpect(status().isCreated());
         String fresh = newEmail();
 
         MvcResult forRegistered = requestMail(registered).andReturn();
         MvcResult forFresh = requestMail(fresh).andReturn();
-        assertThat(forRegistered.getResponse().getStatus()).isEqualTo(forFresh.getResponse().getStatus()).isEqualTo(202);
+        assertThat(forRegistered.getResponse().getStatus())
+                .isEqualTo(forFresh.getResponse().getStatus())
+                .isEqualTo(202);
         assertThat(forRegistered.getResponse().getContentAsString(StandardCharsets.UTF_8))
                 .isEqualTo(forFresh.getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertThat(mails.to(registered)).hasSize(1);
         assertThat(mails.to(fresh)).hasSize(1);
 
         String proof = body(verify(FakeAccountMailSender.tokenIn(onlyMail(registered)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.alreadyRegistered").value(true))).get("proof").asText();
-        signup(registered, proof).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EMAIL_ALREADY_EXISTS"));
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.alreadyRegistered").value(true)))
+                .get("proof")
+                .asText();
+        signup(registered, proof)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_EXISTS"));
         assertThat(memberCount(registered)).isEqualTo(1);
     }
 
@@ -172,13 +209,20 @@ class SignupEmailIntegrationTests {
         requestMail(email);
         String token = FakeAccountMailSender.tokenIn(onlyMail(email));
         shiftChallengeIntoThePast(email);
-        verify(token).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SIGNUP_EMAIL_TOKEN_INVALID"));
+        verify(token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SIGNUP_EMAIL_TOKEN_INVALID"));
 
         String other = newEmail();
         requestMail(other);
-        String proof = body(verify(FakeAccountMailSender.tokenIn(onlyMail(other))).andExpect(status().isOk())).get("proof").asText();
+        String proof = body(verify(FakeAccountMailSender.tokenIn(onlyMail(other)))
+                        .andExpect(status().isOk()))
+                .get("proof")
+                .asText();
         shiftChallengeIntoThePast(other);
-        signup(other, proof).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
+        signup(other, proof)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
         assertThat(memberCount(other)).isZero();
     }
 
@@ -189,25 +233,39 @@ class SignupEmailIntegrationTests {
         String token = FakeAccountMailSender.tokenIn(onlyMail(email));
 
         // 인증하지 않은 메일 링크 토큰을 증명으로 보냄
-        signup(email, token).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
-        String proof = body(verify(token).andExpect(status().isOk())).get("proof").asText();
+        signup(email, token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
+        String proof =
+                body(verify(token).andExpect(status().isOk())).get("proof").asText();
         // 다른 이메일로 가입 시도
         String other = newEmail();
-        signup(other, proof).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
+        signup(other, proof)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
         assertThat(memberCount(other)).isZero();
         // 가입 증명을 비밀번호 재설정 토큰으로 사용
-        mvc.perform(post("/api/auth/password-resets").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/password-resets")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + proof + "\",\"newPassword\":\"reset5678x\"}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PASSWORD_RESET_TOKEN_INVALID"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PASSWORD_RESET_TOKEN_INVALID"));
 
         // 비밀번호 재설정 메일 토큰을 가입 인증·가입 증명으로 사용
         signup(email, proof).andExpect(status().isCreated());
-        mvc.perform(post("/api/auth/password-reset-requests").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\"}")).andExpect(status().isAccepted());
+        mvc.perform(post("/api/auth/password-reset-requests")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isAccepted());
         String resetToken = FakeAccountMailSender.tokenIn(mails.to(email).getLast());
-        verify(resetToken).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SIGNUP_EMAIL_TOKEN_INVALID"));
+        verify(resetToken)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SIGNUP_EMAIL_TOKEN_INVALID"));
         String another = newEmail();
-        signup(another, resetToken).andExpect(status().isBadRequest())
+        signup(another, resetToken)
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
     }
 
@@ -216,13 +274,21 @@ class SignupEmailIntegrationTests {
         String email = newEmail();
         String unknown = Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[32]);
         for (String bad : List.of("", "short", "+".repeat(43), unknown)) {
-            verify(bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SIGNUP_EMAIL_TOKEN_INVALID"));
-            signup(email, bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
+            verify(bad)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("SIGNUP_EMAIL_TOKEN_INVALID"));
+            signup(email, bad)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_INVALID"));
         }
         // 증명 없는 예전 형식의 가입 요청은 받지 않는다.
-        mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"구형\"}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(post("/api/members")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD
+                                + "\",\"displayName\":\"구형\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         assertThat(memberCount(email)).isZero();
     }
 
@@ -235,9 +301,11 @@ class SignupEmailIntegrationTests {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM account_challenges WHERE email = ?", Integer.class, email))
                 .isEqualTo(1);
 
-        requestMail("bad-email").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        requestMail("bad-email")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         requestMail(" " + email.toUpperCase() + " ").andExpect(status().isAccepted());
-        assertThat(mails.to(email)).hasSize(1);   // 정규화된 같은 이메일이라 같은 제한을 받는다
+        assertThat(mails.to(email)).hasSize(1); // 정규화된 같은 이메일이라 같은 제한을 받는다
     }
 
     @Test
@@ -261,7 +329,8 @@ class SignupEmailIntegrationTests {
     void sameProofUsedConcurrentlyCreatesOneMember() throws Exception {
         String email = newEmail();
         requestMail(email);
-        SignupEmailVerificationResponse verified = signupEmailService.verify(FakeAccountMailSender.tokenIn(onlyMail(email)));
+        SignupEmailVerificationResponse verified =
+                signupEmailService.verify(FakeAccountMailSender.tokenIn(onlyMail(email)));
 
         List<String> outcomes = race(2, () -> {
             try {
@@ -274,7 +343,8 @@ class SignupEmailIntegrationTests {
         assertThat(outcomes).containsExactlyInAnyOrder("OK", "EMAIL_VERIFICATION_INVALID");
         assertThat(memberCount(email)).isEqualTo(1);
         long id = jdbc.queryForObject("SELECT id FROM members WHERE email = ?", Long.class, email);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallet_entries WHERE member_id = ?", Long.class, id)).isEqualTo(1L);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wallet_entries WHERE member_id = ?", Long.class, id))
+                .isEqualTo(1L);
     }
 
     @Test
@@ -284,7 +354,7 @@ class SignupEmailIntegrationTests {
         String second = TestMembers.verifiedProof(jdbc, email);
 
         List<String> proofs = List.of(first, second);
-        AtomicInteger next = new AtomicInteger();   // 두 스레드가 서로 다른 증명을 하나씩 가져간다
+        AtomicInteger next = new AtomicInteger(); // 두 스레드가 서로 다른 증명을 하나씩 가져간다
         List<String> outcomes = race(2, () -> {
             try {
                 memberService.signup(new SignupRequest(email, PASSWORD, "동시", proofs.get(next.getAndIncrement())));
@@ -296,19 +366,26 @@ class SignupEmailIntegrationTests {
         assertThat(outcomes).containsExactlyInAnyOrder("OK", "EMAIL_ALREADY_EXISTS");
         assertThat(memberCount(email)).isEqualTo(1);
         // 진 쪽의 증명 사용 처리는 롤백된다.
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM account_challenges WHERE email = ? AND consumed_at IS NOT NULL",
-                Integer.class, email)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM account_challenges WHERE email = ? AND consumed_at IS NOT NULL",
+                        Integer.class,
+                        email))
+                .isEqualTo(1);
     }
 
     @Test
     void csrfIsRequiredEvenWithoutLogin() throws Exception {
         String email = newEmail();
-        mvc.perform(post("/api/auth/signup-email-requests").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/signup-email-requests")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\"}"))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
-        mvc.perform(post("/api/auth/signup-email-verifications").contentType(MediaType.APPLICATION_JSON)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        mvc.perform(post("/api/auth/signup-email-verifications")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + "x".repeat(43) + "\"}"))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
         assertThat(mails.sent).isEmpty();
     }
 
@@ -321,17 +398,23 @@ class SignupEmailIntegrationTests {
     }
 
     private ResultActions requestMail(String email) throws Exception {
-        return mvc.perform(post("/api/auth/signup-email-requests").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/auth/signup-email-requests")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\"}"));
     }
 
     private ResultActions verify(String token) throws Exception {
-        return mvc.perform(post("/api/auth/signup-email-verifications").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/auth/signup-email-verifications")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"" + token + "\"}"));
     }
 
     private ResultActions signup(String email, String proof) throws Exception {
-        return mvc.perform(post("/api/members").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/members")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"인증가입\""
                         + ",\"emailVerificationProof\":\"" + proof + "\"}"));
     }
@@ -347,17 +430,21 @@ class SignupEmailIntegrationTests {
     }
 
     private Map<String, Object> challengeRow(String email) {
-        return jdbc.queryForMap("SELECT purpose, member_id, credential_version, token_hash, verified_at, "
-                + "TIMESTAMPDIFF(SECOND, issued_at, expires_at) AS ttl, "
-                + "TIMESTAMPDIFF(SECOND, verified_at, expires_at) AS proof_ttl "
-                + "FROM account_challenges WHERE email = ?", email);
+        return jdbc.queryForMap(
+                "SELECT purpose, member_id, credential_version, token_hash, verified_at, "
+                        + "TIMESTAMPDIFF(SECOND, issued_at, expires_at) AS ttl, "
+                        + "TIMESTAMPDIFF(SECOND, verified_at, expires_at) AS proof_ttl "
+                        + "FROM account_challenges WHERE email = ?",
+                email);
     }
 
     /** 발급·인증·만료 시각을 모두 1시간 앞으로 옮겨 "만료된 상태"를 만든다(테스트 DB 픽스처, 시각 순서 CHECK 유지). */
     private void shiftChallengeIntoThePast(String email) {
-        jdbc.update("UPDATE account_challenges SET expires_at = DATE_SUB(expires_at, INTERVAL 1 HOUR), "
-                + "issued_at = DATE_SUB(issued_at, INTERVAL 1 HOUR), "
-                + "verified_at = DATE_SUB(verified_at, INTERVAL 1 HOUR) WHERE email = ?", email);
+        jdbc.update(
+                "UPDATE account_challenges SET expires_at = DATE_SUB(expires_at, INTERVAL 1 HOUR), "
+                        + "issued_at = DATE_SUB(issued_at, INTERVAL 1 HOUR), "
+                        + "verified_at = DATE_SUB(verified_at, INTERVAL 1 HOUR) WHERE email = ?",
+                email);
     }
 
     private int memberCount(String email) {
@@ -365,7 +452,8 @@ class SignupEmailIntegrationTests {
     }
 
     private static byte[] sha256(String token) throws Exception {
-        return MessageDigest.getInstance("SHA-256").digest(Base64.getUrlDecoder().decode(token));
+        return MessageDigest.getInstance("SHA-256")
+                .digest(Base64.getUrlDecoder().decode(token));
     }
 
     /** 같은 작업을 threads개 스레드에서 동시에 시작하고 결과를 모은다. */

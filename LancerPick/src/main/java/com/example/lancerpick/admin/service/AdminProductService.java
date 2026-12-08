@@ -35,8 +35,8 @@ public class AdminProductService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<AdminProductSummaryResponse> list(String keyword, String isHidden, String saleStatus,
-            int page, int size) {
+    public PageResponse<AdminProductSummaryResponse> list(
+            String keyword, String isHidden, String saleStatus, int page, int size) {
         var filter = new ProductFilter(normalizeKeyword(keyword), parseHidden(isHidden), parseSaleStatus(saleStatus));
         long total = queries.count(filter);
         // page는 int라도 page*size가 int 범위를 넘을 수 있어 long으로 계산한다.
@@ -54,8 +54,8 @@ public class AdminProductService {
         long productId = parseId(id);
         if (!queries.exists(productId)) throw productNotFound();
         long total = queries.countLogs(productId);
-        return new PageResponse<>(queries.findLogs(productId, size, (long) page * size), page, size, total,
-                totalPages(total, size));
+        return new PageResponse<>(
+                queries.findLogs(productId, size, (long) page * size), page, size, total, totalPages(total, size));
     }
 
     /**
@@ -65,13 +65,15 @@ public class AdminProductService {
      * 5) 버전 불일치면 409 → 6) 상태·버전·이력을 같은 트랜잭션에서 저장
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public AdminProductDetailResponse changeVisibility(long adminId, String id, UpdateProductVisibilityRequest request) {
+    public AdminProductDetailResponse changeVisibility(
+            long adminId, String id, UpdateProductVisibilityRequest request) {
         String reason = normalizeReason(request.reason());
         long productId = parseId(id);
         boolean hidden = request.hidden();
 
-        String role = queries.findMemberRole(adminId).orElseThrow(() ->
-                new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+        String role = queries.findMemberRole(adminId)
+                .orElseThrow(
+                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
         if (!"ADMIN".equals(role)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "접근 권한이 없습니다.");
         }
@@ -157,7 +159,7 @@ public class AdminProductService {
     }
 
     private static BusinessException versionConflict() {
-        return new BusinessException(HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT",
-                "상품 정보가 변경되었습니다. 최신 상태를 다시 확인해 주세요.");
+        return new BusinessException(
+                HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT", "상품 정보가 변경되었습니다. 최신 상태를 다시 확인해 주세요.");
     }
 }

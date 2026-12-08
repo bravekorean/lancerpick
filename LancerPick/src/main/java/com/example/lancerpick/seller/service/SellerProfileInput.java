@@ -7,11 +7,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import org.springframework.http.HttpStatus;
 
-public record SellerProfileInput(
-        String introduction,
-        String specialty,
-        String portfolioUrl
-) {
+public record SellerProfileInput(String introduction, String specialty, String portfolioUrl) {
 
     public static SellerProfileInput from(SellerProfileRequest request) {
         if (request == null) {
@@ -21,12 +17,10 @@ public record SellerProfileInput(
         return new SellerProfileInput(
                 requiredText(request.introduction(), 2000, "소개"),
                 requiredText(request.specialty(), 100, "전문 분야"),
-                optionalUrl(request.portfolioUrl())
-        );
+                optionalUrl(request.portfolioUrl()));
     }
 
-    private static String requiredText(
-            String raw, int maxLength, String label) {
+    private static String requiredText(String raw, int maxLength, String label) {
 
         if (raw == null) {
             throw invalid(label + "를 입력해 주세요.");
@@ -36,10 +30,7 @@ public record SellerProfileInput(
         int length = value.codePointCount(0, value.length());
 
         if (length < 1 || length > maxLength) {
-            throw invalid(
-                    label + "는 공백 정리 후 1~"
-                            + maxLength + "자여야 합니다."
-            );
+            throw invalid(label + "는 공백 정리 후 1~" + maxLength + "자여야 합니다.");
         }
 
         return value;
@@ -63,9 +54,7 @@ public record SellerProfileInput(
         try {
             URI uri = new URI(value);
 
-            if (!"https".equalsIgnoreCase(uri.getScheme())
-                    || uri.getHost() == null
-                    || uri.getRawUserInfo() != null) {
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getRawUserInfo() != null) {
 
                 throw invalidUrl();
             }
@@ -77,18 +66,10 @@ public record SellerProfileInput(
     }
 
     private static BusinessException invalid(String message) {
-        return new BusinessException(
-                HttpStatus.BAD_REQUEST,
-                "VALIDATION_FAILED",
-                message
-        );
+        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message);
     }
 
     private static BusinessException invalidUrl() {
-        return new BusinessException(
-                HttpStatus.BAD_REQUEST,
-                "INVALID_URL",
-                "포트폴리오는 사용자 정보가 없는 HTTPS 주소여야 합니다."
-        );
+        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_URL", "포트폴리오는 사용자 정보가 없는 HTTPS 주소여야 합니다.");
     }
 }

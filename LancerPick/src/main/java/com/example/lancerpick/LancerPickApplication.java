@@ -9,5 +9,4 @@ public class LancerPickApplication {
     public static void main(String[] args) {
         SpringApplication.run(LancerPickApplication.class, args);
     }
-
 }

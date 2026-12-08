@@ -4,9 +4,9 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.order.service.NewOrderPolicy;
-import com.example.lancerpick.product.dto.ProductSummaryResponse;
-import com.example.lancerpick.product.dto.ProductSearchOptions;
 import com.example.lancerpick.product.dto.ProductDetailResponse;
+import com.example.lancerpick.product.dto.ProductSearchOptions;
+import com.example.lancerpick.product.dto.ProductSummaryResponse;
 import com.example.lancerpick.product.repository.ProductSearchQueries;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
@@ -39,16 +39,14 @@ public class ProductSearchService {
         long total = queries.count(normalizedKeyword, parsedCategoryId, options, minimumOrderAmount);
         long offset = (long) page * size;
 
-        var items = offset >= total ? List.<ProductSummaryResponse>of() : queries.find(
-                normalizedKeyword, parsedCategoryId, options, minimumOrderAmount, size, offset
-        );
+        var items = offset >= total
+                ? List.<ProductSummaryResponse>of()
+                : queries.find(normalizedKeyword, parsedCategoryId, options, minimumOrderAmount, size, offset);
 
         long pages = total / size + (total % size == 0 ? 0 : 1);
         int totalPages = (int) Math.min(pages, Integer.MAX_VALUE);
 
-        return new PageResponse<>(
-                items, page, size, total, totalPages
-        );
+        return new PageResponse<>(items, page, size, total, totalPages);
     }
 
     @Transactional(readOnly = true)
@@ -64,8 +62,7 @@ public class ProductSearchService {
         }
         if (id <= 0) throw invalid("상품 번호는 양의 정수여야 합니다.");
         return queries.findPublicDetail(id, NewOrderPolicy.minimumAmount(newOrderPolicy.current()))
-                .orElseThrow(() -> new BusinessException(
-                HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "상품을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "상품을 찾을 수 없습니다."));
     }
 
     private static void validatePage(int page, int size) {
@@ -115,10 +112,6 @@ public class ProductSearchService {
     }
 
     private static BusinessException invalid(String message) {
-        return new BusinessException(
-                HttpStatus.BAD_REQUEST,
-                "VALIDATION_FAILED",
-                message
-        );
+        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message);
     }
 }

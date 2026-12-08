@@ -5,5 +5,5 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface OrderClosureRepository extends JpaRepository<OrderClosure, Long> {
-  Optional<OrderClosure> findByOrderId(long orderId);
+    Optional<OrderClosure> findByOrderId(long orderId);
 }
