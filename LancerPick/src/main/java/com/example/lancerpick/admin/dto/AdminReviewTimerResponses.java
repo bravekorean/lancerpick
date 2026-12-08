@@ -1,5 +1,6 @@
 package com.example.lancerpick.admin.dto;
 
+import com.example.lancerpick.common.json.StrictJson;
 import com.example.lancerpick.admin.dto.AdminInquiryResponses.Party;
 import java.time.OffsetDateTime;
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -19,5 +20,5 @@ public final class AdminReviewTimerResponses {
             Party seller) {}
 
     /** 해제 사유. 공백 정리·1~1000자 검사는 ReviewTimerService.adminStop이 한다. */
-    public record StopRequest(@JsonDeserialize(using = AdminRequestJson.StringValue.class) String reason) {}
+    public record StopRequest(@JsonDeserialize(using = StrictJson.StringValue.class) String reason) {}
 }

@@ -1,6 +1,6 @@
 package com.example.lancerpick.inquiry.dto;
 
-import com.example.lancerpick.order.dto.OrderRequestJson;
+import com.example.lancerpick.common.json.StrictJson;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
@@ -8,4 +8,4 @@ import tools.jackson.databind.annotation.JsonDeserialize;
  * 숫자·boolean을 문자열로 자동 변환하지 않도록 문자열 토큰만 받는다.
  */
 public record CreateCancellationReviewInquiryRequest(
-    @JsonDeserialize(using = OrderRequestJson.StringValue.class) String subject) {}
+    @JsonDeserialize(using = StrictJson.StringValue.class) String subject) {}

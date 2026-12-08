@@ -1,5 +1,6 @@
 package com.example.lancerpick.order.dto;
 
+import com.example.lancerpick.common.json.StrictJson;
 import com.example.lancerpick.common.exception.BusinessException;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -13,20 +14,20 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 
 public record CreateOrderRequest(
         @NotBlank
-        @JsonDeserialize(using = OrderRequestJson.StringValue.class)
+        @JsonDeserialize(using = StrictJson.StringValue.class)
         String productId,
 
         @NotNull
         @PositiveOrZero
-        @JsonDeserialize(using = OrderRequestJson.VersionValue.class)
+        @JsonDeserialize(using = StrictJson.VersionValue.class)
         Long expectedProductVersion,
 
         @NotBlank
-        @JsonDeserialize(using = OrderRequestJson.StringValue.class)
+        @JsonDeserialize(using = StrictJson.StringValue.class)
         String requirements,
 
         @NotBlank
-        @JsonDeserialize(using = OrderRequestJson.StringValue.class)
+        @JsonDeserialize(using = StrictJson.StringValue.class)
         String requestKey
 ) {
     public Long productIdAsLong() {
