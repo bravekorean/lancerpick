@@ -12,6 +12,7 @@ import com.example.lancerpick.admin.repository.AdminFinanceQueries.PaymentFilter
 import com.example.lancerpick.admin.repository.AdminFinanceQueries.TopupFilter;
 import com.example.lancerpick.admin.service.AdminFinanceQueryService;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.member.service.MemberService;
 import com.example.lancerpick.order.entity.Order;
@@ -264,7 +265,7 @@ class AdminFinanceQueryIntegrationTests {
         long id = pending(buyer);
         clock.now = BASE.plusSeconds(121);
         jdbc.update("UPDATE wallet_topups SET last_error_code='sensitive-provider-response' WHERE id=?", id);
-        doThrow(new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "TOPUP_DISABLED", "disabled"))
+        doThrow(new BusinessException(ErrorCode.TOPUP_DISABLED, "disabled"))
                 .when(gateway)
                 .requireAvailable();
         var result = service.topup(admin, id);

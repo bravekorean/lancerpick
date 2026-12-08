@@ -8,6 +8,7 @@ import com.example.lancerpick.admin.service.AdminActionLogService;
 import com.example.lancerpick.admin.service.AdminContractPdfQueryService;
 import com.example.lancerpick.admin.service.AdminReprocessingService;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.common.text.UuidText;
 import com.example.lancerpick.common.web.PageResponse;
@@ -137,6 +138,6 @@ public class AdminReprocessingController {
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "재처리 요청 키·사유·버전을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "재처리 요청 키·사유·버전을 확인해 주세요.");
     }
 }

@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.entity;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import jakarta.persistence.*;
 import java.net.URI;
@@ -9,7 +10,6 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import org.springframework.http.HttpStatus;
 
 /** 제출 원문만 보존한다. 결과물 URL에 접속하거나 파일을 가져오지 않는다. */
 @lombok.Getter
@@ -63,10 +63,10 @@ public class Delivery {
     }
 
     private static BusinessException invalidInput() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "납품 설명은 1~5000자, 회차는 1 또는 2여야 합니다.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "납품 설명은 1~5000자, 회차는 1 또는 2여야 합니다.");
     }
 
     private static BusinessException invalidUrl() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_URL", "결과물은 사용자 정보가 없는 유효한 HTTPS URL이어야 합니다.");
+        return new BusinessException(ErrorCode.INVALID_URL, "결과물은 사용자 정보가 없는 유효한 HTTPS URL이어야 합니다.");
     }
 }

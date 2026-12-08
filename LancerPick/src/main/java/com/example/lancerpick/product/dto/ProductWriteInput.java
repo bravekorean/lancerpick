@@ -1,10 +1,10 @@
 package com.example.lancerpick.product.dto;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.product.entity.Product;
 import java.util.Set;
-import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 /** JSON 원본 타입을 확인해 문자열 숫자 강제 변환·null·미정의 필드를 거절한다. */
@@ -90,6 +90,6 @@ public record ProductWriteInput(
     }
 
     public static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "상품 입력값과 JSON 형식을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "상품 입력값과 JSON 형식을 확인해 주세요.");
     }
 }

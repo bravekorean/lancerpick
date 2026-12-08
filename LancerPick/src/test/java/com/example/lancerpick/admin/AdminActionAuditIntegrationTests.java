@@ -14,6 +14,7 @@ import com.example.lancerpick.admin.service.AdminActionAuditService.BeginResult;
 import com.example.lancerpick.admin.service.AdminActionAuditService.Outcome;
 import com.example.lancerpick.admin.service.AdminActionEligibility;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
 import com.example.lancerpick.support.IntegrationTest;
@@ -31,7 +32,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.IllegalTransactionStateException;
@@ -176,7 +176,7 @@ class AdminActionAuditIntegrationTests {
     @Test
     void candidateFailureRollsBackAuditInsertion() {
         when(eligibility.requireEligible(admin, TOPUP_RECHECK, 123))
-                .thenThrow(new BusinessException(HttpStatus.CONFLICT, "ADMIN_ACTION_NOT_ELIGIBLE", "대상 아님"));
+                .thenThrow(new BusinessException(ErrorCode.ADMIN_ACTION_NOT_ELIGIBLE, "대상 아님"));
         fails(() -> begin(admin, 123, "확인", UUID.randomUUID()), "ADMIN_ACTION_NOT_ELIGIBLE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_action_logs WHERE admin_id=?", Long.class, admin))
                 .isZero();

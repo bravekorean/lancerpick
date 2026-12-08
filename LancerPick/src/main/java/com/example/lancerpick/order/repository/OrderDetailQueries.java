@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.repository;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.entity.QMember;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
 import com.example.lancerpick.order.dto.OrderDetailResponse.*;
@@ -12,7 +13,6 @@ import jakarta.persistence.EntityManager;
 import java.time.*;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -53,14 +53,12 @@ public class OrderDetailQueries {
                 .on(rev.orderId.eq(o.id))
                 .where(o.id.eq(orderId).and(o.buyerId.eq(memberId).or(o.sellerId.eq(memberId))))
                 .fetchOne();
-        if (row == null) throw new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문을 찾을 수 없습니다.");
+        if (row == null) throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다.");
         var order = row.get(o);
         var snap = row.get(s);
         var buyer = row.get(b);
         var vendor = row.get(seller);
-        if (snap == null)
-            throw new BusinessException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "주문 조건 기록을 확인해야 합니다.");
+        if (snap == null) throw new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "주문 조건 기록을 확인해야 합니다.");
         var d = QDelivery.delivery;
         var deliveries =
                 query

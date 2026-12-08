@@ -1,6 +1,7 @@
 package com.example.lancerpick.product.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
@@ -16,7 +17,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,11 +41,11 @@ public class ProductManagementService {
         var input = ProductWriteInput.parse(body, null);
         // 등록은 회원→상품 순서를 지키며 프로필과 회원 존재를 재확인한다.
         if (em.find(Member.class, memberId, LockModeType.PESSIMISTIC_WRITE) == null)
-            throw new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
         if (sanctions.restriction(memberId).blocksNewActivity())
-            throw new BusinessException(HttpStatus.FORBIDDEN, "MEMBER_RESTRICTED", "이용 제한 중에는 새 상품을 등록할 수 없습니다.");
+            throw new BusinessException(ErrorCode.MEMBER_RESTRICTED, "이용 제한 중에는 새 상품을 등록할 수 없습니다.");
         if (em.find(SellerProfile.class, memberId) == null)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "SELLER_PROFILE_REQUIRED", "판매자 프로필을 먼저 등록해 주세요.");
+            throw new BusinessException(ErrorCode.SELLER_PROFILE_REQUIRED, "판매자 프로필을 먼저 등록해 주세요.");
         category(input.categoryId());
         requireOrderablePrice(input.priceAmount());
         Product product = Product.create(memberId, input, now());
@@ -59,8 +59,7 @@ public class ProductManagementService {
         long expected = ProductWriteInput.version(body);
         Product product = owned(memberId, id, true);
         if (product.getVersion() != expected)
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT", "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
+            throw new BusinessException(ErrorCode.PRODUCT_VERSION_CONFLICT, "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
         var input = ProductWriteInput.parse(body, product);
         category(input.categoryId());
         if ("ON_SALE".equals(product.getSaleStatus())) requireOrderablePrice(input.priceAmount());
@@ -75,8 +74,7 @@ public class ProductManagementService {
         Product product = owned(memberId, id, true);
         // 같은 상태를 요청해도 조회 버전이 현재 버전과 일치해야 한다.
         if (product.getVersion() != input.expectedVersion()) {
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT", "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
+            throw new BusinessException(ErrorCode.PRODUCT_VERSION_CONFLICT, "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
         }
         if ("ON_SALE".equals(input.saleStatus())) requireOrderablePrice(product.getPrice());
         product.changeSaleStatus(input.saleStatus(), now());
@@ -89,7 +87,7 @@ public class ProductManagementService {
         Product product =
                 lock ? em.find(Product.class, parsed, LockModeType.PESSIMISTIC_WRITE) : em.find(Product.class, parsed);
         if (product == null || product.getSellerId() != memberId)
-            throw new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "상품을 찾을 수 없습니다.");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "상품을 찾을 수 없습니다.");
         return product;
     }
     /**
@@ -100,8 +98,7 @@ public class ProductManagementService {
         Long minimum = NewOrderPolicy.minimumAmount(newOrderPolicy.current());
         if (minimum != null && price < minimum) {
             throw new BusinessException(
-                    HttpStatus.BAD_REQUEST,
-                    "PRODUCT_PRICE_BELOW_ORDER_MINIMUM",
+                    ErrorCode.PRODUCT_PRICE_BELOW_ORDER_MINIMUM,
                     "판매 중인 상품 가격은 %,d원 이상이어야 합니다. 가격을 올리거나 판매를 중지해 주세요.".formatted(minimum));
         }
     }

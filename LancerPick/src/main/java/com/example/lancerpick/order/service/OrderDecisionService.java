@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.notification.service.OrderEventPublisher;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
@@ -11,7 +12,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +44,7 @@ public class OrderDecisionService {
         if (!order.isContractPolicy())
             com.example.lancerpick.common.policy.TradePolicyVersion.requireLegacyCommand(order.getPolicyVersion());
         if (!order.getSellerId().equals(memberId)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "판매자만 수락·거절할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "판매자만 수락·거절할 수 있습니다.");
         }
         // U7: 수락만 새 거래 시작이다. 거절은 제한 중에도 허용한다. 판매자 회원 잠금(lockParticipantOrder) 뒤에 검사한다.
         if (accept) restrictions.requireSellerCanAccept(memberId);
@@ -64,6 +64,6 @@ public class OrderDecisionService {
     }
 
     private static BusinessException invalidId() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 ID는 양의 정수 범위여야 합니다.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 ID는 양의 정수 범위여야 합니다.");
     }
 }

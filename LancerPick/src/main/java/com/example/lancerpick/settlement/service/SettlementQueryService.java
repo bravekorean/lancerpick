@@ -1,6 +1,7 @@
 package com.example.lancerpick.settlement.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.settlement.dto.SettlementResponse;
 import com.example.lancerpick.settlement.dto.SettlementSummaryResponse;
@@ -14,7 +15,6 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +38,7 @@ public class SettlementQueryService {
     public PageResponse<SettlementResponse> list(
             long member, int page, int size, String from, String to, String sort, String q) {
         if (!PageResponse.isValidRequest(page, size)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "페이지를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "페이지를 확인해 주세요.");
         }
         var condition = condition(member, from, to, sort, q);
         long total = queries.count(condition);
@@ -138,7 +138,7 @@ public class SettlementQueryService {
     }
 
     private static BusinessException invalidCondition() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "판매 수익 조회 조건을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "판매 수익 조회 조건을 확인해 주세요.");
     }
 
     private static long safe(BigDecimal value) {

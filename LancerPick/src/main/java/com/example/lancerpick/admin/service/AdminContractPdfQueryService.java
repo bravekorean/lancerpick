@@ -3,6 +3,7 @@ package com.example.lancerpick.admin.service;
 import com.example.lancerpick.admin.dto.AdminContractPdfResponse;
 import com.example.lancerpick.admin.dto.AdminContractPdfResponse.*;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.contract.entity.OrderContract;
@@ -18,7 +19,6 @@ import java.time.*;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,12 +54,12 @@ public class AdminContractPdfQueryService {
 
     /** version 생략 시 현재 계약, 지정 시 해당 버전의 메타데이터를 조회한다. */
     public AdminContractPdfResponse inspect(long adminId, long orderId, Integer version) {
-        if (adminId < 1) throw error(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+        if (adminId < 1) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
         var role = members.findRoleById(adminId)
-                .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
-        if (role != MemberRole.ADMIN) throw error(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 조회할 수 있습니다.");
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
+        if (role != MemberRole.ADMIN) throw new BusinessException(ErrorCode.FORBIDDEN, "관리자만 조회할 수 있습니다.");
         if (orderId < 1 || (version != null && version < 1))
-            throw error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "조회 조건을 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "조회 조건을 확인해 주세요.");
         var order = orders.findById(orderId)
                 .filter(o -> TradePolicyVersion.isContract(o.getPolicyVersion()))
                 .orElseThrow(AdminContractPdfQueryService::missing);
@@ -128,10 +128,6 @@ public class AdminContractPdfQueryService {
     }
 
     private static BusinessException missing() {
-        return error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "계약서를 찾을 수 없습니다.");
-    }
-
-    private static BusinessException error(HttpStatus status, String code, String message) {
-        return new BusinessException(status, code, message);
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "계약서를 찾을 수 없습니다.");
     }
 }

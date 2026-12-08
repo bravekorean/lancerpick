@@ -10,13 +10,13 @@ import com.example.lancerpick.admin.service.*;
 import com.example.lancerpick.admin.service.AdminActionAuditService.BeginResult;
 import com.example.lancerpick.admin.service.AdminActionAuditService.Outcome;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.contract.service.ContractDocumentService;
 import com.example.lancerpick.wallet.service.AdminTopupRecheckService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.launch.JobRestartException;
-import org.springframework.http.HttpStatus;
 
 class AdminReprocessingServiceTests {
     private final AdminActionAuditService audit = mock(AdminActionAuditService.class);
@@ -55,8 +55,7 @@ class AdminReprocessingServiceTests {
                 .thenReturn(new BeginResult(receipt, true));
         when(batch.recoverAndRestart(1, 3, 2))
                 .thenReturn(Outcome.BATCH_RECOVER_RESTART_ACCEPTED)
-                .thenThrow(new BusinessException(
-                        org.springframework.http.HttpStatus.CONFLICT, "ADMIN_ACTION_NOT_ELIGIBLE", "x"))
+                .thenThrow(new BusinessException(ErrorCode.ADMIN_ACTION_NOT_ELIGIBLE, "x"))
                 .thenThrow(new IllegalStateException("private-database-details"));
         service.recoverAndRestartTopupRecovery(1, 2, "사유", key);
         verify(audit).complete(3, Outcome.BATCH_RECOVER_RESTART_ACCEPTED);
@@ -75,7 +74,7 @@ class AdminReprocessingServiceTests {
 
     @Test
     void pdfDefiniteRenderFailureAndUncertainCommitHaveDifferentResults() {
-        doThrow(new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "CONTRACT_GENERATION_FAILED", "private"))
+        doThrow(new BusinessException(ErrorCode.CONTRACT_GENERATION_FAILED, "private"))
                 .when(documents)
                 .generateForAdmin(1, 3, 2);
         service.regenerateContractPdf(1, 2, "사유", key);

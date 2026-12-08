@@ -1,6 +1,7 @@
 package com.example.lancerpick.product.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.entity.Member;
@@ -14,7 +15,6 @@ import java.time.Clock;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +30,7 @@ public class ProductFavoriteService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<ProductSummaryResponse> list(long memberId, int page, int size) {
         if (!PageResponse.isValidRequest(page, size)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "페이지는 0 이상, 조회 개수는 1~100이어야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "페이지는 0 이상, 조회 개수는 1~100이어야 합니다.");
         }
         long count = queries.count(memberId);
         long offset = (long) page * size;
@@ -49,7 +49,7 @@ public class ProductFavoriteService {
         lockMember(memberId);
         var product = entityManager.find(Product.class, productId, LockModeType.PESSIMISTIC_READ);
         if (product == null || product.isHidden() || !"ON_SALE".equals(product.getSaleStatus())) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "상품을 찾을 수 없습니다.");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "상품을 찾을 수 없습니다.");
         }
         var key = new ProductFavorite.Key(memberId, productId);
         if (entityManager.find(ProductFavorite.class, key) == null) {
@@ -68,7 +68,7 @@ public class ProductFavoriteService {
     private void lockMember(long memberId) {
         // Serialize a member's writes before checking whether the relation already exists.
         if (entityManager.find(Member.class, memberId, LockModeType.PESSIMISTIC_WRITE) == null) {
-            throw new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
         }
     }
 }

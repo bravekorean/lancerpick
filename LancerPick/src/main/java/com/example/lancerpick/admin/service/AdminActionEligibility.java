@@ -2,10 +2,10 @@ package com.example.lancerpick.admin.service;
 
 import com.example.lancerpick.admin.entity.AdminAction;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.contract.repository.OrderContractRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /** 기존 운영 조회의 후보 판단을 재사용한다. 실행 처리권은 각 업무가 다시 검사해야 한다. */
@@ -38,8 +38,8 @@ public class AdminActionEligibility {
             case CONTRACT_PDF_REGENERATE -> {
                 var contract = contracts
                         .findById(targetId)
-                        .orElseThrow(() -> new BusinessException(
-                                HttpStatus.NOT_FOUND, "ADMIN_ACTION_TARGET_NOT_FOUND", "재처리 대상을 찾을 수 없습니다."));
+                        .orElseThrow(() ->
+                                new BusinessException(ErrorCode.ADMIN_ACTION_TARGET_NOT_FOUND, "재처리 대상을 찾을 수 없습니다."));
                 var inspected = pdf.inspect(adminId, contract.getOrderId(), contract.getVersion());
                 require(inspected.generationCandidate().eligible());
                 return contract.getOrderId();
@@ -50,7 +50,6 @@ public class AdminActionEligibility {
 
     private void require(boolean eligible) {
         if (!eligible)
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "ADMIN_ACTION_NOT_ELIGIBLE", "현재 재처리할 수 없는 대상입니다. 대상 상태를 다시 조회해 주세요.");
+            throw new BusinessException(ErrorCode.ADMIN_ACTION_NOT_ELIGIBLE, "현재 재처리할 수 없는 대상입니다. 대상 상태를 다시 조회해 주세요.");
     }
 }

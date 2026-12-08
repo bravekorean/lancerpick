@@ -6,6 +6,7 @@ import com.example.lancerpick.auth.mail.AccountMailDispatcher;
 import com.example.lancerpick.auth.mail.PasswordResetMailContent;
 import com.example.lancerpick.auth.repository.AccountChallengeRepository;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.dto.EmailRules;
 import com.example.lancerpick.member.entity.Member;
@@ -17,7 +18,6 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -151,10 +151,10 @@ public class PasswordResetService {
     private static BusinessException rejected(String reason, Long challengeId) {
         log.info("password reset rejected reason={} challengeId={}", reason, challengeId);
         return new BusinessException(
-                HttpStatus.BAD_REQUEST, "PASSWORD_RESET_TOKEN_INVALID", "유효하지 않거나 만료된 링크입니다. 비밀번호 재설정을 다시 요청해 주세요.");
+                ErrorCode.PASSWORD_RESET_TOKEN_INVALID, "유효하지 않거나 만료된 링크입니다. 비밀번호 재설정을 다시 요청해 주세요.");
     }
 
     private static BusinessException invalidEmail() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력값을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "입력값을 확인해 주세요.");
     }
 }

@@ -5,6 +5,7 @@ import com.example.lancerpick.admin.dto.AdminMemberResponses.Sanction;
 import com.example.lancerpick.admin.dto.AdminMemberResponses.Summary;
 import com.example.lancerpick.admin.repository.AdminMemberQueries;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.entity.SanctionKind;
@@ -13,7 +14,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -96,10 +96,10 @@ public class AdminMemberService {
     }
 
     private static BusinessException missing() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "회원을 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "회원을 찾을 수 없습니다.");
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "회원 조회 조건을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "회원 조회 조건을 확인해 주세요.");
     }
 }

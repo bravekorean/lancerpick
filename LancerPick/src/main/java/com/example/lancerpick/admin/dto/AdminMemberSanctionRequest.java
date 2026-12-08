@@ -1,6 +1,7 @@
 package com.example.lancerpick.admin.dto;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.json.StrictJson;
 import com.example.lancerpick.common.text.UuidText;
 import com.example.lancerpick.member.entity.SanctionKind;
@@ -9,7 +10,6 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 /** JSON 형식과 업무 값은 분리해 검증한다. 날짜는 오프셋을 포함한 ISO 시각만 허용한다. */
@@ -52,6 +52,6 @@ public record AdminMemberSanctionRequest(
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "제재 종류·종료 시각·요청 키를 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "제재 종류·종료 시각·요청 키를 확인해 주세요.");
     }
 }

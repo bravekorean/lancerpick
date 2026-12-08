@@ -3,6 +3,7 @@ package com.example.lancerpick.chat.service;
 import com.example.lancerpick.chat.dto.ChatThreadResponse;
 import com.example.lancerpick.chat.repository.OrderChatThreadQueries;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.web.PageResponse;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.OptionalLong;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +28,7 @@ public class OrderChatThreadQueryService {
         if (keyword != null && keyword.isEmpty()) keyword = null;
         if (!PageResponse.isValidRequest(page, size)
                 || (keyword != null && keyword.codePointCount(0, keyword.length()) > 100)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "대화 목록 조회 조건을 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "대화 목록 조회 조건을 확인해 주세요.");
         }
         boolean number = keyword != null && keyword.matches("[0-9]+");
         var id = number ? positiveId(keyword) : OptionalLong.empty();

@@ -4,13 +4,13 @@ import com.example.lancerpick.admin.dto.AdminOutboxResponses.OutboxIssue;
 import com.example.lancerpick.admin.repository.AdminOutboxQueries;
 import com.example.lancerpick.admin.repository.AdminOutboxQueries.Issue;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,13 +28,12 @@ public class AdminOutboxService {
     @Transactional(readOnly = true)
     public PageResponse<OutboxIssue> issues(long adminId, String status, Long orderId, int page, int size) {
         var admin = members.findById(adminId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 알림 처리 상태를 조회할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "관리자만 알림 처리 상태를 조회할 수 있습니다.");
         Issue issue = parse(status);
         if (orderId != null && orderId <= 0)
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 번호를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 번호를 확인해 주세요.");
         long total = queries.count(issue, orderId);
         long offset = (long) page * size;
         List<OutboxIssue> items = offset >= total ? List.of() : queries.find(issue, orderId, size, offset);
@@ -45,6 +44,6 @@ public class AdminOutboxService {
     private static Issue parse(String status) {
         if (status == null || status.equals("FAILED")) return Issue.FAILED;
         if (status.equals("RETRYING")) return Issue.RETRYING;
-        throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "조회 상태를 확인해 주세요.");
+        throw new BusinessException(ErrorCode.VALIDATION_FAILED, "조회 상태를 확인해 주세요.");
     }
 }

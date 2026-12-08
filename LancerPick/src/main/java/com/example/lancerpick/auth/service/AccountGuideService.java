@@ -4,6 +4,7 @@ import com.example.lancerpick.auth.mail.AccountGuideMailContent;
 import com.example.lancerpick.auth.mail.AccountMail;
 import com.example.lancerpick.auth.mail.AccountMailDispatcher;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.dto.EmailRules;
 import com.example.lancerpick.member.repository.MemberRepository;
@@ -12,7 +13,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -79,6 +79,6 @@ public class AccountGuideService {
     }
 
     private static BusinessException invalidEmail() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력값을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "입력값을 확인해 주세요.");
     }
 }

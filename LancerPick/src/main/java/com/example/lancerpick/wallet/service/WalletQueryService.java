@@ -1,6 +1,7 @@
 package com.example.lancerpick.wallet.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.wallet.dto.WalletBalanceResponse;
 import com.example.lancerpick.wallet.dto.WalletEntryResponse;
@@ -11,7 +12,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +36,7 @@ public class WalletQueryService {
     public PageResponse<WalletEntryResponse> getEntries(long authenticatedMemberId, int page, int size) {
         requireValidMemberId(authenticatedMemberId);
         if (!PageResponse.isValidRequest(page, size)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "페이지 범위를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "페이지 범위를 확인해 주세요.");
         }
         // 조회 대상 지갑이 없더라도 자동 생성하거나 적립금을 지급하지 않는다.
         if (!wallets.existsById(authenticatedMemberId)) throw walletNotFound();
@@ -64,11 +64,11 @@ public class WalletQueryService {
 
     private static void requireValidMemberId(long memberId) {
         if (memberId <= 0) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "회원 ID를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "회원 ID를 확인해 주세요.");
         }
     }
 
     private static BusinessException walletNotFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "지갑을 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "지갑을 찾을 수 없습니다.");
     }
 }

@@ -1,6 +1,7 @@
 package com.example.lancerpick.product.controller;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.product.dto.ProductSummaryResponse;
@@ -8,7 +9,6 @@ import com.example.lancerpick.product.service.ProductFavoriteService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -54,7 +54,7 @@ public class ProductFavoriteController {
 
     private static long positive(long id) {
         if (id <= 0) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "올바른 상품 번호가 아닙니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "올바른 상품 번호가 아닙니다.");
         }
         return id;
     }

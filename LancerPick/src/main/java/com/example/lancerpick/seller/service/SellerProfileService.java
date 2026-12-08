@@ -1,6 +1,7 @@
 package com.example.lancerpick.seller.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
@@ -14,7 +15,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +46,7 @@ public class SellerProfileService {
         Member member = entityManager.find(Member.class, memberId, LockModeType.PESSIMISTIC_WRITE);
 
         if (member == null) {
-            throw new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
         }
 
         LocalDateTime now = UtcTimes.nowMicros(clock);
@@ -110,11 +110,11 @@ public class SellerProfileService {
     }
 
     private static BusinessException invalidId() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "판매자 번호는 양의 정수 범위여야 합니다.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "판매자 번호는 양의 정수 범위여야 합니다.");
     }
 
     private static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "판매자 프로필을 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "판매자 프로필을 찾을 수 없습니다.");
     }
 
     public record SaveResult(SellerProfileResponse profile, boolean created) {}

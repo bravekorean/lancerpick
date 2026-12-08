@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.entity;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,7 +14,6 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import org.springframework.http.HttpStatus;
 
 /** 발생한 행동과 당시 주문 상태를 기록하며 수정 메서드를 제공하지 않는다. */
 @lombok.Getter
@@ -88,7 +88,7 @@ public class OrderHistory {
     }
 
     private static BusinessException invalidInput(String message) {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message);
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, message);
     }
 
     public static OrderHistory accepted(Long orderId, Long sellerId, LocalDateTime at) {

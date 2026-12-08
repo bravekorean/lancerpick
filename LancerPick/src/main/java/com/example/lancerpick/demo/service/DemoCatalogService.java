@@ -1,6 +1,7 @@
 package com.example.lancerpick.demo.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.demo.dto.DemoCatalogResponse.Category;
@@ -9,7 +10,6 @@ import com.example.lancerpick.demo.dto.DemoCatalogResponse.Seller;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -38,7 +38,7 @@ public class DemoCatalogService {
         if (query.codePointCount(0, query.length()) > 100
                 || !PageResponse.isValidRequest(page, size)
                 || (categoryId != null && !categoryId.matches("[1-9][0-9]{0,18}"))) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "검색 조건과 페이지 범위를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "검색 조건과 페이지 범위를 확인해 주세요.");
         }
         // 예제는 불변 메모리 데이터다. 실제 상품 담당자는 DB 조회·설명 검색·정규화를 구현한다.
         var filtered = products.stream()

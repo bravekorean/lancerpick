@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.lancerpick.common.exception.ApiExceptionHandler;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.security.AuthenticatedMember;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.common.security.SecurityConfig;
@@ -28,7 +29,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.ActiveProfiles;
@@ -158,8 +158,7 @@ class WalletControllerTests {
 
     @Test
     void missingWalletIsNotConvertedToZeroBalance() throws Exception {
-        when(wallets.getBalance(37L))
-                .thenThrow(new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "지갑을 찾을 수 없습니다."));
+        when(wallets.getBalance(37L)).thenThrow(new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "지갑을 찾을 수 없습니다."));
         mvc.perform(get("/api/me/wallet").with(authentication(member(37L))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))

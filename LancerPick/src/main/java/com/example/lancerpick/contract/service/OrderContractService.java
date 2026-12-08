@@ -1,6 +1,7 @@
 package com.example.lancerpick.contract.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.contract.dto.ContractResponse;
 import com.example.lancerpick.contract.entity.*;
@@ -18,7 +19,6 @@ import java.time.*;
 import java.util.*;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -85,11 +85,11 @@ public class OrderContractService {
     public ContractResponse prepare(long memberId, long orderId, int expectedVersion, String specialTerms) {
         var order = lock(memberId, orderId, OrderStatus.AWAITING_CONTRACT);
         if (!order.getSellerId().equals(memberId))
-            throw error(HttpStatus.FORBIDDEN, "FORBIDDEN", "판매자만 초안을 작성할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "판매자만 초안을 작성할 수 있습니다.");
         // 보안 잠금 판매자의 거래 진전 명령은 회원 잠금 아래 재검사한다(인증 필터를 통과한 진행 중 요청 포함).
         locks.requireNotSecurityLocked(memberId);
         if (specialTerms == null || specialTerms.codePointCount(0, specialTerms.length()) > 5000 || expectedVersion < 0)
-            throw error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "특약은 5000자 이하여야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "특약은 5000자 이하여야 합니다.");
         var snapshot = snapshots.findById(orderId).orElseThrow(() -> conflict("주문 조건이 없습니다."));
         var split = installments(order);
         var content = new LinkedHashMap<String, Object>();
@@ -189,8 +189,8 @@ public class OrderContractService {
     private static ContractPaymentPolicy.Installments installments(Order order) {
         long total = order.getPriceAmount();
         if (total < ContractPaymentPolicy.MIN_TOTAL || total > ContractPaymentPolicy.MAX_TOTAL)
-            throw error(
-                    HttpStatus.CONFLICT, "CONTRACT_MINIMUM_AMOUNT_NOT_MET", "계약 금액은 10,000원 이상 1,000,000원 이하여야 합니다.");
+            throw new BusinessException(
+                    ErrorCode.CONTRACT_MINIMUM_AMOUNT_NOT_MET, "계약 금액은 10,000원 이상 1,000,000원 이하여야 합니다.");
         return ContractPaymentPolicy.installments(total);
     }
 
@@ -239,22 +239,17 @@ public class OrderContractService {
 
     private static byte[] parseHash(String value) {
         if (value == null || !value.matches("[0-9a-f]{64}"))
-            throw error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "해시는 64자리 소문자 16진수여야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "해시는 64자리 소문자 16진수여야 합니다.");
         return HexFormat.of().parseHex(value);
     }
 
     private String partyName(Long memberId) {
         return members.findById(memberId)
-                .orElseThrow(
-                        () -> error(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "거래 당사자 기록을 확인해야 합니다."))
+                .orElseThrow(() -> new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "거래 당사자 기록을 확인해야 합니다."))
                 .getDisplayName();
     }
 
     private static BusinessException conflict(String message) {
-        return error(HttpStatus.CONFLICT, "CONTRACT_CONFLICT", message);
-    }
-
-    private static BusinessException error(HttpStatus status, String code, String message) {
-        return new BusinessException(status, code, message);
+        return new BusinessException(ErrorCode.CONTRACT_CONFLICT, message);
     }
 }

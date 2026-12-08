@@ -2,6 +2,7 @@ package com.example.lancerpick.chat.repository;
 
 import com.example.lancerpick.chat.entity.QOrderChatMessage;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.entity.QMember;
 import com.example.lancerpick.order.entity.OrderStatus;
 import com.example.lancerpick.order.entity.QOrder;
@@ -12,7 +13,6 @@ import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -102,8 +102,7 @@ public class OrderChatThreadQueries {
                 .map(row -> {
                     if (row.get(s.productTitleSnapshot) == null
                             || (row.get(o.chatSequence) > 0 && row.get(last.sequence) == null)) {
-                        throw new BusinessException(
-                                HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "주문 대화 기록을 확인해야 합니다.");
+                        throw new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "주문 대화 기록을 확인해야 합니다.");
                     }
                     var lastAt = row.get(last.createdAt);
                     return new Row(

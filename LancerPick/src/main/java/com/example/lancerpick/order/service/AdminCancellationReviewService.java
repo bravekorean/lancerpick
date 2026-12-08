@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.inquiry.entity.SupportInquiry;
@@ -21,7 +22,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,17 +64,15 @@ public class AdminCancellationReviewService {
     private AdminCancellationReviewResponse review(long adminId, long inquiryId, Decision decision, String rawReason) {
         String reason = rawReason == null ? "" : TextNormalizer.normalize(rawReason);
         if (inquiryId < 1 || reason.isEmpty() || reason.codePointCount(0, reason.length()) > 1000)
-            throw new BusinessException(
-                    HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "문의 ID와 처리 사유(공백 정리 후 1~1000자)를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "문의 ID와 처리 사유(공백 정리 후 1~1000자)를 확인해 주세요.");
         var admin = orders.findActorForShare(adminId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 취소 요청을 검토할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "관리자만 취소 요청을 검토할 수 있습니다.");
         // 문의의 주문 ID는 바뀌지 않으므로 잠금 없이 읽고, 주문을 먼저 잠근 뒤 문의를 잠가 다시 확인한다.
         var target = inquiries.findTarget(inquiryId).orElseThrow(AdminCancellationReviewService::notFound);
         if (!SupportInquiry.CANCELLATION_REVIEW.equals(target.getType()))
-            throw conflict("INQUIRY_NOT_CANCELLATION_REVIEW", "취소 검토 문의가 아닙니다.");
+            throw new BusinessException(ErrorCode.INQUIRY_NOT_CANCELLATION_REVIEW, "취소 검토 문의가 아닙니다.");
         var order =
                 orders.findForSystemUpdate(target.getOrderId()).orElseThrow(AdminCancellationReviewService::integrity);
         var inquiry = inquiries.findForUpdate(inquiryId).orElseThrow(AdminCancellationReviewService::integrity);
@@ -86,10 +84,11 @@ public class AdminCancellationReviewService {
             throw integrity();
         if (!inquiry.isOpen()) return closedResult(order, inquiry, request, decision);
         if (request.getStatus() != CancellationRequestStatus.PENDING)
-            throw conflict("REQUEST_ALREADY_RESOLVED", "취소 요청이 이미 처리되었습니다. 문의를 확인해 주세요.");
-        if (!order.isFullFunding()) throw conflict("ORDER_POLICY_NOT_READY", "결제 금액 보관 정책 주문만 관리자 취소 검토를 지원합니다.");
+            throw new BusinessException(ErrorCode.REQUEST_ALREADY_RESOLVED, "취소 요청이 이미 처리되었습니다. 문의를 확인해 주세요.");
+        if (!order.isFullFunding())
+            throw new BusinessException(ErrorCode.ORDER_POLICY_NOT_READY, "결제 금액 보관 정책 주문만 관리자 취소 검토를 지원합니다.");
         if (order.getPaidAt() == null || !order.getStatus().isWorkOpen())
-            throw conflict("ORDER_STATE_CONFLICT", "결제 후 미완료 주문만 처리할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "결제 후 미완료 주문만 처리할 수 있습니다.");
         if (requests.findByOrderIdAndStatus(order.getId(), CancellationRequestStatus.PENDING)
                         .size()
                 != 1) throw integrity();
@@ -122,7 +121,7 @@ public class AdminCancellationReviewService {
             Order order, SupportInquiry inquiry, CancellationRequest request, Decision decision) {
         if (!"ADMIN".equals(request.getResolutionSource())
                 || !decision.name().equals(request.getStatus().name()))
-            throw conflict("INQUIRY_CLOSED", "이미 종료된 문의입니다.");
+            throw new BusinessException(ErrorCode.INQUIRY_CLOSED, "이미 종료된 문의입니다.");
         return result(order, inquiry, request);
     }
 
@@ -148,15 +147,10 @@ public class AdminCancellationReviewService {
     }
 
     private static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "문의를 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "문의를 찾을 수 없습니다.");
     }
 
     private static BusinessException integrity() {
-        return new BusinessException(
-                HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "문의·취소 요청 기록을 확인해야 합니다.");
-    }
-
-    private static BusinessException conflict(String code, String message) {
-        return new BusinessException(HttpStatus.CONFLICT, code, message);
+        return new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "문의·취소 요청 기록을 확인해야 합니다.");
     }
 }

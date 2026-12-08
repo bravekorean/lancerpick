@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.time.UtcTimes;
@@ -24,7 +25,6 @@ import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,7 +64,7 @@ public class OrderCancellationService {
         boolean buyer = order.getBuyerId().equals(memberId);
         var payment = payments.findByOrderId(orderId);
         boolean paid = order.getPaidAt() != null;
-        if (buyer && paid) throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "결제 후에는 취소 요청을 제출해 주세요.");
+        if (buyer && paid) throw new BusinessException(ErrorCode.FORBIDDEN, "결제 후에는 취소 요청을 제출해 주세요.");
         if (order.getStatus() == OrderStatus.CANCELLED) {
             if (paid) {
                 var original = payment.orElseThrow(OrderCancellationService::integrity);
@@ -131,14 +131,14 @@ public class OrderCancellationService {
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 ID와 취소 사유를 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 ID와 취소 사유를 확인해 주세요.");
     }
 
     private static BusinessException integrity() {
-        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "취소·환불 기록을 확인해야 합니다.");
+        return new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "취소·환불 기록을 확인해야 합니다.");
     }
 
     private static BusinessException state() {
-        return new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "취소할 수 없는 주문 상태입니다.");
+        return new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "취소할 수 없는 주문 상태입니다.");
     }
 }

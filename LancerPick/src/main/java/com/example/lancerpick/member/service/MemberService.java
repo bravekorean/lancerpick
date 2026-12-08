@@ -4,6 +4,7 @@ import com.example.lancerpick.auth.entity.AccountChallenge;
 import com.example.lancerpick.auth.repository.AccountChallengeRepository;
 import com.example.lancerpick.auth.service.OneTimeTokens;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.dto.ChangePasswordRequest;
@@ -25,7 +26,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -115,8 +115,7 @@ public class MemberService {
             if (member.getDisplayNameChangedAt() != null
                     && now.isBefore(MemberChangePolicy.sixMonthsAfter(member.getDisplayNameChangedAt()))) {
                 throw new BusinessException(
-                        HttpStatus.CONFLICT,
-                        "DISPLAY_NAME_CHANGE_NOT_ALLOWED",
+                        ErrorCode.DISPLAY_NAME_CHANGE_NOT_ALLOWED,
                         "표시 이름은 변경 후 6개월이 지나면 다시 바꿀 수 있습니다. 내 정보를 새로고침해 변경 가능일을 확인해 주세요.");
             }
             member.changeDisplayName(displayName, now); // 트랜잭션 종료 시 변경 감지로 UPDATE
@@ -146,11 +145,11 @@ public class MemberService {
             throw authenticationRequired();
         }
         if (!currentPasswordMatches(request.currentPassword(), member.getPasswordHash())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "CURRENT_PASSWORD_INCORRECT", "현재 비밀번호가 올바르지 않습니다.");
+            throw new BusinessException(ErrorCode.CURRENT_PASSWORD_INCORRECT, "현재 비밀번호가 올바르지 않습니다.");
         }
         // 3)을 통과했으므로 현재 비밀번호 원문과 같으면 저장된 비밀번호와도 같다. 해시 비교를 한 번 더 하지 않는다.
         if (request.newPassword().equals(request.currentPassword())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_UNCHANGED", "새 비밀번호가 현재 비밀번호와 같습니다.");
+            throw new BusinessException(ErrorCode.PASSWORD_UNCHANGED, "새 비밀번호가 현재 비밀번호와 같습니다.");
         }
 
         LocalDateTime now = UtcTimes.nowMicros(clock);
@@ -174,7 +173,7 @@ public class MemberService {
     }
 
     private static BusinessException authenticationRequired() {
-        return new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+        return new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
     }
 
     private boolean hasSellerProfile(long memberId) {
@@ -219,17 +218,17 @@ public class MemberService {
     }
 
     private BusinessException invalidInput() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력값을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "입력값을 확인해 주세요.");
     }
 
     /** 가입 증명 오류는 원인과 상관없이 하나로 응답하고, 원인은 안전한 코드로 로그에만 남긴다(증명 원문 X). */
     private static BusinessException verificationInvalid(String reason, Long challengeId) {
         log.info("signup proof rejected reason={} challengeId={}", reason, challengeId);
         return new BusinessException(
-                HttpStatus.BAD_REQUEST, "EMAIL_VERIFICATION_INVALID", "이메일 인증이 만료됐거나 유효하지 않습니다. 인증 메일을 다시 요청해 주세요.");
+                ErrorCode.EMAIL_VERIFICATION_INVALID, "이메일 인증이 만료됐거나 유효하지 않습니다. 인증 메일을 다시 요청해 주세요.");
     }
 
     private BusinessException emailAlreadyExists() {
-        return new BusinessException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "이미 가입된 이메일입니다.");
+        return new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS, "이미 가입된 이메일입니다.");
     }
 }

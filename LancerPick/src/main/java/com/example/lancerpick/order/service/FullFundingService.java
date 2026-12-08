@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.notification.service.OrderEventPublisher;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
@@ -38,7 +39,6 @@ import java.time.ZoneOffset;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -79,7 +79,7 @@ public class FullFundingService {
                 .findById(orderId)
                 .filter(candidate -> (candidate.getBuyerId() == memberId || candidate.getSellerId() == memberId)
                         && candidate.isFullFunding())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다."));
         var existingPayment = records.findValidatedPayment(order);
         if (existingPayment.isEmpty()) {
             return new OrderFundsResponse("NOT_PAID", order.getPriceAmount(), 0, 0, null, null, null, null);
@@ -123,7 +123,7 @@ public class FullFundingService {
             var orderFunds = records.requireOrderFunds(order, payment);
             records.requirePaymentEntry(order, payment);
             if (payment.status() == PaymentStatus.REFUNDED) {
-                throw conflict("PAYMENT_ALREADY_REFUNDED", "이미 반환된 결제입니다.");
+                throw new BusinessException(ErrorCode.PAYMENT_ALREADY_REFUNDED, "이미 반환된 결제입니다.");
             }
             if (!(order.getStatus().isWorkOpen() || order.getStatus() == OrderStatus.COMPLETED)) {
                 throw integrityError();
@@ -230,7 +230,7 @@ public class FullFundingService {
         var pendingRequests =
                 cancellationRequestRepository.findByOrderIdAndStatus(orderId, CancellationRequestStatus.PENDING);
         if (pendingRequests.size() != 1) {
-            throw conflict("CANCELLATION_REQUEST_REQUIRED", "구매자의 취소 요청을 승인해 주세요.");
+            throw new BusinessException(ErrorCode.CANCELLATION_REQUEST_REQUIRED, "구매자의 취소 요청을 승인해 주세요.");
         }
         var request = pendingRequests.getFirst();
         if (request.getRequestedBy() != order.getBuyerId()) {
@@ -393,7 +393,7 @@ public class FullFundingService {
 
     private void requireFullFunding(Order order) {
         if (!order.isFullFunding()) {
-            throw conflict("ORDER_POLICY_NOT_READY", "결제 금액 보관 정책 주문이 아닙니다.");
+            throw new BusinessException(ErrorCode.ORDER_POLICY_NOT_READY, "결제 금액 보관 정책 주문이 아닙니다.");
         }
         FullFundingPolicy.requireAmount(order.getPriceAmount());
     }
@@ -408,7 +408,7 @@ public class FullFundingService {
         if (!cancellationRequestRepository
                 .findByOrderIdAndStatus(order.getId(), CancellationRequestStatus.PENDING)
                 .isEmpty()) {
-            throw conflict("CANCELLATION_PENDING", "대기 중인 취소 요청을 먼저 처리해 주세요.");
+            throw new BusinessException(ErrorCode.CANCELLATION_PENDING, "대기 중인 취소 요청을 먼저 처리해 주세요.");
         }
     }
 
@@ -423,16 +423,12 @@ public class FullFundingService {
 
     private static void requireRole(boolean allowed) {
         if (!allowed) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "처리 권한이 없습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "처리 권한이 없습니다.");
         }
     }
 
-    private static BusinessException conflict(String code, String message) {
-        return new BusinessException(HttpStatus.CONFLICT, code, message);
-    }
-
     private static BusinessException invalidState() {
-        return conflict("ORDER_STATE_CONFLICT", "현재 주문 상태에서 처리할 수 없습니다.");
+        return new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "현재 주문 상태에서 처리할 수 없습니다.");
     }
 
     private static BusinessException integrityError() {

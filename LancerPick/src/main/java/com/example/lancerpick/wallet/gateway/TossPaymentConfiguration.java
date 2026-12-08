@@ -1,6 +1,7 @@
 package com.example.lancerpick.wallet.gateway;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -8,7 +9,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
@@ -60,8 +60,7 @@ public class TossPaymentConfiguration {
             }
 
             private BusinessException unavailable() {
-                return new BusinessException(
-                        HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_PROVIDER_UNAVAILABLE", "토스 테스트 충전이 활성화되지 않았습니다.");
+                return new BusinessException(ErrorCode.PAYMENT_PROVIDER_UNAVAILABLE, "토스 테스트 충전이 활성화되지 않았습니다.");
             }
         };
     }

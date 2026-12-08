@@ -1,11 +1,11 @@
 package com.example.lancerpick.admin.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,10 +49,10 @@ public class AdminAuthorization {
     }
 
     private static BusinessException authenticationRequired() {
-        return new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+        return new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
     }
 
     private static BusinessException forbidden(String message) {
-        return new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", message);
+        return new BusinessException(ErrorCode.FORBIDDEN, message);
     }
 }

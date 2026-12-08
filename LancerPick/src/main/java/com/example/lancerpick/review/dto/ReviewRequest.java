@@ -1,7 +1,7 @@
 package com.example.lancerpick.review.dto;
 
 import com.example.lancerpick.common.exception.BusinessException;
-import org.springframework.http.HttpStatus;
+import com.example.lancerpick.common.exception.ErrorCode;
 import tools.jackson.databind.JsonNode;
 
 public record ReviewRequest(Integer rating, String content) {
@@ -18,6 +18,6 @@ public record ReviewRequest(Integer rating, String content) {
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "별점은 정수, 후기 글은 문자열로 입력해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "별점은 정수, 후기 글은 문자열로 입력해 주세요.");
     }
 }

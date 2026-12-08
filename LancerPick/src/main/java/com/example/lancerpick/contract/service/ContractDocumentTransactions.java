@@ -3,6 +3,7 @@ package com.example.lancerpick.contract.service;
 import com.example.lancerpick.admin.entity.AdminAction;
 import com.example.lancerpick.admin.service.AdminActionExecutionGuard;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.contract.dto.ContractResponse;
@@ -17,7 +18,6 @@ import java.time.*;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
@@ -114,7 +114,7 @@ public class ContractDocumentTransactions {
     public Claim claim(long memberId, long orderId, int version) {
         var order = owned(memberId, orderId, true);
         if (!order.getSellerId().equals(memberId))
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "판매자만 계약서를 생성할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "판매자만 계약서를 생성할 수 있습니다.");
         return claim(memberId, order, version, false);
     }
 
@@ -209,10 +209,8 @@ public class ContractDocumentTransactions {
 
     private Order adminOwned(long adminId, long orderId) {
         var member = orders.findActorForShare(adminId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
-        if (member.getRole() != MemberRole.ADMIN)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자 권한이 필요합니다.");
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
+        if (member.getRole() != MemberRole.ADMIN) throw new BusinessException(ErrorCode.FORBIDDEN, "관리자 권한이 필요합니다.");
         var order = orders.findForSystemUpdate(orderId).orElseThrow(ContractDocumentTransactions::missing);
         if (!TradePolicyVersion.isContract(order.getPolicyVersion())) throw missing();
         return order;
@@ -246,10 +244,10 @@ public class ContractDocumentTransactions {
     }
 
     private static BusinessException missing() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "계약서를 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "계약서를 찾을 수 없습니다.");
     }
 
     private static BusinessException conflict(String text) {
-        return new BusinessException(HttpStatus.CONFLICT, "CONTRACT_CONFLICT", text);
+        return new BusinessException(ErrorCode.CONTRACT_CONFLICT, text);
     }
 }

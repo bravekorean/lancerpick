@@ -8,6 +8,7 @@ import com.example.lancerpick.chat.event.ChatMessageStored;
 import com.example.lancerpick.chat.repository.OrderChatMessageQueries;
 import com.example.lancerpick.chat.repository.OrderChatMessageRepository;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.text.UuidText;
 import com.example.lancerpick.common.time.UtcTimes;
@@ -22,7 +23,6 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -99,12 +99,12 @@ public class OrderChatService {
         var existing = messageRepository.findByOrderIdAndSenderIdAndClientMessageId(orderId, memberId, clientMessageId);
         if (existing.isPresent()) {
             if (!existing.get().getContent().equals(content)) {
-                throw new BusinessException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "다른 메시지에 사용한 요청 키입니다.");
+                throw new BusinessException(ErrorCode.IDEMPOTENCY_KEY_REUSED, "다른 메시지에 사용한 요청 키입니다.");
             }
             return new Sent(ChatMessageResponse.from(existing.get()), false);
         }
         if (!canSend(order.getStatus())) {
-            throw new BusinessException(HttpStatus.CONFLICT, "CHAT_CLOSED", "종료된 주문의 대화는 조회만 할 수 있습니다.");
+            throw new BusinessException(ErrorCode.CHAT_CLOSED, "종료된 주문의 대화는 조회만 할 수 있습니다.");
         }
         var occurredAt = UtcTimes.nowMicros(clock);
         if (occurredAt.getYear() < 1000 || occurredAt.getYear() > 9999 || occurredAt.isBefore(order.getCreatedAt())) {
@@ -127,11 +127,11 @@ public class OrderChatService {
     }
 
     private static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문 대화를 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문 대화를 찾을 수 없습니다.");
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "메시지와 조회 조건을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "메시지와 조회 조건을 확인해 주세요.");
     }
 
     public record Sent(ChatMessageResponse message, boolean created) {}

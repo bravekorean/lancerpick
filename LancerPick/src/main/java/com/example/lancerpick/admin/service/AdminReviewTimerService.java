@@ -3,13 +3,13 @@ package com.example.lancerpick.admin.service;
 import com.example.lancerpick.admin.dto.AdminReviewTimerResponses.ActiveTimer;
 import com.example.lancerpick.admin.repository.AdminReviewTimerQueries;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,10 +27,9 @@ public class AdminReviewTimerService {
     @Transactional(readOnly = true)
     public PageResponse<ActiveTimer> active(long adminId, int page, int size) {
         var admin = members.findById(adminId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 타이머를 조회할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "관리자만 타이머를 조회할 수 있습니다.");
         long total = queries.countActive();
         long offset = (long) page * size;
         List<ActiveTimer> items = offset >= total ? List.of() : queries.findActive(size, offset);

@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.text.UuidText;
 import com.example.lancerpick.common.time.UtcTimes;
@@ -19,7 +20,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,11 +59,12 @@ public class OrderCancellationRequestService {
         var existing = requests.byKey(orderId, memberId, key);
         if (existing.isPresent()) {
             if (!existing.get().reason().equals(reason))
-                throw conflict("IDEMPOTENCY_KEY_REUSED", "다른 사유에 사용한 요청 키입니다.");
+                throw new BusinessException(ErrorCode.IDEMPOTENCY_KEY_REUSED, "다른 사유에 사용한 요청 키입니다.");
             return new Created(response(order, memberId, existing.get().id()), false);
         }
         requirePaidOpen(order);
-        if (requests.pending(orderId) > 0) throw conflict("CANCELLATION_PENDING", "대기 중인 취소 요청이 있습니다.");
+        if (requests.pending(orderId) > 0)
+            throw new BusinessException(ErrorCode.CANCELLATION_PENDING, "대기 중인 취소 요청이 있습니다.");
         LocalDateTime at = now(order);
         // 취소 요청 대기 중에는 자동 확정하지 않는다. 거절·철회 시각이 다음 검수 기산점이 된다.
         reviewTimers.closeForBuyerResponse(order, memberId, at, ReviewTimers.BUYER_RESPONSE);
@@ -89,7 +90,7 @@ public class OrderCancellationRequestService {
         if (request.requestedBy() != order.getBuyerId()) throw integrity();
         if (request.status() != CancellationRequestStatus.PENDING) {
             if (request.status() != resolution.status())
-                throw conflict("REQUEST_ALREADY_RESOLVED", "다른 방식으로 이미 처리한 요청입니다.");
+                throw new BusinessException(ErrorCode.REQUEST_ALREADY_RESOLVED, "다른 방식으로 이미 처리한 요청입니다.");
             return response(order, memberId, targetId);
         }
         requirePaidOpen(order);
@@ -143,11 +144,11 @@ public class OrderCancellationRequestService {
 
     private static void requirePaidOpen(Order order) {
         if (order.getPaidAt() == null || !order.getStatus().isWorkOpen())
-            throw conflict("ORDER_STATE_CONFLICT", "결제 후 미완료 주문만 취소 요청할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "결제 후 미완료 주문만 취소 요청할 수 있습니다.");
     }
 
     private static void requireRole(boolean allowed) {
-        if (!allowed) throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "이 요청을 처리할 권한이 없습니다.");
+        if (!allowed) throw new BusinessException(ErrorCode.FORBIDDEN, "이 요청을 처리할 권한이 없습니다.");
     }
 
     private static String normalized(String raw, boolean optional) {
@@ -171,19 +172,15 @@ public class OrderCancellationRequestService {
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "취소 요청 입력값을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "취소 요청 입력값을 확인해 주세요.");
     }
 
     private static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "요청한 대상을 찾을 수 없습니다.");
     }
 
     private static BusinessException integrity() {
-        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "취소 요청 기록을 확인해야 합니다.");
-    }
-
-    private static BusinessException conflict(String code, String message) {
-        return new BusinessException(HttpStatus.CONFLICT, code, message);
+        return new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "취소 요청 기록을 확인해야 합니다.");
     }
 
     public record Created(CancellationResultResponse result, boolean created) {}

@@ -1,6 +1,7 @@
 package com.example.lancerpick.wallet.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.wallet.dto.WalletTopupResponse;
 import com.example.lancerpick.wallet.entity.WalletTopup;
 import com.example.lancerpick.wallet.repository.WalletRepository;
@@ -9,7 +10,6 @@ import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +26,7 @@ public class WalletTopupService {
     public WalletTopupResponse create(long authenticatedMemberId, long amount) {
         requirePositiveId(authenticatedMemberId);
         if (amount < 1 || amount > WalletTopup.MAX_AMOUNT) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "충전 금액은 1원부터 100만원까지 입력해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "충전 금액은 1원부터 100만원까지 입력해 주세요.");
         }
         if (!wallets.existsById(authenticatedMemberId)) throw notFound();
         var topup = WalletTopup.request(
@@ -44,10 +44,10 @@ public class WalletTopupService {
     }
 
     private static void requirePositiveId(long id) {
-        if (id <= 0) throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "식별자를 확인해 주세요.");
+        if (id <= 0) throw new BusinessException(ErrorCode.VALIDATION_FAILED, "식별자를 확인해 주세요.");
     }
 
     private static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "충전 대상 또는 신청을 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "충전 대상 또는 신청을 찾을 수 없습니다.");
     }
 }

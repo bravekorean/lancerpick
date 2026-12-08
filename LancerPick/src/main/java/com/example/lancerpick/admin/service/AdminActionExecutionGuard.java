@@ -4,12 +4,12 @@ import com.example.lancerpick.admin.entity.AdminAction;
 import com.example.lancerpick.admin.entity.AdminActionStatus;
 import com.example.lancerpick.admin.repository.AdminActionLogRepository;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +38,6 @@ public class AdminActionExecutionGuard {
 
     private BusinessException rejected() {
         return new BusinessException(
-                HttpStatus.CONFLICT, "ADMIN_ACTION_EXECUTION_STALE", "유효한 재처리 요청이 아닙니다. 작업 이력과 대상 상태를 다시 확인해 주세요.");
+                ErrorCode.ADMIN_ACTION_EXECUTION_STALE, "유효한 재처리 요청이 아닙니다. 작업 이력과 대상 상태를 다시 확인해 주세요.");
     }
 }

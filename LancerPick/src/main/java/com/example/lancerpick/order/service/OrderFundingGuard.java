@@ -1,12 +1,12 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.payment.service.OrderFundsReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,7 +22,6 @@ class OrderFundingGuard {
     void requireHeldForWork(Order order) {
         if (!TradePolicyVersion.isFullFunding(order.getPolicyVersion())) return;
         if (!funds.isFullyHeld(order.getId(), order.getPriceAmount()))
-            throw new BusinessException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "주문 대금 보관 기록을 확인해야 합니다.");
+            throw new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "주문 대금 보관 기록을 확인해야 합니다.");
     }
 }

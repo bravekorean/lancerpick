@@ -469,7 +469,7 @@ Notification: id,type,orderId,productTitle,read,createdAt. type은 `ORDER_` + �
 
 보호 Controller는 CurrentMemberId.require(authentication)로 회원 ID를 얻는다. 클라이언트 회원 ID를 권한 근거로 사용하지 않는다. 로그인 principal은 AuthenticatedMember 계약을 구현한다. 관리자 경로는 Security에서 ADMIN을 확인하고 변경 서비스는 현재 DB 권한도 확인한다.
 
-DTO는 형식, 서비스는 범위·정규화·소유권·상태를 검증한다. 공통 BusinessException·ApiExceptionHandler·SecurityErrorWriter의 code·message·fieldErrors·traceId 형식을 사용한다. 비밀번호·세션·토스 시크릿·요청 본문을 로그로 남기지 않는다.
+DTO는 형식, 서비스는 범위·정규화·소유권·상태를 검증한다. 공통 BusinessException·ApiExceptionHandler·SecurityErrorWriter의 code·message·fieldErrors·traceId 형식을 사용한다. 서비스·엔티티의 업무 오류는 `new BusinessException(ErrorCode.X, "문구")`로 만든다. `common/exception/ErrorCode`가 코드 이름과 HTTP 상태를 한 곳에서 정하고, 문구는 호출 지점이 정한다. 엔티티는 `HttpStatus`에 의존하지 않는다. 새 코드를 추가하면 `ErrorCodeTests`의 코드·상태 표도 함께 갱신한다. 비밀번호·세션·토스 시크릿·요청 본문을 로그로 남기지 않는다.
 
 ### 업무 규칙·연결
 
