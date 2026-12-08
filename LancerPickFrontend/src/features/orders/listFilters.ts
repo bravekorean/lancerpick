@@ -1,5 +1,6 @@
 import { orderStatuses } from './status.ts'
 import { isCalendarDate as isOrderListDate } from '../../shared/lib/dateRange.ts'
+import { parsePageParam } from '../../shared/lib/pageParam.ts'
 
 type OrderSide = 'BUYER' | 'SELLER'
 type OrderSort = 'latest' | 'oldest'
@@ -38,11 +39,7 @@ export function readOrderListFilters(params: URLSearchParams): OrderListFilters 
     to = ''
   }
   const sort = params.get('sort') === 'oldest' ? 'oldest' : 'latest'
-  const requestedPage = Number(params.get('page') ?? 0)
-  const page =
-    Number.isInteger(requestedPage) && requestedPage >= 0 && requestedPage <= 2147483647
-      ? requestedPage
-      : 0
+  const page = parsePageParam(params.get('page'))
   return { side, status, q, from, to, sort, page }
 }
 

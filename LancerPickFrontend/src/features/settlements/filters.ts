@@ -1,5 +1,6 @@
 import { isCalendarDate } from '../../shared/lib/dateRange.ts'
 import { normalizeText } from '../../shared/lib/text.ts'
+import { parsePageParam } from '../../shared/lib/pageParam.ts'
 
 export interface SettlementFilters { from: string; to: string; sort: 'latest' | 'oldest'; page: number; q?: string }
 export type SettlementPeriod = Pick<SettlementFilters, 'from' | 'to' | 'q'>
@@ -14,10 +15,9 @@ export function readSettlementFilters(params: URLSearchParams): SettlementFilter
   if (!validSettlementDate(from)) from = ''
   if (!validSettlementDate(to)) to = ''
   if (from && to && from > to) { from = ''; to = '' }
-  const requested = Number(params.get('page') ?? 0)
   const q = normalizeText(params.get('q') ?? '')
   return { from, to, ...(q ? { q } : {}), sort: params.get('sort') === 'oldest' ? 'oldest' : 'latest',
-    page: Number.isInteger(requested) && requested >= 0 && requested <= 2147483647 ? requested : 0 }
+    page: parsePageParam(params.get('page')) }
 }
 
 export function settlementSearch(filters: SettlementFilters) {
