@@ -10,6 +10,7 @@ import com.example.lancerpick.wallet.service.WalletTopupService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -24,17 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/me/wallet/topups")
+@RequiredArgsConstructor
 public class WalletTopupController {
     private final WalletTopupService topups;
     private final CurrentMemberId currentMemberId;
     private final WalletTopupApprovalService approvals;
-
-    public WalletTopupController(
-            WalletTopupService topups, CurrentMemberId currentMemberId, WalletTopupApprovalService approvals) {
-        this.topups = topups;
-        this.currentMemberId = currentMemberId;
-        this.approvals = approvals;
-    }
 
     @PostMapping
     public ResponseEntity<WalletTopupResponse> create(

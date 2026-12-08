@@ -4,6 +4,7 @@ import com.example.lancerpick.admin.service.AdminActionAuditService.Outcome;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.wallet.gateway.TossGatewayException;
 import com.example.lancerpick.wallet.gateway.TossPaymentGateway;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -13,14 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
+@RequiredArgsConstructor
 public class AdminTopupRecheckService {
     private final AdminTopupRecheckTransactions transactions;
     private final TossPaymentGateway gateway;
-
-    public AdminTopupRecheckService(AdminTopupRecheckTransactions transactions, TossPaymentGateway gateway) {
-        this.transactions = transactions;
-        this.gateway = gateway;
-    }
 
     public Outcome recheck(long adminId, long logId, long topupId) {
         var optional = transactions.claim(adminId, logId, topupId);

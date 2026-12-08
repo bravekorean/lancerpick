@@ -7,6 +7,7 @@ import com.example.lancerpick.wallet.repository.WalletRepository;
 import com.example.lancerpick.wallet.repository.WalletTopupRepository;
 import java.time.Clock;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,16 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 /** 충전 신청·조회만 담당한다. 외부 승인·원장 생성·잔액 변경은 하지 않는다. */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class WalletTopupService {
     private final WalletRepository wallets;
     private final WalletTopupRepository topups;
     private final Clock clock;
-
-    public WalletTopupService(WalletRepository wallets, WalletTopupRepository topups, Clock clock) {
-        this.wallets = wallets;
-        this.topups = topups;
-        this.clock = clock;
-    }
 
     @Transactional
     public WalletTopupResponse create(long authenticatedMemberId, long amount) {

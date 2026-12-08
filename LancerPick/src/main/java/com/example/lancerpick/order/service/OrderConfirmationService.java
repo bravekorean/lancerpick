@@ -16,6 +16,7 @@ import com.example.lancerpick.payment.repository.PaymentRepository;
 import com.example.lancerpick.settlement.entity.Settlement;
 import com.example.lancerpick.settlement.repository.SettlementRepository;
 import java.time.Clock;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderConfirmationService {
     private final OrderCommandLocks locks;
     private final OrderHistoryRepository histories;
@@ -34,27 +36,6 @@ public class OrderConfirmationService {
     private final CancellationRequestRepository requests;
     private final Clock clock;
     private final FullFundingService fullFunding;
-
-    public OrderConfirmationService(
-            OrderCommandLocks locks,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            OrderDetailQueries details,
-            PaymentRepository payments,
-            SettlementRepository settlements,
-            CancellationRequestRepository requests,
-            Clock clock,
-            FullFundingService fullFunding) {
-        this.locks = locks;
-        this.histories = histories;
-        this.events = events;
-        this.details = details;
-        this.payments = payments;
-        this.settlements = settlements;
-        this.requests = requests;
-        this.clock = clock;
-        this.fullFunding = fullFunding;
-    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderDetailResponse confirm(long memberId, String id) {

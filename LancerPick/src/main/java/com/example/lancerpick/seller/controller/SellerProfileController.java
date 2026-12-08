@@ -4,6 +4,7 @@ import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.seller.dto.SellerProfileRequest;
 import com.example.lancerpick.seller.dto.SellerProfileResponse;
 import com.example.lancerpick.seller.service.SellerProfileService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -19,16 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class SellerProfileController {
 
     private final SellerProfileService profiles;
     private final CurrentMemberId currentMemberId;
-
-    public SellerProfileController(SellerProfileService profiles, CurrentMemberId currentMemberId) {
-
-        this.profiles = profiles;
-        this.currentMemberId = currentMemberId;
-    }
 
     @GetMapping("/sellers/{id}")
     public ResponseEntity<SellerProfileResponse> getPublic(@PathVariable String id) {

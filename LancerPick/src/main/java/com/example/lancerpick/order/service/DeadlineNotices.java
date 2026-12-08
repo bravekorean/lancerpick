@@ -11,6 +11,7 @@ import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -24,22 +25,12 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Component
 @Profile("!demo")
+@RequiredArgsConstructor
 public class DeadlineNotices {
     private final OrderContractRepository contracts;
     private final OrderHistoryRepository histories;
     private final OrderEventPublisher events;
     private final JsonMapper mapper;
-
-    public DeadlineNotices(
-            OrderContractRepository contracts,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            JsonMapper mapper) {
-        this.contracts = contracts;
-        this.histories = histories;
-        this.events = events;
-        this.mapper = mapper;
-    }
 
     /** 전액 결제 직후 최초 납기(결제 시각 + 소요일)를 통지한다. 다음 납품은 1회차다. */
     @Transactional(propagation = Propagation.MANDATORY)

@@ -3,6 +3,7 @@ package com.example.lancerpick.auth.mail;
 import com.example.lancerpick.auth.entity.ChallengeDeliveryStatus;
 import com.example.lancerpick.auth.repository.AccountChallengeRepository;
 import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -15,14 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AccountMailDeliveryRecorder {
     private static final Pattern SAFE_CODE = Pattern.compile("^[A-Z0-9_]{1,100}$");
 
     private final AccountChallengeRepository challenges;
-
-    public AccountMailDeliveryRecorder(AccountChallengeRepository challenges) {
-        this.challenges = challenges;
-    }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markSent(long challengeId) {

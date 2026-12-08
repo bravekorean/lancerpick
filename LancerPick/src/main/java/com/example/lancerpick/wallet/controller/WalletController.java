@@ -7,6 +7,7 @@ import com.example.lancerpick.wallet.dto.WalletEntryResponse;
 import com.example.lancerpick.wallet.service.WalletQueryService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -20,14 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/me/wallet")
+@RequiredArgsConstructor
 public class WalletController {
     private final WalletQueryService wallets;
     private final CurrentMemberId currentMemberId;
-
-    public WalletController(WalletQueryService wallets, CurrentMemberId currentMemberId) {
-        this.wallets = wallets;
-        this.currentMemberId = currentMemberId;
-    }
 
     @GetMapping
     public ResponseEntity<WalletBalanceResponse> balance(Authentication authentication) {

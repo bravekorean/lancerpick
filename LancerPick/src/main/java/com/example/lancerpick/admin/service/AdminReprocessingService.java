@@ -7,6 +7,7 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.contract.service.ContractDocumentService;
 import com.example.lancerpick.wallet.service.AdminTopupRecheckService;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.batch.core.job.parameters.InvalidJobParametersException;
 import org.springframework.batch.core.launch.JobExecutionAlreadyRunningException;
 import org.springframework.batch.core.launch.JobInstanceAlreadyCompleteException;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
+@RequiredArgsConstructor
 public class AdminReprocessingService {
     public record Result(AdminActionReceipt receipt, boolean replay) {}
 
@@ -27,17 +29,6 @@ public class AdminReprocessingService {
     private final AdminTopupRecheckService topups;
     private final AdminBatchRestartService batch;
     private final ContractDocumentService documents;
-
-    public AdminReprocessingService(
-            AdminActionAuditService audit,
-            AdminTopupRecheckService topups,
-            AdminBatchRestartService batch,
-            ContractDocumentService documents) {
-        this.audit = audit;
-        this.topups = topups;
-        this.batch = batch;
-        this.documents = documents;
-    }
 
     public Result recheckTopup(long adminId, long topupId, String reason, UUID requestKey) {
         return execute(

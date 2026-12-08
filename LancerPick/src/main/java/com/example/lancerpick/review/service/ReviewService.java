@@ -13,6 +13,7 @@ import com.example.lancerpick.review.repository.ReviewRepository;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,18 +22,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class ReviewService {
     private final OrderRepository orders;
     private final ReviewRepository reviews;
     private final ReviewQueries queries;
     private final Clock clock;
-
-    public ReviewService(OrderRepository orders, ReviewRepository reviews, ReviewQueries queries, Clock clock) {
-        this.orders = orders;
-        this.reviews = reviews;
-        this.queries = queries;
-        this.clock = clock;
-    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReviewResponse write(long memberId, String id, ReviewRequest request) {

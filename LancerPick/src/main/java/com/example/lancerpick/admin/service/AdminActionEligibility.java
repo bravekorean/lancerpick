@@ -3,6 +3,7 @@ package com.example.lancerpick.admin.service;
 import com.example.lancerpick.admin.entity.AdminAction;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.contract.repository.OrderContractRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -10,17 +11,11 @@ import org.springframework.stereotype.Service;
 /** 기존 운영 조회의 후보 판단을 재사용한다. 실행 처리권은 각 업무가 다시 검사해야 한다. */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AdminActionEligibility {
     private final AdminFinanceQueryService finance;
     private final AdminContractPdfQueryService pdf;
     private final OrderContractRepository contracts;
-
-    public AdminActionEligibility(
-            AdminFinanceQueryService finance, AdminContractPdfQueryService pdf, OrderContractRepository contracts) {
-        this.finance = finance;
-        this.pdf = pdf;
-        this.contracts = contracts;
-    }
 
     /** PDF의 orderId는 요청 본문이 아닌 실제 계약에서 얻는다. 나머지 대상은 주문과 무관하다. */
     public Long requireEligible(long adminId, AdminAction action, long targetId) {

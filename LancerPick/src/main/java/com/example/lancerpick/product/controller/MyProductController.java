@@ -4,6 +4,7 @@ import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.product.dto.OwnedProductSummaryResponse;
 import com.example.lancerpick.product.service.MyProductService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -16,14 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/me/products")
+@RequiredArgsConstructor
 public class MyProductController {
     private final MyProductService products;
     private final CurrentMemberId current;
-
-    public MyProductController(MyProductService products, CurrentMemberId current) {
-        this.products = products;
-        this.current = current;
-    }
 
     @GetMapping
     public ResponseEntity<PageResponse<OwnedProductSummaryResponse>> list(

@@ -17,6 +17,7 @@ import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import com.example.lancerpick.order.repository.OrderRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(isolation = Isolation.READ_COMMITTED)
+@RequiredArgsConstructor
 public class OrderCancellationRequestService {
     public enum Resolution {
         APPROVED,
@@ -46,27 +48,6 @@ public class OrderCancellationRequestService {
     private final OrderCancellationService cancellations;
     private final ReviewTimers reviewTimers;
     private final Clock clock;
-
-    public OrderCancellationRequestService(
-            OrderRepository orders,
-            OrderCommandLocks locks,
-            CancellationRequestQueries requests,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            OrderDetailQueries details,
-            OrderCancellationService cancellations,
-            ReviewTimers reviewTimers,
-            Clock clock) {
-        this.orders = orders;
-        this.locks = locks;
-        this.requests = requests;
-        this.histories = histories;
-        this.events = events;
-        this.details = details;
-        this.cancellations = cancellations;
-        this.reviewTimers = reviewTimers;
-        this.clock = clock;
-    }
 
     public Created create(long memberId, String id, CreateCancellationRequest input) {
         long orderId = positiveId(id);

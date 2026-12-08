@@ -5,6 +5,7 @@ import com.example.lancerpick.member.entity.SanctionKind;
 import com.example.lancerpick.member.repository.MemberSanctionRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
+@RequiredArgsConstructor
 public class MemberSanctionQuery {
     public record SecurityLock(
             long sanctionId, long adminId, String reason, LocalDateTime appliedAt, LocalDateTime endsAt) {}
@@ -37,11 +39,6 @@ public class MemberSanctionQuery {
 
     private final MemberSanctionRepository repository;
     private final Clock clock;
-
-    public MemberSanctionQuery(MemberSanctionRepository repository, Clock clock) {
-        this.repository = repository;
-        this.clock = clock;
-    }
 
     public Restriction restriction(long memberId) {
         if (memberId < 1) {

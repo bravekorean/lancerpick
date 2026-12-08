@@ -3,6 +3,7 @@ package com.example.lancerpick.review.controller;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.review.dto.*;
 import com.example.lancerpick.review.service.ReviewService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -14,14 +15,10 @@ import tools.jackson.databind.JsonNode;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api")
+@RequiredArgsConstructor
 public class ReviewController {
     private final ReviewService reviews;
     private final CurrentMemberId current;
-
-    public ReviewController(ReviewService reviews, CurrentMemberId current) {
-        this.reviews = reviews;
-        this.current = current;
-    }
 
     @PostMapping("/orders/{id}/review")
     public ResponseEntity<ReviewResponse> write(

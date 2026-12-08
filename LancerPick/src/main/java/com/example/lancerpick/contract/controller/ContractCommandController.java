@@ -5,6 +5,7 @@ import com.example.lancerpick.contract.dto.*;
 import com.example.lancerpick.contract.service.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
@@ -13,18 +14,13 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/orders/{orderId}/contract")
+@RequiredArgsConstructor
 public class ContractCommandController {
     private final OrderContractService commands;
     private final ContractDocumentService documents;
     private final CurrentMemberId members;
 
     // 계약 주문 수락은 일반 주문과 같은 POST /api/orders/{id}/accept(OrderController) 하나만 쓴다.
-    public ContractCommandController(
-            OrderContractService commands, ContractDocumentService documents, CurrentMemberId members) {
-        this.commands = commands;
-        this.documents = documents;
-        this.members = members;
-    }
 
     @PostMapping("/draft")
     public ResponseEntity<ContractResponse> prepare(

@@ -9,6 +9,7 @@ import com.example.lancerpick.order.repository.OrderDetailQueries;
 import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderDecisionService {
     private final OrderCommandLocks locks;
     private final OrderHistoryRepository histories;
@@ -24,21 +26,6 @@ public class OrderDecisionService {
     private final OrderDetailQueries details;
     private final Clock clock;
     private final NewTradeRestrictions restrictions;
-
-    public OrderDecisionService(
-            OrderCommandLocks locks,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            OrderDetailQueries details,
-            Clock clock,
-            NewTradeRestrictions restrictions) {
-        this.locks = locks;
-        this.histories = histories;
-        this.events = events;
-        this.details = details;
-        this.clock = clock;
-        this.restrictions = restrictions;
-    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderDetailResponse accept(long memberId, String id) {

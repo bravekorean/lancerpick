@@ -5,6 +5,7 @@ import com.example.lancerpick.member.service.MemberSanctionQuery;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.order.repository.OrderRepository;
 import java.util.function.Supplier;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -19,14 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
+@RequiredArgsConstructor
 public class OrderCommandLocks {
     private final OrderRepository orders;
     private final MemberSanctionQuery sanctions;
-
-    public OrderCommandLocks(OrderRepository orders, MemberSanctionQuery sanctions) {
-        this.orders = orders;
-        this.sanctions = sanctions;
-    }
 
     /** 실행 회원을 공유 잠금한다. 회원이 없으면 401. */
     public void lockActor(long memberId) {

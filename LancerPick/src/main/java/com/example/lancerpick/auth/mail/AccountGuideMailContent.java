@@ -1,5 +1,6 @@
 package com.example.lancerpick.auth.mail;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -10,14 +11,11 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AccountGuideMailContent {
     static final String SUBJECT = "[랜서픽] 아이디 안내";
 
     private final FrontendLinks links;
-
-    public AccountGuideMailContent(FrontendLinks links) {
-        this.links = links;
-    }
 
     public AccountMail build(String to) {
         String body = """

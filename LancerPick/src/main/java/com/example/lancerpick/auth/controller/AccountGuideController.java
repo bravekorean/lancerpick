@@ -4,6 +4,7 @@ import com.example.lancerpick.auth.dto.AccountGuideAcceptedResponse;
 import com.example.lancerpick.auth.dto.PasswordResetEmailRequest;
 import com.example.lancerpick.auth.service.AccountGuideService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -16,12 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/auth")
+@RequiredArgsConstructor
 public class AccountGuideController {
     private final AccountGuideService accountGuideService;
-
-    public AccountGuideController(AccountGuideService accountGuideService) {
-        this.accountGuideService = accountGuideService;
-    }
 
     /**
      * POST /api/auth/account-guide-requests — 가입 여부·요청 제한·메일 발송 결과와 상관없이 같은 202와 같은 본문.

@@ -6,6 +6,7 @@ import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import com.example.lancerpick.wallet.gateway.TossGatewayException;
 import com.example.lancerpick.wallet.gateway.TossPaymentGateway;
 import com.example.lancerpick.wallet.gateway.TossPaymentGateway.Payment;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -19,18 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
+@RequiredArgsConstructor
 public class WalletTopupApprovalService {
     private static final Logger log = LoggerFactory.getLogger(WalletTopupApprovalService.class);
     private final WalletTopupService topups;
     private final TopupApprovalTransactions transactions;
     private final TossPaymentGateway gateway;
-
-    public WalletTopupApprovalService(
-            WalletTopupService topups, TopupApprovalTransactions transactions, TossPaymentGateway gateway) {
-        this.topups = topups;
-        this.transactions = transactions;
-        this.gateway = gateway;
-    }
 
     public WalletTopupResponse confirm(long memberId, long id, String paymentKey, String orderId, long amount) {
         var current = topups.get(memberId, id);

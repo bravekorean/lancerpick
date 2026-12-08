@@ -8,6 +8,7 @@ import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,14 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AdminOutboxService {
     private final AdminOutboxQueries queries;
     private final MemberRepository members;
-
-    public AdminOutboxService(AdminOutboxQueries queries, MemberRepository members) {
-        this.queries = queries;
-        this.members = members;
-    }
 
     @Transactional(readOnly = true)
     public PageResponse<OutboxIssue> issues(long adminId, String status, Long orderId, int page, int size) {

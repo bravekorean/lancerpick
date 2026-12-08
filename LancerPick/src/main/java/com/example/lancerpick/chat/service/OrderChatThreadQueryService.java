@@ -9,6 +9,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.OptionalLong;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,12 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("!demo")
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+@RequiredArgsConstructor
 public class OrderChatThreadQueryService {
     private final OrderChatThreadQueries queries;
-
-    public OrderChatThreadQueryService(OrderChatThreadQueries queries) {
-        this.queries = queries;
-    }
 
     public PageResponse<ChatThreadResponse> list(long member, String q, int page, int size) {
         String keyword = q == null ? null : q.strip();

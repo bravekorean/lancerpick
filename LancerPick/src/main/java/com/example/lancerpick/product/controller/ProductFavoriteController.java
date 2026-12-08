@@ -5,6 +5,7 @@ import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.product.dto.ProductSummaryResponse;
 import com.example.lancerpick.product.service.ProductFavoriteService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -15,14 +16,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/me/favorites")
+@RequiredArgsConstructor
 public class ProductFavoriteController {
     private final ProductFavoriteService favorites;
     private final CurrentMemberId current;
-
-    public ProductFavoriteController(ProductFavoriteService favorites, CurrentMemberId current) {
-        this.favorites = favorites;
-        this.current = current;
-    }
 
     @GetMapping
     public ResponseEntity<PageResponse<ProductSummaryResponse>> list(

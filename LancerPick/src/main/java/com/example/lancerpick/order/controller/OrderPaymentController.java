@@ -4,6 +4,7 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
 import com.example.lancerpick.order.service.OrderPaymentService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
@@ -13,14 +14,10 @@ import tools.jackson.databind.JsonNode;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/orders")
+@RequiredArgsConstructor
 public class OrderPaymentController {
     private final OrderPaymentService payments;
     private final CurrentMemberId members;
-
-    public OrderPaymentController(OrderPaymentService payments, CurrentMemberId members) {
-        this.payments = payments;
-        this.members = members;
-    }
 
     @PostMapping("/{id}/payment")
     public ResponseEntity<OrderDetailResponse> pay(

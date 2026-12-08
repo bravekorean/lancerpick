@@ -12,6 +12,7 @@ import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -30,17 +31,11 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Profile("!demo")
+@RequiredArgsConstructor
 public class AdminFinanceController {
     private final AdminFinanceQueryService finance;
     private final AdminContractPdfQueryService pdfs;
     private final CurrentMemberId currentMemberId;
-
-    public AdminFinanceController(
-            AdminFinanceQueryService finance, AdminContractPdfQueryService pdfs, CurrentMemberId currentMemberId) {
-        this.finance = finance;
-        this.pdfs = pdfs;
-        this.currentMemberId = currentMemberId;
-    }
 
     /** status는 READY·PROCESSING·UNKNOWN·COMPLETED·FAILED만(대소문자 그대로). 다른 값은 400. */
     @GetMapping("/api/admin/finance/topups")

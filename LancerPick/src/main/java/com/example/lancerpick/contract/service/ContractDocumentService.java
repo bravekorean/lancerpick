@@ -3,6 +3,7 @@ package com.example.lancerpick.contract.service;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.contract.document.*;
 import com.example.lancerpick.contract.dto.ContractResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -11,18 +12,12 @@ import org.springframework.transaction.annotation.*;
 @Service
 @Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
+@RequiredArgsConstructor
 public class ContractDocumentService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ContractDocumentService.class);
     private final ContractDocumentTransactions transactions;
     private final ContractPdfRenderer renderer;
     private final PrivateContractStorage storage;
-
-    public ContractDocumentService(
-            ContractDocumentTransactions transactions, ContractPdfRenderer renderer, PrivateContractStorage storage) {
-        this.transactions = transactions;
-        this.renderer = renderer;
-        this.storage = storage;
-    }
 
     public ContractResponse get(long memberId, long orderId) {
         return transactions.read(memberId, orderId);

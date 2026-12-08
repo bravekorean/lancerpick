@@ -7,6 +7,7 @@ import com.example.lancerpick.common.exception.BusinessException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -17,16 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
+@RequiredArgsConstructor
 public class AdminActionExecutionGuard {
     private final AdminAuthorization authorization;
     private final AdminActionLogRepository logs;
     private final Clock clock;
-
-    public AdminActionExecutionGuard(AdminAuthorization authorization, AdminActionLogRepository logs, Clock clock) {
-        this.authorization = authorization;
-        this.logs = logs;
-        this.clock = clock;
-    }
 
     public void require(long adminId, long logId, AdminAction action, long targetId) {
         authorization.lockAdmin(adminId);

@@ -2,6 +2,7 @@ package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -15,12 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
+@RequiredArgsConstructor
 public class NewTradeRestrictions {
     private final MemberSanctionQuery sanctions;
-
-    public NewTradeRestrictions(MemberSanctionQuery sanctions) {
-        this.sanctions = sanctions;
-    }
 
     public void requireBuyerCanOrder(long buyerId) {
         if (restricted(buyerId)) throw restricted("이용 제한 중에는 새 주문을 신청할 수 없습니다.");

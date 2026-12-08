@@ -16,6 +16,7 @@ import com.example.lancerpick.order.repository.OrderSnapshotRepository;
 import com.example.lancerpick.order.repository.OrderTradeTermsRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class OrderCreationService {
     private final OrderCreationQueries source;
     private final OrderRepository orders;
@@ -37,29 +39,6 @@ public class OrderCreationService {
     private final NewOrderPolicy newOrderPolicy;
     private final Clock clock;
     private final NewTradeRestrictions restrictions;
-
-    public OrderCreationService(
-            OrderCreationQueries source,
-            OrderRepository orders,
-            OrderSnapshotRepository snapshots,
-            OrderHistoryRepository histories,
-            OrderEventPublisher events,
-            OrderTerms terms,
-            OrderTradeTermsRepository tradeTerms,
-            NewOrderPolicy newOrderPolicy,
-            Clock clock,
-            NewTradeRestrictions restrictions) {
-        this.source = source;
-        this.orders = orders;
-        this.snapshots = snapshots;
-        this.histories = histories;
-        this.events = events;
-        this.terms = terms;
-        this.tradeTerms = tradeTerms;
-        this.newOrderPolicy = newOrderPolicy;
-        this.clock = clock;
-        this.restrictions = restrictions;
-    }
 
     /** buyerId는 인증 정보에서만 제공한다. 이 반환값은 HTTP OrderDetail DTO가 아니다. */
     @Transactional(isolation = Isolation.READ_COMMITTED)

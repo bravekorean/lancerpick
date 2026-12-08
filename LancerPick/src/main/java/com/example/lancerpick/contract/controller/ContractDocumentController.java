@@ -6,6 +6,7 @@ import com.example.lancerpick.contract.dto.GenerateContractPdfRequest;
 import com.example.lancerpick.contract.service.ContractDocumentService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
@@ -14,14 +15,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Profile("!demo")
 @RequestMapping("/api/orders/{orderId}/contract")
+@RequiredArgsConstructor
 public class ContractDocumentController {
     private final ContractDocumentService documents;
     private final CurrentMemberId members;
-
-    public ContractDocumentController(ContractDocumentService documents, CurrentMemberId members) {
-        this.documents = documents;
-        this.members = members;
-    }
 
     @GetMapping
     public ResponseEntity<ContractResponse> get(

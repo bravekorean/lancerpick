@@ -10,6 +10,7 @@ import com.example.lancerpick.notification.repository.NotificationRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,16 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Profile("!demo")
+@RequiredArgsConstructor
 public class NotificationService {
     private final NotificationRepository notifications;
     private final NotificationQueries queries;
     private final Clock clock;
-
-    public NotificationService(NotificationRepository notifications, NotificationQueries queries, Clock clock) {
-        this.notifications = notifications;
-        this.queries = queries;
-        this.clock = clock;
-    }
 
     @Transactional(readOnly = true)
     /** unreadOnly면 읽지 않은 알림만 같은 순서로 보여 주고, 건수도 같은 조건으로 센다. */
