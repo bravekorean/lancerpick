@@ -104,7 +104,13 @@ class DefaultCatalogApiTests extends CommonApiTests {
     com.example.lancerpick.chat.repository.OrderChatMessageQueries orderChatMessageQueries;
 
     @MockitoBean
-    com.example.lancerpick.order.service.FullFundingService fullFundingService;
+    com.example.lancerpick.order.service.FullFundingPaymentService fullFundingPaymentService;
+
+    @MockitoBean
+    com.example.lancerpick.order.service.FullFundingConfirmationService fullFundingConfirmationService;
+
+    @MockitoBean
+    com.example.lancerpick.order.service.FullFundingRefundService fullFundingRefundService;
 
     @MockitoBean
     com.example.lancerpick.order.service.FullFundingRecords fullFundingRecords;

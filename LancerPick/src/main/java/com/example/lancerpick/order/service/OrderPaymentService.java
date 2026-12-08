@@ -35,7 +35,7 @@ public class OrderPaymentService {
     private final WalletRepository wallets;
     private final WalletEntryRepository entries;
     private final Clock clock;
-    private final FullFundingService fullFunding;
+    private final FullFundingPaymentService fullFunding;
 
     /** 회원 공유 잠금 → 주문 → 구매자 지갑. 외부 결제 통신은 하지 않는다. */
     @Transactional(isolation = Isolation.READ_COMMITTED)

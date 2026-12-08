@@ -50,7 +50,7 @@ public class AdminCancellationReviewService {
     private final CancellationRequestRepository requests;
     private final OrderHistoryRepository histories;
     private final OrderEventPublisher events;
-    private final FullFundingService fullFunding;
+    private final FullFundingRefundService fullFunding;
     private final Clock clock;
 
     public AdminCancellationReviewResponse approve(long adminId, long inquiryId, String reason) {
