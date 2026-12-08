@@ -3,7 +3,6 @@ package com.example.lancerpick.review.controller;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.review.dto.*;
 import com.example.lancerpick.review.service.ReviewService;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
 
 @RestController
-@Profile("!demo")
 @RequestMapping("/api")
 public class ReviewController {
     private final ReviewService reviews;

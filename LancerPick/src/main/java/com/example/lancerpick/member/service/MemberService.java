@@ -23,14 +23,12 @@ import java.util.Locale;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo") // demo 프로필은 DB를 쓰지 않으므로 회원 기능을 만들지 않는다 (지갑 서비스와 동일 기준)
 public class MemberService {
     /** V1__init.sql의 members 이메일 UNIQUE 제약 이름 */
     private static final String EMAIL_UNIQUE_CONSTRAINT = "uk_members_email";

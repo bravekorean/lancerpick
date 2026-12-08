@@ -12,11 +12,9 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.*;
 import java.time.*;
 import java.util.*;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!demo")
 public class AdminProductQueries {
     private final EntityManager em;
     private final JPAQueryFactory query;

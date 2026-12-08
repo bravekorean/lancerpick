@@ -17,13 +17,11 @@ import com.example.lancerpick.payment.repository.PaymentRepository;
 import com.example.lancerpick.settlement.entity.Settlement;
 import com.example.lancerpick.settlement.repository.SettlementRepository;
 import java.time.Clock;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo")
 public class OrderConfirmationService {
     private final OrderCommandLocks locks;
     private final OrderHistoryRepository histories;

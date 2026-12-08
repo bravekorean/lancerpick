@@ -4,12 +4,10 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.contract.document.*;
 import com.example.lancerpick.contract.dto.ContractResponse;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 public class ContractDocumentService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ContractDocumentService.class);

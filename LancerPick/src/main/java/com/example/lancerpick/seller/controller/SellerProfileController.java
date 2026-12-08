@@ -4,7 +4,6 @@ import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.seller.dto.SellerProfileRequest;
 import com.example.lancerpick.seller.dto.SellerProfileResponse;
 import com.example.lancerpick.seller.service.SellerProfileService;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Profile("!demo")
 @RequestMapping("/api")
 public class SellerProfileController {
 

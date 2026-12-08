@@ -10,13 +10,11 @@ import com.example.lancerpick.order.repository.OrderDetailQueries;
 import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo")
 public class OrderDecisionService {
     private final OrderCommandLocks locks;
     private final OrderHistoryRepository histories;

@@ -11,14 +11,12 @@ import org.springframework.batch.core.job.parameters.InvalidJobParametersExcepti
 import org.springframework.batch.core.launch.JobExecutionAlreadyRunningException;
 import org.springframework.batch.core.launch.JobInstanceAlreadyCompleteException;
 import org.springframework.batch.core.launch.JobRestartException;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 관리자 Controller 연결 입구. 감사 커밋 → 업무 실행 → 결과 커밋을 순서대로 조율한다. */
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 public class AdminReprocessingService {
     public record Result(AdminActionReceipt receipt, boolean replay) {}

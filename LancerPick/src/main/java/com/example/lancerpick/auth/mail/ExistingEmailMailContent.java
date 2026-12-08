@@ -1,7 +1,6 @@
 package com.example.lancerpick.auth.mail;
 
 import java.time.Duration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -9,7 +8,6 @@ import org.springframework.stereotype.Component;
  * 링크 = 서버 설정의 고정 프런트 주소 + /mypage/email-verification#token=원문(FrontendLinks). 비밀번호는 넣지 않는다.
  */
 @Component
-@Profile("!demo")
 public class ExistingEmailMailContent {
     static final String SUBJECT = "[랜서픽] 이메일 인증 안내";
 

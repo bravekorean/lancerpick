@@ -3,13 +3,11 @@ package com.example.lancerpick.order.service;
 import com.example.lancerpick.order.dto.CreateOrderRequest;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
 import com.example.lancerpick.order.repository.OrderDetailQueries;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo")
 public class OrderCreationApiService {
     private final OrderCreationService creation;
     private final OrderDetailQueries details;

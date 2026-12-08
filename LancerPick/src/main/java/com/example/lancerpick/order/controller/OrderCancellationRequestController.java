@@ -5,13 +5,11 @@ import com.example.lancerpick.order.dto.*;
 import com.example.lancerpick.order.service.OrderCancellationRequestService;
 import com.example.lancerpick.order.service.OrderCancellationRequestService.Resolution;
 import jakarta.validation.Valid;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/orders/{id}/cancellation-requests")
 public class OrderCancellationRequestController {
     private final OrderCancellationRequestService requests;

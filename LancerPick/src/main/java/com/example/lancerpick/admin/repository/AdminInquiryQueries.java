@@ -11,12 +11,10 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 관리자 운영 문의 목록 조회(QueryDSL, 읽기 전용). 상태 변경은 각 서비스가 JPA 잠금으로 한다. */
 @Repository
-@Profile("!demo")
 public class AdminInquiryQueries {
     private static final QSupportInquiry i = QSupportInquiry.supportInquiry;
     private static final QMember m = QMember.member;

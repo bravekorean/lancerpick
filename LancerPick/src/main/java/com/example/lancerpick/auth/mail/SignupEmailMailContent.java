@@ -1,7 +1,6 @@
 package com.example.lancerpick.auth.mail;
 
 import java.time.Duration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Component;
  * 이미 가입된 주소에도 같은 메일을 보낸다(요청 단계에서 가입 여부를 드러내지 않기 위해). 가입 여부 안내는 인증 뒤에 화면이 한다.
  */
 @Component
-@Profile("!demo")
 public class SignupEmailMailContent {
     static final String SUBJECT = "[랜서픽] 회원가입 이메일 인증 안내";
 

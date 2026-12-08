@@ -5,11 +5,9 @@ import com.example.lancerpick.chat.entity.QOrderChatMessage;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!demo")
 public class OrderChatMessageQueries {
     private final JPAQueryFactory queryFactory;
 

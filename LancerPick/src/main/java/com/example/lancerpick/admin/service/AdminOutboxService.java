@@ -9,7 +9,6 @@ import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
  * (admin-action-audit-design.md) 확정 뒤 별도 명령으로 연결한다. 세션 역할만 믿지 않고 현재 DB 역할을 다시 확인한다.
  */
 @Service
-@Profile("!demo")
 public class AdminOutboxService {
     private final AdminOutboxQueries queries;
     private final MemberRepository members;

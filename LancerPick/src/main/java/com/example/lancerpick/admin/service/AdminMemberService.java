@@ -12,14 +12,12 @@ import com.example.lancerpick.member.entity.SanctionKind;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 조회는 고정 시각·같은 읽기 스냅샷, 명령은 기존 제재 서비스의 회원 잠금과 별도 트랜잭션을 사용한다. */
 @Service
-@Profile("!demo")
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class AdminMemberService {
     private final AdminMemberQueries queries;

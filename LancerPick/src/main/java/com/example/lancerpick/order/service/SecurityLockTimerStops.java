@@ -5,7 +5,6 @@ import com.example.lancerpick.member.service.SecurityLockTimerStopper;
 import com.example.lancerpick.order.repository.OrderResponseTimerRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 하나라도 실패하면 예외로 알려 전달 기록을 미처리로 남긴다. 실패분도 만료 처리의 재검사로 자동 확정되지 않는다.
  */
 @Component
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 public class SecurityLockTimerStops implements SecurityLockTimerStopper {
     private static final Logger log = LoggerFactory.getLogger(SecurityLockTimerStops.class);

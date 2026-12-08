@@ -16,7 +16,6 @@ import com.example.lancerpick.member.repository.MemberRepository;
 import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import java.time.Clock;
 import java.time.ZoneOffset;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 조회만 하며 행 잠금을 걸지 않는다. 세션 역할만 믿지 않고 현재 DB 역할을 다시 확인한다.
  */
 @Service
-@Profile("!demo")
 public class AdminDashboardService {
     private final MemberRepository members;
     private final AdminInquiryQueries inquiries;

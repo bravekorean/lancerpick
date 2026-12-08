@@ -16,7 +16,6 @@ import com.example.lancerpick.order.repository.OrderResponseTimerRepository;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Component;
  * 잠금이나 상태 변경을 하지 않는다. 기산점은 마지막 납품 시각과 거절·철회된 취소 요청의 처리 시각 중 늦은 값이다.
  */
 @Component
-@Profile("!demo")
 public class ReviewTimerViews {
     private final OrderResponseTimerRepository timers;
     private final DeliveryRepository deliveries;

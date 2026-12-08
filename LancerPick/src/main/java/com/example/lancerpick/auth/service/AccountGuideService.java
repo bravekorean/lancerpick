@@ -12,7 +12,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -29,7 +28,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 가입 여부·제한 초과·발송 실패와 상관없이 호출한 쪽은 같은 202를 돌려준다.
  */
 @Service
-@Profile("!demo")
 public class AccountGuideService {
     /** 이메일별 최소 60초 간격, 1시간당 5회(재설정과 같은 값, scope는 30자 이하·재설정과 별도). */
     static final AuthRequestLimiter.Policy REQUEST_POLICY = new AuthRequestLimiter.Policy(

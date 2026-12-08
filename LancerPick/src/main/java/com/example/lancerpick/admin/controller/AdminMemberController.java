@@ -6,7 +6,6 @@ import com.example.lancerpick.admin.service.AdminMemberService;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.service.MemberSanctionCommandService;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** /api/admin 권한·CSRF에 더해 조회/명령 서비스가 현재 DB 관리자 권한을 재검사한다. */
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/admin/members")
 public class AdminMemberController {
     private final AdminMemberService queries;

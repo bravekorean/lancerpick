@@ -12,7 +12,6 @@ import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +22,6 @@ import tools.jackson.databind.json.JsonMapper;
  * 요청 ID로 정해져 UNIQUE 제약이 같은 사건의 중복 통지를 막는다. 최초 계약 PDF는 갱신하지 않는다.
  */
 @Component
-@Profile("!demo")
 public class DeadlineNotices {
     private final OrderContractRepository contracts;
     private final OrderHistoryRepository histories;

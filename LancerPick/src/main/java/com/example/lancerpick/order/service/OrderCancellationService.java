@@ -23,7 +23,6 @@ import com.example.lancerpick.wallet.entity.WalletEntryType;
 import com.example.lancerpick.wallet.repository.WalletEntryRepository;
 import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
  * {@link FullFundingRefundService#refund}로 넘긴다. 취소 요청 제출·처리는 {@link OrderCancellationRequestService}가 맡는다.
  */
 @Service
-@Profile("!demo")
 public class OrderCancellationService {
     private final OrderCommandLocks locks;
     private final OrderHistoryRepository histories;

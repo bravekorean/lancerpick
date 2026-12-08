@@ -21,7 +21,6 @@ import org.springframework.batch.core.launch.JobRestartException;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -33,7 +32,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** 내부 실행 계약. 관리자 API가 추가되면 호출자의 권한·사유·운영 이력은 관리자 영역에서 검사한다. */
 @Service
-@Profile("!demo")
 @ConditionalOnProperty(name = "lancerpick.wallet.topup-recovery.enabled", havingValue = "true")
 @Transactional(propagation = Propagation.NEVER)
 public class TopupRecoveryJobService {

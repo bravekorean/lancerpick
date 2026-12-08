@@ -8,7 +8,6 @@ import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
  * ReviewTimerService.adminStop(권한·사유·주문 잠금·만료 우선·이력·알림)을 컨트롤러가 그대로 호출한다.
  */
 @Service
-@Profile("!demo")
 public class AdminReviewTimerService {
     private final AdminReviewTimerQueries queries;
     private final MemberRepository members;

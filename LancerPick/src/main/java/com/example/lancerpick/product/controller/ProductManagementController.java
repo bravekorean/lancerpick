@@ -3,14 +3,12 @@ package com.example.lancerpick.product.controller;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.product.dto.OwnedProductResponse;
 import com.example.lancerpick.product.service.ProductManagementService;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
 
 @RestController
-@Profile("!demo")
 @RequestMapping("/api")
 public class ProductManagementController {
     private final ProductManagementService products;

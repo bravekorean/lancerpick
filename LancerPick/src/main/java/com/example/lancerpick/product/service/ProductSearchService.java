@@ -10,12 +10,10 @@ import com.example.lancerpick.product.dto.ProductSearchOptions;
 import com.example.lancerpick.product.dto.ProductSummaryResponse;
 import com.example.lancerpick.product.repository.ProductSearchQueries;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo")
 public class ProductSearchService {
 
     private final ProductSearchQueries queries;

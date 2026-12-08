@@ -4,12 +4,10 @@ import com.example.lancerpick.admin.entity.AdminAction;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.contract.repository.OrderContractRepository;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 /** 기존 운영 조회의 후보 판단을 재사용한다. 실행 처리권은 각 업무가 다시 검사해야 한다. */
 @Service
-@Profile("!demo")
 public class AdminActionEligibility {
     private final AdminFinanceQueryService finance;
     private final AdminContractPdfQueryService pdf;

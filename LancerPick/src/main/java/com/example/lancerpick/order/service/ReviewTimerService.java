@@ -23,7 +23,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -38,7 +37,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 요청의 처리 시각 중 늦은 값이다.
  */
 @Service
-@Profile("!demo")
 public class ReviewTimerService {
     private static final Logger log = LoggerFactory.getLogger(ReviewTimerService.class);
     // DATETIME 범위의 최소값. 첫 조회의 커서로 쓴다.

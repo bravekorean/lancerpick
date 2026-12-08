@@ -3,7 +3,6 @@ package com.example.lancerpick.auth.mail;
 import com.example.lancerpick.auth.entity.ChallengeDeliveryStatus;
 import com.example.lancerpick.auth.repository.AccountChallengeRepository;
 import java.util.regex.Pattern;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 오류 코드는 대문자·숫자·밑줄의 안전한 코드만 받는다(예외 메시지·메일 내용 저장 방지).
  */
 @Service
-@Profile("!demo")
 public class AccountMailDeliveryRecorder {
     private static final Pattern SAFE_CODE = Pattern.compile("^[A-Z0-9_]{1,100}$");
 

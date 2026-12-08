@@ -5,14 +5,12 @@ import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
 import com.example.lancerpick.order.service.OrderPaymentService;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
 
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/orders")
 public class OrderPaymentController {
     private final OrderPaymentService payments;

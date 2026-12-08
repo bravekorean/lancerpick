@@ -32,7 +32,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +41,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 두 경로는 보관금 반환·원장({@link #refundHeldFunds})과 주문 취소·이력({@link #cancelAndPublish})을 공유한다.
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class FullFundingRefundService {

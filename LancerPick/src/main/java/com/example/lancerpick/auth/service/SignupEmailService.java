@@ -18,7 +18,6 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +35,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  *  링크 토큰은 그 순간 쓸 수 없게 되고, 증명 원문은 응답에만 담긴다(DB에는 해시만).
  */
 @Service
-@Profile("!demo")
 public class SignupEmailService {
     private static final Logger log = LoggerFactory.getLogger(SignupEmailService.class);
 

@@ -6,13 +6,11 @@ import com.example.lancerpick.contract.dto.GenerateContractPdfRequest;
 import com.example.lancerpick.contract.service.ContractDocumentService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/orders/{orderId}/contract")
 public class ContractDocumentController {
     private final ContractDocumentService documents;

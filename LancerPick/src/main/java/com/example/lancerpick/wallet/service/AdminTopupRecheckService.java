@@ -4,14 +4,12 @@ import com.example.lancerpick.admin.service.AdminActionAuditService.Outcome;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.wallet.gateway.TossGatewayException;
 import com.example.lancerpick.wallet.gateway.TossPaymentGateway;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 감사 요청에 연결된 관리자 전용 입구. 새 승인 요청 없이 저장된 키로 조회만 한다. */
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 public class AdminTopupRecheckService {
     private final AdminTopupRecheckTransactions transactions;

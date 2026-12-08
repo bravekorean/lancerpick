@@ -5,7 +5,6 @@ import com.example.lancerpick.auth.dto.PasswordResetAcceptedResponse;
 import com.example.lancerpick.auth.service.ExistingEmailVerificationService;
 import com.example.lancerpick.common.security.CurrentMemberId;
 import jakarta.validation.Valid;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -19,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 메일 링크를 여는 GET은 프런트 화면만 보여 준다. 토큰 사용은 아래 POST로만 한다(메일 검사기가 링크를 열어도 인증되지 않음).
  */
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/me")
 public class ExistingEmailVerificationController {
     static final PasswordResetAcceptedResponse ACCEPTED =

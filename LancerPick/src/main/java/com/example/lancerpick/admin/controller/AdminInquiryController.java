@@ -10,7 +10,6 @@ import com.example.lancerpick.order.dto.AdminCancellationReviewResponse;
 import com.example.lancerpick.order.service.AdminCancellationReviewService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -27,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 주문 영역 서비스(AdminCancellationReviewService)를 그대로 호출하며 권한·사유·상태 판단은 그 서비스가 한다.
  */
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/admin/inquiries")
 public class AdminInquiryController {
     private final AdminInquiryService inquiries;

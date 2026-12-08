@@ -26,7 +26,6 @@ import java.util.Arrays;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -35,7 +34,6 @@ import org.springframework.stereotype.Component;
  * 서명 미완료만 409 {@code CONTRACT_NOT_SIGNED}다.
  */
 @Component
-@Profile("!demo")
 @RequiredArgsConstructor
 public class FullFundingRecords {
     private static final int FEE_RATE_BPS = FullFundingPolicy.FEE_RATE_BPS;

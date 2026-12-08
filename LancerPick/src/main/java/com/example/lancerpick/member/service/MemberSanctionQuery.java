@@ -5,7 +5,6 @@ import com.example.lancerpick.member.entity.SanctionKind;
 import com.example.lancerpick.member.repository.MemberSanctionRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -13,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Caller owns any member locks. Projections avoid reusing stale managed sanction entities. */
 @Service
-@Profile("!demo")
 @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
 public class MemberSanctionQuery {
     public record SecurityLock(

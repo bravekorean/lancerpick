@@ -1,6 +1,5 @@
 package com.example.lancerpick.auth.mail;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -9,7 +8,6 @@ import org.springframework.stereotype.Component;
  * 링크는 서버 설정의 고정 프런트 주소(FrontendLinks)만 쓴다. 비밀번호·표시 이름 등 다른 회원 정보는 넣지 않는다.
  */
 @Component
-@Profile("!demo")
 public class AccountGuideMailContent {
     static final String SUBJECT = "[랜서픽] 아이디 안내";
 
