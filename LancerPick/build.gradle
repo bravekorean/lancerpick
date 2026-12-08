@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.2'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.diffplug.spotless' version '8.12.0'
 }
 
 group = 'com.example'
@@ -53,4 +54,19 @@ tasks.named('test') {
     systemProperty 'spring.test.context.cache.maxSize', '8'
     maxParallelForks = 1
     systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
+}
+
+// 코드 형식: 기존 다수 파일의 4칸 들여쓰기에 맞춰 palantir-java-format(4칸, 120열)을 쓴다.
+// main과 달라진 Java 파일만 대상으로 하며(ratchetFrom), 아직 build에 묶지 않는다.
+// 전체 일괄 적용과 CI 강제는 진행 중인 PR이 병합된 뒤 별도 커밋으로 한다. docs/architecture.md#code-format 참고.
+spotless {
+    ratchetFrom 'origin/main'
+    enforceCheck false
+    java {
+        target 'src/**/*.java'
+        palantirJavaFormat('2.103.0')
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }

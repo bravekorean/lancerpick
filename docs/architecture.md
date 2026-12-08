@@ -825,6 +825,13 @@ MVP에서는 책임 경계를 유지하고, 외부 연동·재시도 구조는 �
 
 12월 5일부터 기능 추가를 중단하고 안정화·발표·포트폴리오 정리에 집중한다.
 
+<a id="code-format"></a>
+#### 코드 형식
+
+- 백엔드는 Spotless의 palantir-java-format(4칸 들여쓰기, 120열)과 사용하지 않는 import 제거를 쓴다. `ratchetFrom 'origin/main'`이라 main과 달라진 Java 파일만 대상이며, `LancerPick`에서 `./gradlew spotlessApply`로 고치고 `./gradlew spotlessCheck`로 확인한다. 대상은 `src/**/*.java`뿐이라 Flyway 마이그레이션(`db/migration/*.sql`)은 형식 도구가 건드리지 않는다.
+- 프런트엔드는 Prettier(세미콜론 없음, 작은따옴표, 2칸, 120열)를 쓴다. `LancerPickFrontend`에서 `npm run format:check`로 확인한다. `npm run format`은 전체 파일을 고치므로 일괄 적용 전에는 바뀐 파일에만 `npx prettier --write <파일>`로 적용한다.
+- 두 도구 모두 아직 CI와 `build`에 묶지 않았다. 전체 일괄 적용은 진행 중인 PR이 병합된 뒤 기능 변경 없는 단독 커밋으로 하고, 그 커밋을 `.git-blame-ignore-revs`에 등록한 다음 CI 검사를 켠다.
+
 ### 실행·환경
 
 #### 프로젝트 구조와 버전
