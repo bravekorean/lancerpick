@@ -25,14 +25,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
       "select o from Order o where o.id=:orderId and (o.buyerId=:memberId or o.sellerId=:memberId)")
   Optional<Order> findForDecision(@Param("orderId") long orderId, @Param("memberId") long memberId);
 
-  default Optional<Order> findForLegacyDecision(long orderId, long memberId) {
-    var order = findForDecision(orderId, memberId);
-    order.ifPresent(value ->
-        com.example.lancerpick.common.policy.TradePolicyVersion.requireLegacyCommand(
-            value.getPolicyVersion()));
-    return order;
-  }
-
   default Optional<Order> findForFulfillment(long orderId, long memberId) {
     var order = findForDecision(orderId, memberId);
     order.ifPresent(
