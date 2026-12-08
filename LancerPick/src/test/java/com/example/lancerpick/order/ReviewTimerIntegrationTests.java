@@ -31,7 +31,9 @@ import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.order.repository.OrderSnapshotRepository;
 import com.example.lancerpick.order.repository.OrderTradeTermsRepository;
 import com.example.lancerpick.order.service.DeadlineNotices;
-import com.example.lancerpick.order.service.FullFundingService;
+import com.example.lancerpick.order.service.FullFundingConfirmationService;
+import com.example.lancerpick.order.service.FullFundingPaymentService;
+import com.example.lancerpick.order.service.FullFundingRefundService;
 import com.example.lancerpick.order.service.OrderCancellationRequestService;
 import com.example.lancerpick.order.service.OrderConfirmationService;
 import com.example.lancerpick.order.service.OrderDeliveryService;
@@ -135,7 +137,13 @@ class ReviewTimerIntegrationTests {
     OrderCancellationRequestService requests;
 
     @Autowired
-    FullFundingService funding;
+    FullFundingPaymentService funding;
+
+    @Autowired
+    FullFundingConfirmationService fundingConfirmations;
+
+    @Autowired
+    FullFundingRefundService fundingRefunds;
 
     @Autowired
     ReviewTimerService timers;
@@ -742,7 +750,7 @@ class ReviewTimerIntegrationTests {
                 buyer,
                 str(),
                 new CreateCancellationRequest("취소 요청", UUID.randomUUID().toString()));
-        funding.refund(seller, id, "취소 승인");
+        fundingRefunds.refund(seller, id, "취소 승인");
         assertThat(outbox("ORDER_FUNDS_REFUNDED")).isEqualTo(1);
         assertThat(outbox("ORDER_CANCELLED")).isZero();
         assertThat(dispatchedTypes(buyer)).contains("ORDER_FUNDS_REFUNDED");
@@ -879,7 +887,7 @@ class ReviewTimerIntegrationTests {
         paidAndDelivered();
         long sanction = lock(buyer);
         error(() -> confirmations.confirm(buyer, str()), "MEMBER_LOCKED");
-        error(() -> funding.confirm(buyer, id), "MEMBER_LOCKED");
+        error(() -> fundingConfirmations.confirm(buyer, id), "MEMBER_LOCKED");
         assertThat(orderStatus()).isEqualTo("AWAITING_CONFIRMATION");
         assertThat(balance(seller)).isEqualTo(1000000);
         assertThat(funding.summary(seller, id).status()).isEqualTo("HELD");

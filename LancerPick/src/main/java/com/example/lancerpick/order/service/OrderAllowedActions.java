@@ -41,9 +41,8 @@ final class OrderAllowedActions {
             if (List.of("REQUESTED", "AWAITING_CONTRACT", "AWAITING_PAYMENT").contains(status)) {
                 return contractActions(status, buyer);
             }
-            return actions(TradePolicyVersion.LEGACY_V1.name(), status, buyer, revision, cancellations, review).stream()
-                    .filter(action -> buyer || !"CANCEL".equals(action))
-                    .toList();
+            // V3 판매자는 결제 뒤 직접 취소하지 않고 구매자의 취소 요청을 승인해 환불한다.
+            return paidActions(status, buyer, revision, cancellations, review, false);
         }
         if (TradePolicyVersion.isContract(policyVersion)) {
             return contractActions(status, buyer);
@@ -51,12 +50,28 @@ final class OrderAllowedActions {
         if (!TradePolicyVersion.LEGACY_V1.name().equals(policyVersion)) {
             return List.of();
         }
+        return switch (status) {
+            case "REQUESTED" -> buyer ? List.of("CANCEL") : List.of("ACCEPT", "REJECT");
+            case "AWAITING_PAYMENT" -> buyer ? List.of("PAY", "CANCEL") : List.of("CANCEL");
+            default -> paidActions(status, buyer, revision, cancellations, review, true);
+        };
+    }
+
+    /**
+     * 결제 뒤 상태(작업 중·검수 대기·수정 중·완료)의 행동. V1과 V3가 같은 표를 쓰고, 판매자의 직접 취소(CANCEL)만
+     * {@code sellerDirectCancel}로 가른다(V1 허용, V3 불가).
+     */
+    private static List<String> paidActions(
+            String status,
+            boolean buyer,
+            RevisionRequest revision,
+            List<CancellationRequest> cancellations,
+            Review review,
+            boolean sellerDirectCancel) {
         boolean pending = cancellations.stream().anyMatch(request -> "PENDING".equals(request.status()));
         var actions = new ArrayList<String>();
         if (buyer) {
             switch (status) {
-                case "REQUESTED" -> actions.add("CANCEL");
-                case "AWAITING_PAYMENT" -> actions.addAll(List.of("PAY", "CANCEL"));
                 case "IN_PROGRESS", "AWAITING_CONFIRMATION", "REVISION_IN_PROGRESS" -> {
                     if (pending) actions.add("WITHDRAW_CANCELLATION");
                     else {
@@ -74,10 +89,8 @@ final class OrderAllowedActions {
             }
         } else {
             switch (status) {
-                case "REQUESTED" -> actions.addAll(List.of("ACCEPT", "REJECT"));
-                case "AWAITING_PAYMENT" -> actions.add("CANCEL");
                 case "IN_PROGRESS", "AWAITING_CONFIRMATION", "REVISION_IN_PROGRESS" -> {
-                    actions.add("CANCEL");
+                    if (sellerDirectCancel) actions.add("CANCEL");
                     if (pending) actions.addAll(List.of("APPROVE_CANCELLATION", "REJECT_CANCELLATION"));
                     else if (!"AWAITING_CONFIRMATION".equals(status)) actions.add("DELIVER");
                 }

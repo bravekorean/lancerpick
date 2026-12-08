@@ -52,7 +52,7 @@ public class ReviewTimerService {
     private final OrderHistoryRepository histories;
     private final OrderEventPublisher events;
     private final OrderFundingGuard funding;
-    private final FullFundingService fullFunding;
+    private final FullFundingConfirmationService fullFunding;
     private final MemberRepository members;
     private final OutboxEventRepository outbox;
     private final TransactionTemplate expiryTransaction;
@@ -68,7 +68,7 @@ public class ReviewTimerService {
             OrderHistoryRepository histories,
             OrderEventPublisher events,
             OrderFundingGuard funding,
-            FullFundingService fullFunding,
+            FullFundingConfirmationService fullFunding,
             MemberRepository members,
             OutboxEventRepository outbox,
             PlatformTransactionManager transactionManager,

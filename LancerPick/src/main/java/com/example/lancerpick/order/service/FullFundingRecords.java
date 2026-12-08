@@ -5,8 +5,10 @@ import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.contract.repository.ContractSignatureRepository;
 import com.example.lancerpick.contract.repository.OrderContractRepository;
+import com.example.lancerpick.order.entity.CancellationRequestStatus;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.order.entity.OrderClosure;
+import com.example.lancerpick.order.repository.CancellationRequestRepository;
 import com.example.lancerpick.order.repository.OrderClosureRepository;
 import com.example.lancerpick.order.repository.OrderTradeTermsRepository;
 import com.example.lancerpick.payment.entity.OrderFunds;
@@ -28,7 +30,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * V3 주문의 서명 계약·결제·보관금·원장·종료 기록 대사. {@link FullFundingService}의 트랜잭션 안에서 호출자가 주문 잠금을 얻은 뒤 호출하며 상태를
+ * V3 주문의 서명 계약·결제·보관금·원장·종료 기록 대사. {@link FullFundingPaymentService}·{@link FullFundingConfirmationService}·{@link FullFundingRefundService}의 트랜잭션 안에서 호출자가 주문 잠금을 얻은 뒤 호출하며 상태를
  * 바꾸지 않는다. 원장 확인은 기존과 같이 해당 원장 행을 잠근다(호출 위치·순서는 서비스가 정한다). 불일치는 500 {@code DATA_INTEGRITY_ERROR},
  * 서명 미완료만 409 {@code CONTRACT_NOT_SIGNED}다.
  */
@@ -46,6 +48,7 @@ public class FullFundingRecords {
     private final WalletEntryRepository walletEntryRepository;
     private final SettlementRepository settlementRepository;
     private final OrderClosureRepository orderClosureRepository;
+    private final CancellationRequestRepository cancellationRequestRepository;
 
     void requireSignedContract(Order order) {
         var tradeTerms =
@@ -150,6 +153,38 @@ public class FullFundingRecords {
                 || walletEntry.getAmountDelta() != amount) {
             throw integrityError();
         }
+    }
+
+    /** 종료 기록이나 정산이 이미 있는지. 오류 코드는 호출 경로마다 다르므로 판단만 돌려준다. */
+    boolean hasClosureOrSettlement(long orderId) {
+        return orderClosureRepository.findByOrderId(orderId).isPresent()
+                || settlementRepository.findByOrderId(orderId).isPresent();
+    }
+
+    void requireNoPendingCancellation(Order order) {
+        if (!cancellationRequestRepository
+                .findByOrderIdAndStatus(order.getId(), CancellationRequestStatus.PENDING)
+                .isEmpty()) {
+            throw new BusinessException(ErrorCode.CANCELLATION_PENDING, "대기 중인 취소 요청을 먼저 처리해 주세요.");
+        }
+    }
+
+    /** V3(전액 보관) 주문이고 금액이 정책 범위인지 확인한다. 명령 진입점이 주문 잠금 직후 호출한다. */
+    static void requireFullFunding(Order order) {
+        if (!order.isFullFunding()) {
+            throw new BusinessException(ErrorCode.ORDER_POLICY_NOT_READY, "결제 금액 보관 정책 주문이 아닙니다.");
+        }
+        FullFundingPolicy.requireAmount(order.getPriceAmount());
+    }
+
+    static void requireRole(boolean allowed) {
+        if (!allowed) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "처리 권한이 없습니다.");
+        }
+    }
+
+    static BusinessException orderStateConflict() {
+        return new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "현재 주문 상태에서 처리할 수 없습니다.");
     }
 
     private static boolean isCompletionClosure(Order order, OrderClosure closure) {

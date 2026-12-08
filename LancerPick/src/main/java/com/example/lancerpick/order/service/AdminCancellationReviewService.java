@@ -48,7 +48,7 @@ public class AdminCancellationReviewService {
     private final CancellationRequestRepository requests;
     private final OrderHistoryRepository histories;
     private final OrderEventPublisher events;
-    private final FullFundingService fullFunding;
+    private final FullFundingRefundService fullFunding;
     private final Clock clock;
 
     public AdminCancellationReviewService(
@@ -57,7 +57,7 @@ public class AdminCancellationReviewService {
             CancellationRequestRepository requests,
             OrderHistoryRepository histories,
             OrderEventPublisher events,
-            FullFundingService fullFunding,
+            FullFundingRefundService fullFunding,
             Clock clock) {
         this.orders = orders;
         this.inquiries = inquiries;

@@ -33,7 +33,7 @@ public class OrderPaymentService {
     private final WalletRepository wallets;
     private final WalletEntryRepository entries;
     private final Clock clock;
-    private final FullFundingService fullFunding;
+    private final FullFundingPaymentService fullFunding;
 
     public OrderPaymentService(
             OrderCommandLocks locks,
@@ -44,7 +44,7 @@ public class OrderPaymentService {
             WalletRepository wallets,
             WalletEntryRepository entries,
             Clock clock,
-            FullFundingService fullFunding) {
+            FullFundingPaymentService fullFunding) {
         this.locks = locks;
         this.histories = histories;
         this.events = events;

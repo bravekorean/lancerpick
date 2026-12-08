@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 주문 직접 취소({@code POST /api/orders/{id}/cancel}). 결제 전 취소와 V1 결제 주문의 판매자 환불을 처리하고, V3 결제 주문은
- * {@link FullFundingService#refund}로 넘긴다. 취소 요청 제출·처리는 {@link OrderCancellationRequestService}가 맡는다.
+ * {@link FullFundingRefundService#refund}로 넘긴다. 취소 요청 제출·처리는 {@link OrderCancellationRequestService}가 맡는다.
  */
 @Service
 @Profile("!demo")
@@ -44,7 +44,7 @@ public class OrderCancellationService {
     private final WalletEntryRepository entries;
     private final CancellationRequestRepository requests;
     private final Clock clock;
-    private final FullFundingService fullFunding;
+    private final FullFundingRefundService fullFunding;
 
     public OrderCancellationService(
             OrderCommandLocks locks,
@@ -56,7 +56,7 @@ public class OrderCancellationService {
             WalletEntryRepository entries,
             CancellationRequestRepository requests,
             Clock clock,
-            FullFundingService fullFunding) {
+            FullFundingRefundService fullFunding) {
         this.locks = locks;
         this.histories = histories;
         this.events = events;

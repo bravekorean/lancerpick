@@ -23,7 +23,9 @@ import com.example.lancerpick.order.entity.OrderTradeTerms;
 import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.order.repository.OrderSnapshotRepository;
 import com.example.lancerpick.order.repository.OrderTradeTermsRepository;
-import com.example.lancerpick.order.service.FullFundingService;
+import com.example.lancerpick.order.service.FullFundingConfirmationService;
+import com.example.lancerpick.order.service.FullFundingPaymentService;
+import com.example.lancerpick.order.service.FullFundingRefundService;
 import com.example.lancerpick.order.service.OrderCancellationRequestService;
 import com.example.lancerpick.order.service.OrderCancellationService;
 import com.example.lancerpick.order.service.OrderConfirmationService;
@@ -136,7 +138,13 @@ class FullFundingTradeIntegrationTests {
     OrderCancellationService cancellations;
 
     @Autowired
-    FullFundingService funding;
+    FullFundingPaymentService funding;
+
+    @Autowired
+    FullFundingConfirmationService fundingConfirmations;
+
+    @Autowired
+    FullFundingRefundService fundingRefunds;
 
     @Autowired
     ReviewTimerService timers;

@@ -1252,7 +1252,7 @@ CancellationResult는 cancellationRequest와 현재 order(OrderDetail)다. 요�
 
 판매자 승인(`/cancel`·취소 요청 승인)과 구매자 철회도 주문 잠금으로 직렬화되므로 둘 중 먼저 잠근 쪽만 반영된다. **취소 검토 문의의 상태를 바꾸는 다른 경로(문의 영역의 종료·담당 지정)는 주문 → 문의 순서를 지키거나 문의만 잠가야 한다**(문의 → 주문 순서는 교착 위험).
 
-승인 금액 처리는 `FullFundingService.adminRefund`가 판매자 승인 환불과 같은 검증(결제·보관·원장 일치, 보관 HELD, 종료·정산 없음, 활성 타이머 없음)을 거쳐 구매자 지갑 환불·`REFUND` 원장·결제/보관 `REFUNDED`·종료 기록을 남긴다. 이력은 관리자 실행자의 `CANCELLATION_APPROVED`(알림 없음)·`CANCELLED`, 거절은 `CANCELLATION_REJECTED`다. 승인 처리 시각은 구매자 지갑 잠금 뒤에 정하고, 환불·요청 처리·종료 기록·주문 취소·이력·문의 종료에 같은 시각을 쓴다.
+승인 금액 처리는 `FullFundingRefundService.adminRefund`가 판매자 승인 환불과 같은 검증(결제·보관·원장 일치, 보관 HELD, 종료·정산 없음, 활성 타이머 없음)을 거쳐 구매자 지갑 환불·`REFUND` 원장·결제/보관 `REFUNDED`·종료 기록을 남긴다. 이력은 관리자 실행자의 `CANCELLATION_APPROVED`(알림 없음)·`CANCELLED`, 거절은 `CANCELLATION_REJECTED`다. 승인 처리 시각은 구매자 지갑 잠금 뒤에 정하고, 환불·요청 처리·종료 기록·주문 취소·이력·문의 종료에 같은 시각을 쓴다.
 
 ##### 생성·재전송
 
@@ -1727,7 +1727,7 @@ CONTRACT_V3 주문은 양측 계약 서명 후 구매자 지갑 잔액에서 해
 | 409 `INSUFFICIENT_BALANCE` | 지갑 잔액 부족 |
 | 500 `DATA_INTEGRITY_ERROR` | 결제·보관금·원장·종료·정산 근거 불일치 |
 
-관리자 승인 취소(K4, main 반영 #121)는 `FullFundingService.adminRefund`로 같은 반환 경로를 쓰고 종료 기록을 `ADMIN_CANCELLATION`(문의 ID 포함)으로 남긴다. 관리자 승인으로 취소된 주문에 판매자가 `/cancel`을 다시 보내면 409 `ORDER_STATE_CONFLICT`다. 상세는 [관리자 취소 검토](features.md#orders-cancel).
+관리자 승인 취소(K4, main 반영 #121)는 `FullFundingRefundService.adminRefund`로 같은 반환 경로를 쓰고 종료 기록을 `ADMIN_CANCELLATION`(문의 ID 포함)으로 남긴다. 관리자 승인으로 취소된 주문에 판매자가 `/cancel`을 다시 보내면 409 `ORDER_STATE_CONFLICT`다. 상세는 [관리자 취소 검토](features.md#orders-cancel).
 
 ##### 검수 무응답과 타이머
 
@@ -1787,7 +1787,7 @@ OrderPaymentController는 인증 ID·입력을 확인하고 OrderPaymentService�
 
 두 필드는 `@Enumerated(EnumType.STRING)` + `@JdbcTypeCode(SqlTypes.VARCHAR)`를 사용한다. DB의 기존 CHECK·NOT NULL·컬럼 길이·원문 값을 유지하고 ordinal이나 DB native ENUM으로 바꾸지 않는다. 알 수 없는 값을 정상 enum으로 보정하는 Converter/기본값은 없다. 새 enum 상수를 추가하려면 해당 DB CHECK·상태 정책을 별도 검토해야 한다.
 
-- 팩터리·환불/보관 해제 전이는 enum 상수, 비교는 `==`/`!=`다. PaymentRepository.markRefunded, OrderFundsReader, 기존 주문 결제·취소·확정과 FullFundingService의 V3 보관·지급·반환·자동 확정에 적용했다.
+- 팩터리·환불/보관 해제 전이는 enum 상수, 비교는 `==`/`!=`다. PaymentRepository.markRefunded, OrderFundsReader, 기존 주문 결제·취소·확정과 FullFundingPaymentService·ConfirmationService·RefundService의 V3 보관·지급·반환·자동 확정에 적용했다.
 - QueryDSL 생성 경로는 `EnumPath<PaymentStatus>` / `EnumPath<OrderFundsStatus>`다. 관리자 금융 조회의 상태 조건도 enum 비교로 구성한다.
 - 관리자 조회 입력의 status는 기존 String 경계를 유지한다. 서비스에서 enum 이름을 엄격히 검사하고 저장소에서는 검증된 값을 enum으로 변환한다. 알 수 없는 값/다른 대소문자는 기존 400 `VALIDATION_FAILED`다.
 - 주문 상세 결제, V3 대금 패널, 관리자 결제/보관금 DTO는 기존 String 필드를 유지하고 조립 시 `.name()`으로 변환한다. JSON·프런트 API·`NOT_PAID`(미결제 조회용 가상 상태) 계약은 그대로다. NOT_PAID를 DB enum에 추가하지 않는다.
@@ -1798,7 +1798,7 @@ OrderPaymentController는 인증 ID·입력을 확인하고 OrderPaymentService�
 
 ##### 트랜잭션·잠금·중복 방지
 
-기존 주문 서비스가 정책을 분기하고 `FullFundingService`가 같은 DB 트랜잭션에 참여한다. 격리는 READ_COMMITTED이며 **실행 회원 공유 잠금 → 주문 배타 잠금 → 영향을 받는 지갑 배타 잠금** 순서다. 각 경로에서 지갑 하나만 갱신한다. 보관금 조회는 REPEATABLE_READ 읽기 전용으로 한 스냅샷의 결제·보관·종료 정보를 읽는다. PDF·토스 등 외부 호출은 이 경계 안에 없다. 서명 계약·결제·보관금·원장·종료 기록 대사는 order 내부 `FullFundingRecords`가 같은 트랜잭션 안에서 맡고, 잠금 순서·상태 변경은 서비스에 있다.
+기존 주문 서비스가 정책을 분기하고 V3 처리 서비스(결제·보관금 조회 `FullFundingPaymentService`, 수동·자동 구매 확정 `FullFundingConfirmationService`, 판매자·관리자 승인 환불 `FullFundingRefundService`)가 같은 DB 트랜잭션에 참여한다. 수동·자동 확정은 앞단 검증과 오류 코드가 달라 따로 두고 지급·종료 기록·보관금 해제·완료 이력만 공유한다. 격리는 READ_COMMITTED이며 **실행 회원 공유 잠금 → 주문 배타 잠금 → 영향을 받는 지갑 배타 잠금** 순서다. 각 경로에서 지갑 하나만 갱신한다. 보관금 조회는 REPEATABLE_READ 읽기 전용으로 한 스냅샷의 결제·보관·종료 정보를 읽는다. PDF·토스 등 외부 호출은 이 경계 안에 없다. 서명 계약·결제·보관금·원장·종료 기록 대사는 order 내부 `FullFundingRecords`가 같은 트랜잭션 안에서 맡고, 잠금 순서·상태 변경은 서비스에 있다.
 
 | 명령 | 함께 커밋/롤백하는 데이터 |
 | --- | --- |
@@ -2470,7 +2470,7 @@ V3는 최초/재납품 검수 무응답 48시간 후 판매자가 7일 자동 �
 - `details`: `kind`(DELIVERY_DUE/REDELIVERY_DUE), `basisAt`, `dueAt`(UTC ISO 8601), `deliverySequence`(다음 납품 회차 1/2), `contractVersion`(서명된 현재 계약 버전). 기한 값은 `orders.due_at`·`revision_requests.due_at`과 같다.
 - **중복 없음**: 원천 키가 결제·수정 요청 ID로 정해지고 `uk_order_history_source` UNIQUE라 같은 사건으로 두 번 기록될 수 없다(재전송은 기존 기록 확인 경로라 통지를 만들지 않는다). 통지 저장이 실패하면 결제·수정 요청도 롤백된다.
 - 최초 계약 PDF는 갱신하지 않는다. 거래 이력 화면은 "납기 통지 · 시스템"/"재납품 기한 통지 · 시스템"으로 표시한다.
-- 구현: `order/service/DeadlineNotices`(호출: `FullFundingService.pay`, `OrderRevisionService.request`), `OrderHistory.deadlineNotified`.
+- 구현: `order/service/DeadlineNotices`(호출: `FullFundingPaymentService.pay`, `OrderRevisionService.request`), `OrderHistory.deadlineNotified`.
 
 ##### E9 V3 금액 알림 문구
 

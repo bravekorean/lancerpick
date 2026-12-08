@@ -25,7 +25,9 @@ import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.order.repository.OrderSnapshotRepository;
 import com.example.lancerpick.order.repository.OrderTradeTermsRepository;
 import com.example.lancerpick.order.service.AdminCancellationReviewService;
-import com.example.lancerpick.order.service.FullFundingService;
+import com.example.lancerpick.order.service.FullFundingConfirmationService;
+import com.example.lancerpick.order.service.FullFundingPaymentService;
+import com.example.lancerpick.order.service.FullFundingRefundService;
 import com.example.lancerpick.order.service.OrderCancellationRequestService;
 import com.example.lancerpick.order.service.OrderDeliveryService;
 import com.example.lancerpick.order.service.OrderPaymentService;
@@ -125,7 +127,13 @@ class AdminCancellationReviewIntegrationTests {
     OrderCancellationRequestService requests;
 
     @Autowired
-    FullFundingService funding;
+    FullFundingPaymentService funding;
+
+    @Autowired
+    FullFundingConfirmationService fundingConfirmations;
+
+    @Autowired
+    FullFundingRefundService fundingRefunds;
 
     @Autowired
     com.example.lancerpick.order.service.OrderConfirmationService confirmations;
@@ -431,7 +439,7 @@ class AdminCancellationReviewIntegrationTests {
         assertThat(balance(buyer)).isEqualTo(refunded);
         error(() -> reviews.reject(admin, inquiryId, "거절"), "INQUIRY_CLOSED");
         // 판매자 승인의 재전송으로 오인하지 않고 상태 충돌로 알린다.
-        error(() -> funding.refund(seller, id, "판매자 승인"), "ORDER_STATE_CONFLICT");
+        error(() -> fundingRefunds.refund(seller, id, "판매자 승인"), "ORDER_STATE_CONFLICT");
         error(
                 () -> requests.resolve(
                         buyer,
@@ -549,7 +557,7 @@ class AdminCancellationReviewIntegrationTests {
         long refunded = balance(buyer) + AMOUNT;
         var outcomes = parallel(
                 () -> result(() -> reviews.approve(admin, inquiryId, "관리자 승인")),
-                () -> result(() -> funding.refund(seller, id, "판매자 승인")));
+                () -> result(() -> fundingRefunds.refund(seller, id, "판매자 승인")));
         assertThat(outcomes).containsOnlyOnce("OK");
         assertThat(outcomes)
                 .anyMatch(code -> code.equals("REQUEST_ALREADY_RESOLVED") || code.equals("ORDER_STATE_CONFLICT"));
