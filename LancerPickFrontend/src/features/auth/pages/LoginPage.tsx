@@ -65,52 +65,107 @@ export function LoginPage() {
   }
 
   if (current.data && !submit.isPending && !submit.isSuccess) {
-    return <AuthLayout title="이미 로그인되어 있어요">
-      <p className={styles.notice}><strong>{current.data.displayName}</strong>님으로 로그인한 상태예요.</p>
-      <div className={styles.links}><Link to="/">서비스 둘러보기</Link><Link to="/mypage">마이페이지</Link></div>
-    </AuthLayout>
+    return (
+      <AuthLayout title="이미 로그인되어 있어요">
+        <p className={styles.notice}>
+          <strong>{current.data.displayName}</strong>님으로 로그인한 상태예요.
+        </p>
+        <div className={styles.links}>
+          <Link to="/">서비스 둘러보기</Link>
+          <Link to="/mypage">마이페이지</Link>
+        </div>
+      </AuthLayout>
+    )
   }
 
-  return <AuthLayout title="로그인" description="이메일과 비밀번호로 로그인해 주세요.">
-    {signedUpEmail && <p className={styles.success} role="status">가입이 완료됐어요. 로그인해 주세요.</p>}
-    {passwordChanged === 'done' && (
-      <p className={styles.success} role="status">비밀번호를 바꿨어요. 모든 기기에서 로그아웃됐으니 새 비밀번호로 로그인해 주세요.</p>
-    )}
-    {passwordChanged === 'unclear' && (
-      <p className={styles.error} role="alert">
-        비밀번호 변경 결과를 확인하지 못했어요. 로그인이 끝났으니 새 비밀번호로 먼저 로그인해 보고, 안 되면 기존 비밀번호로 로그인해 주세요.
+  return (
+    <AuthLayout title="로그인" description="이메일과 비밀번호로 로그인해 주세요.">
+      {signedUpEmail && (
+        <p className={styles.success} role="status">
+          가입이 완료됐어요. 로그인해 주세요.
+        </p>
+      )}
+      {passwordChanged === 'done' && (
+        <p className={styles.success} role="status">
+          비밀번호를 바꿨어요. 모든 기기에서 로그아웃됐으니 새 비밀번호로 로그인해 주세요.
+        </p>
+      )}
+      {passwordChanged === 'unclear' && (
+        <p className={styles.error} role="alert">
+          비밀번호 변경 결과를 확인하지 못했어요. 로그인이 끝났으니 새 비밀번호로 먼저 로그인해 보고, 안 되면 기존
+          비밀번호로 로그인해 주세요.
+        </p>
+      )}
+      {passwordReset === 'done' && (
+        <p className={styles.success} role="status">
+          비밀번호를 다시 설정했어요. 모든 기기에서 로그아웃됐으니 새 비밀번호로 로그인해 주세요.
+        </p>
+      )}
+      {passwordReset === 'unclear' && (
+        <p className={styles.error} role="alert">
+          재설정 결과를 확인하지 못했어요. 새 비밀번호로 먼저 로그인해 보고, 안 되면 재설정 메일을 다시 요청해 주세요.
+        </p>
+      )}
+      {submit.isError && (
+        <p className={styles.error} role="alert">
+          {loginErrorMessage(submit.error)}
+          {submit.error instanceof ApiError && submit.error.traceId && <small>문의 코드: {submit.error.traceId}</small>}
+        </p>
+      )}
+      <form onSubmit={onSubmit} noValidate className={styles.form}>
+        <fieldset disabled={submit.isPending}>
+          <div className={styles.field}>
+            <label htmlFor="login-email">이메일</label>
+            <Input
+              id="login-email"
+              type="email"
+              autoComplete="username"
+              value={email}
+              aria-invalid={!!errors.email}
+              aria-describedby="login-email-error"
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setErrors({})
+                submit.reset()
+              }}
+            />
+            <p id="login-email-error" className={styles.fieldError}>
+              {errors.email}
+            </p>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="login-password">비밀번호</label>
+            <Input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              aria-invalid={!!errors.password}
+              aria-describedby="login-password-error"
+              onChange={(e) => {
+                setPassword(e.target.value)
+                setErrors({})
+                submit.reset()
+              }}
+            />
+            <p id="login-password-error" className={styles.fieldError}>
+              {errors.password}
+            </p>
+          </div>
+          <Button type="submit" className={styles.submit}>
+            {submit.isPending ? '로그인 중…' : '로그인'}
+          </Button>
+        </fieldset>
+      </form>
+      <p className={styles.switch}>
+        <Link to="/account-guide">아이디(이메일)가 기억나지 않나요?</Link> ·{' '}
+        <Link to="/password-reset/request">비밀번호를 잊으셨나요?</Link>
       </p>
-    )}
-    {passwordReset === 'done' && (
-      <p className={styles.success} role="status">비밀번호를 다시 설정했어요. 모든 기기에서 로그아웃됐으니 새 비밀번호로 로그인해 주세요.</p>
-    )}
-    {passwordReset === 'unclear' && (
-      <p className={styles.error} role="alert">
-        재설정 결과를 확인하지 못했어요. 새 비밀번호로 먼저 로그인해 보고, 안 되면 재설정 메일을 다시 요청해 주세요.
+      <p className={styles.switch}>
+        아직 회원이 아니신가요? <Link to="/signup">회원가입</Link>
       </p>
-    )}
-    {submit.isError && <p className={styles.error} role="alert">{loginErrorMessage(submit.error)}
-      {submit.error instanceof ApiError && submit.error.traceId && <small>문의 코드: {submit.error.traceId}</small>}</p>}
-    <form onSubmit={onSubmit} noValidate className={styles.form}>
-      <fieldset disabled={submit.isPending}>
-        <div className={styles.field}>
-          <label htmlFor="login-email">이메일</label>
-          <Input id="login-email" type="email" autoComplete="username" value={email} aria-invalid={!!errors.email}
-            aria-describedby="login-email-error" onChange={(e) => { setEmail(e.target.value); setErrors({}); submit.reset() }} />
-          <p id="login-email-error" className={styles.fieldError}>{errors.email}</p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="login-password">비밀번호</label>
-          <Input id="login-password" type="password" autoComplete="current-password" value={password} aria-invalid={!!errors.password}
-            aria-describedby="login-password-error" onChange={(e) => { setPassword(e.target.value); setErrors({}); submit.reset() }} />
-          <p id="login-password-error" className={styles.fieldError}>{errors.password}</p>
-        </div>
-        <Button type="submit" className={styles.submit}>{submit.isPending ? '로그인 중…' : '로그인'}</Button>
-      </fieldset>
-    </form>
-    <p className={styles.switch}><Link to="/account-guide">아이디(이메일)가 기억나지 않나요?</Link> · <Link to="/password-reset/request">비밀번호를 잊으셨나요?</Link></p>
-    <p className={styles.switch}>아직 회원이 아니신가요? <Link to="/signup">회원가입</Link></p>
-  </AuthLayout>
+    </AuthLayout>
+  )
 }
 
 /** 화면은 문구가 아니라 code로 판단한다(개발 규칙 5절). */

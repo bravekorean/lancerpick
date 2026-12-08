@@ -35,9 +35,7 @@ export function AdminMemberDetailPage() {
   })
   const query = useAdminMember(id)
   const problem = accessProblem(query.error)
-  const missing =
-    !validId(id) ||
-    (query.error instanceof ApiError && query.error.status === 404)
+  const missing = !validId(id) || (query.error instanceof ApiError && query.error.status === 404)
   return (
     <section className={styles.page}>
       <p className={styles.eyebrow}>ADMIN</p>
@@ -64,8 +62,7 @@ export function AdminMemberDetailPage() {
               {query.data.member.displayName} · 회원 #{query.data.member.id}
             </h1>
             <p>
-              {query.data.member.email} ·{' '}
-              {query.data.member.role === 'ADMIN' ? '관리자' : '일반 회원'}
+              {query.data.member.email} · {query.data.member.role === 'ADMIN' ? '관리자' : '일반 회원'}
             </p>
           </header>
           {query.isError && (
@@ -100,9 +97,7 @@ export function AdminMemberDetailPage() {
               <dt>조회 시각</dt>
               <dd>{formatDateTime(query.data.serverTime)}</dd>
             </dl>
-            <p className={styles.help}>
-              30초마다 갱신해요. 실제 접근은 서버가 현재 시각으로 판단해요.
-            </p>
+            <p className={styles.help}>30초마다 갱신해요. 실제 접근은 서버가 현재 시각으로 판단해요.</p>
             {!query.data.activeSanctions.length ? (
               <p>현재 적용 중인 제재가 없어요.</p>
             ) : (
@@ -113,27 +108,20 @@ export function AdminMemberDetailPage() {
                       {restrictionLabels[sanction.kind]} · #{sanction.id}
                     </strong>
                     <p>
-                      종료 {formatDateTime(sanction.endsAt)} · 적용 관리자 #
-                      {sanction.appliedBy}
+                      종료 {formatDateTime(sanction.endsAt)} · 적용 관리자 #{sanction.appliedBy}
                     </p>
                     <p className={styles.text}>{sanction.reason}</p>
-                    {sanction.kind === 'SECURITY_LOCK' &&
-                      !sanction.timerStopDeliveredAt && (
-                        <p className={styles.notice}>
-                          타이머 중단 전달이 완료되지 않았어요. 진행 중 거래와
-                          타이머를 확인해 주세요.
-                        </p>
-                      )}
+                    {sanction.kind === 'SECURITY_LOCK' && !sanction.timerStopDeliveredAt && (
+                      <p className={styles.notice}>
+                        타이머 중단 전달이 완료되지 않았어요. 진행 중 거래와 타이머를 확인해 주세요.
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
           </section>
-          <AdminMemberCommands
-            key={id}
-            detail={query.data}
-            stale={query.isError || query.isFetching}
-          />
+          <AdminMemberCommands key={id} detail={query.data} stale={query.isError || query.isFetching} />
           <AdminMemberHistory key={`history-${id}`} memberId={id} />
         </>
       )}

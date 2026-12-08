@@ -6,8 +6,12 @@ import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createServer } from 'vite'
 
-const server = await createServer({ configFile: false, cacheDir: 'node_modules/.vite-test-discovery',
-  server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom' })
+const server = await createServer({
+  configFile: false,
+  cacheDir: 'node_modules/.vite-test-discovery',
+  server: { middlewareMode: true, ws: false, watch: null },
+  appType: 'custom',
+})
 const { AccountLayout } = await server.ssrLoadModule('/src/features/account/components/AccountLayout.tsx')
 const { ProductListPage } = await server.ssrLoadModule('/src/features/products/pages/ProductListPage.tsx')
 const { AppLayout } = await server.ssrLoadModule('/src/shared/components/AppLayout.tsx')
@@ -19,9 +23,16 @@ function render(path, Component, props = {}, setup = () => {}) {
   client.setQueryData(['auth', 'me'], member)
   setup(client)
   try {
-    return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] },
-      createElement(QueryClientProvider, { client }, createElement(Component, props))))
-  } finally { client.clear() }
+    return renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [path] },
+        createElement(QueryClientProvider, { client }, createElement(Component, props)),
+      ),
+    )
+  } finally {
+    client.clear()
+  }
 }
 
 test('general and seller destinations are separate and seller routes choose seller navigation', () => {
@@ -39,7 +50,9 @@ test('general and seller destinations are separate and seller routes choose sell
 })
 
 test('missing seller profile keeps registration available and disables selling entry points', () => {
-  const html = render('/mypage/seller-profile', AccountLayout, {}, c => c.setQueryData(['auth', 'me'], { ...member, hasSellerProfile: false }))
+  const html = render('/mypage/seller-profile', AccountLayout, {}, (c) =>
+    c.setQueryData(['auth', 'me'], { ...member, hasSellerProfile: false }),
+  )
   assert.match(html, /판매자 프로필을 등록하면/)
   assert.match(html, /href="\/mypage\/seller-profile"/)
   assert.equal((html.match(/aria-disabled="true"/g) ?? []).length, 4)
@@ -47,19 +60,37 @@ test('missing seller profile keeps registration available and disables selling e
 })
 
 test('a failed member recheck hides cached names and does not enable seller links', () => {
-  const html = render('/mypage/seller-profile', AccountLayout, {}, c => {
-    c.getQueryCache().find({ queryKey: ['auth', 'me'] }).setState({ status: 'error', error: new ApiError(401, { code: 'AUTHENTICATION_REQUIRED', message: '로그인 필요' }) })
+  const html = render('/mypage/seller-profile', AccountLayout, {}, (c) => {
+    c.getQueryCache()
+      .find({ queryKey: ['auth', 'me'] })
+      .setState({
+        status: 'error',
+        error: new ApiError(401, { code: 'AUTHENTICATION_REQUIRED', message: '로그인 필요' }),
+      })
   })
   assert.doesNotMatch(html, /판매회원|href="\/mypage\/products/)
   assert.match(html, /회원 정보를 확인하지 못했어요/)
 })
 
 test('catalog is a dedicated public page with 12-item pagination and retained filter values', () => {
-  const html = render('/products?minPrice=10000&sort=PRICE_ASC&page=1', ProductListPage, { view: 'catalog' }, c => {
+  const html = render('/products?minPrice=10000&sort=PRICE_ASC&page=1', ProductListPage, { view: 'catalog' }, (c) => {
     c.setQueryData(['categories'], [])
-    c.setQueryData(['products', { keyword: '', categoryId: '', page: 1, size: 12,
-      minPrice: '10000', maxPrice: undefined, maxDurationDays: undefined, sort: 'PRICE_ASC' }],
-      { items: [], page: 1, size: 12, totalElements: 30, totalPages: 3 })
+    c.setQueryData(
+      [
+        'products',
+        {
+          keyword: '',
+          categoryId: '',
+          page: 1,
+          size: 12,
+          minPrice: '10000',
+          maxPrice: undefined,
+          maxDurationDays: undefined,
+          sort: 'PRICE_ASC',
+        },
+      ],
+      { items: [], page: 1, size: 12, totalElements: 30, totalPages: 3 },
+    )
   })
   assert.match(html, /<h1>서비스 둘러보기<\/h1>/)
   assert.match(html, /30개의 서비스/)
@@ -70,6 +101,6 @@ test('catalog is a dedicated public page with 12-item pagination and retained fi
 
 test('home and global navigation expose the dedicated product catalog', () => {
   assert.match(render('/', ProductListPage), /href="\/products"/)
-  const header = render('/', AppLayout, {}, c => c.setQueryData(['auth', 'me'], null))
+  const header = render('/', AppLayout, {}, (c) => c.setQueryData(['auth', 'me'], null))
   assert.match(header, /href="\/products"/)
 })

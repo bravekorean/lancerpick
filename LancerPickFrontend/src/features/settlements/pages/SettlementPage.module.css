@@ -1,50 +1,213 @@
 /* 마이페이지 계정 레이아웃 안에서 거래 내역(OrderListPage)과 같은 제목·카드 체계를 쓴다. */
-.settlements { color: var(--ink); overflow-wrap: anywhere; }
-.settlements p { line-height: 1.7; }
-.notice { margin: 24px 0; font-size: 14px; }
-.notice a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.settlements :is(button, a):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.primary, .secondary { font: inherit; font-size: 12px; min-height: 40px; padding: 9px 16px; border-radius: 8px; cursor: pointer; }
-.primary { background: var(--ink); color: white; border: 1px solid var(--ink); }
-.secondary { background: white; color: var(--ink); border: 1px solid var(--line); }
-.secondary:hover:not(:disabled) { background: var(--surface); }
-.primary:disabled, .secondary:disabled { opacity: var(--disabled-opacity); cursor: default; }
-.sectionHead { margin: 36px 0 16px; }
-.sectionHead h2 { margin: 0; font-size: 18px; letter-spacing: -.03em; }
-.sectionHead h2 small { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
-.period { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
-.settlement-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.settlement-summary div { min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 10px; }
-.settlement-summary dt { font-size: 12px; color: var(--muted); word-break: keep-all; }
-.settlement-summary dd { margin: 10px 0 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
-.settlement-summary .net { background: var(--surface); border-color: var(--surface); }
-.settlement-list { display: grid; gap: 16px; list-style: none; padding: 0; margin: 0; }
-.settlement-list li { min-width: 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; }
-.cardMeta { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; color: var(--muted); }
-.badge { flex-shrink: 0; }
+.settlements {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.settlements p {
+  line-height: 1.7;
+}
+.notice {
+  margin: 24px 0;
+  font-size: 14px;
+}
+.notice a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.settlements :is(button, a):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.primary,
+.secondary {
+  font: inherit;
+  font-size: 12px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.primary {
+  background: var(--ink);
+  color: white;
+  border: 1px solid var(--ink);
+}
+.secondary {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--surface);
+}
+.primary:disabled,
+.secondary:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+.sectionHead {
+  margin: 36px 0 16px;
+}
+.sectionHead h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.sectionHead h2 small {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.period {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.settlement-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.settlement-summary div {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.settlement-summary dt {
+  font-size: 12px;
+  color: var(--muted);
+  word-break: keep-all;
+}
+.settlement-summary dd {
+  margin: 10px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.settlement-summary .net {
+  background: var(--surface);
+  border-color: var(--surface);
+}
+.settlement-list {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.settlement-list li {
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.cardMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.badge {
+  flex-shrink: 0;
+}
 /* 지급 증거가 없는 정산(UNCONFIRMED)은 기존 거래 기록과 구분해 주의 톤으로 표시한다. */
-.cardBody { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 20px 0; }
-.productTitle { font-size: 16px; line-height: 1.6; }
-.counterparty { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
-.earning { font-size: 18px; white-space: nowrap; }
-.cardFooter { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 11px; }
-.cardFooter p { margin: 0; color: var(--muted); }
-.order-link { font-weight: 600; }
-.order-link::after { content: ' →'; }
-.order-link:hover { text-decoration: underline; }
-.empty { padding: 64px 20px; text-align: center; border: 1px solid var(--line); border-radius: 10px; }
-.empty strong { font-size: 15px; }
-.empty p { font-size: 12px; color: var(--muted); }
-.settlements > .secondary { display: block; margin: 20px auto 0; }
+.cardBody {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 0;
+}
+.productTitle {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.counterparty {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+.earning {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.cardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+}
+.cardFooter p {
+  margin: 0;
+  color: var(--muted);
+}
+.order-link {
+  font-weight: 600;
+}
+.order-link::after {
+  content: ' →';
+}
+.order-link:hover {
+  text-decoration: underline;
+}
+.empty {
+  padding: 64px 20px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.empty strong {
+  font-size: 15px;
+}
+.empty p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.settlements > .secondary {
+  display: block;
+  margin: 20px auto 0;
+}
 @media (max-width: 720px) {
-  .settlement-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settlement-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 560px) {
-  .settlement-summary div { padding: 14px 16px; }
-  .settlement-summary dd { font-size: 16px; }
-  .settlement-list li { padding: 16px; }
-  .cardBody { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .cardMeta { flex-wrap: wrap; align-items: flex-start; gap: 8px; }
-  .cardMeta > span { flex-shrink: 1; max-width: 100%; white-space: normal; }
-  .earning { white-space: normal; }
+  .settlement-summary div {
+    padding: 14px 16px;
+  }
+  .settlement-summary dd {
+    font-size: 16px;
+  }
+  .settlement-list li {
+    padding: 16px;
+  }
+  .cardBody {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .cardMeta {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .cardMeta > span {
+    flex-shrink: 1;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .earning {
+    white-space: normal;
+  }
 }

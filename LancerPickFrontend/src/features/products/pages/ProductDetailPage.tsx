@@ -23,8 +23,7 @@ export function ProductDetailPage() {
       : '/'
   const product = useProductDetail(id)
   const minimumNotice = product.data ? orderMinimumNotice(product.data) : null
-  const missing =
-    product.error instanceof ApiError && product.error.status === 404
+  const missing = product.error instanceof ApiError && product.error.status === 404
   return (
     <section className={styles.page}>
       <BackLink to={back} state={fromSeller ? location.state?.sellerState : undefined}>
@@ -34,16 +33,8 @@ export function ProductDetailPage() {
         <AsyncState title="상품을 불러오는 중이에요" />
       ) : product.isError ? (
         <AsyncState
-          title={
-            missing
-              ? '현재 조회할 수 없는 상품이에요'
-              : '상품을 불러오지 못했어요'
-          }
-          description={
-            missing
-              ? '판매가 중지되거나 공개되지 않은 상품일 수 있어요.'
-              : undefined
-          }
+          title={missing ? '현재 조회할 수 없는 상품이에요' : '상품을 불러오지 못했어요'}
+          description={missing ? '판매가 중지되거나 공개되지 않은 상품일 수 있어요.' : undefined}
           error={missing ? undefined : product.error}
           onRetry={
             missing
@@ -59,23 +50,27 @@ export function ProductDetailPage() {
             <p>{product.data.category.name}</p>
             <h1>{product.data.title}</h1>
             <p>
-              판매자 · <Link
+              판매자 ·{' '}
+              <Link
                 to={`/sellers/${product.data.seller.id}`}
-                state={fromSeller ? location.state?.sellerState : {
-                  from: location.pathname + location.search,
-                  productState: location.state,
-                }}
-              >{product.data.seller.displayName} 소개 보기</Link>
+                state={
+                  fromSeller
+                    ? location.state?.sellerState
+                    : {
+                        from: location.pathname + location.search,
+                        productState: location.state,
+                      }
+                }
+              >
+                {product.data.seller.displayName} 소개 보기
+              </Link>
             </p>
           </header>
           <div className={styles.grid}>
             <div className={styles.content}>
               <Detail title="서비스 소개" text={product.data.description} />
               <Detail title="작업 범위" text={product.data.scopeDescription} />
-              <Detail
-                title="구매 전 준비사항"
-                text={product.data.preparationDescription}
-              />
+              <Detail title="구매 전 준비사항" text={product.data.preparationDescription} />
             </div>
             <aside className={styles.summary} aria-label="가격 및 작업 기간">
               <p>고정 가격</p>
@@ -88,18 +83,17 @@ export function ProductDetailPage() {
               </dl>
               {minimumNotice && <p>{minimumNotice}</p>}
               <div className={styles.summaryActions}>
-              {!minimumNotice && (
-                <Link className={styles.orderAction} to={`/products/${product.data.id}/order`}>
-                  주문 요청 작성하기 <Icon name="arrow" size={17} />
-                </Link>
-              )}
-              <ProductFavoriteButton productId={product.data.id} />
+                {!minimumNotice && (
+                  <Link className={styles.orderAction} to={`/products/${product.data.id}/order`}>
+                    주문 요청 작성하기 <Icon name="arrow" size={17} />
+                  </Link>
+                )}
+                <ProductFavoriteButton productId={product.data.id} />
               </div>
             </aside>
           </div>
           <footer className={styles.dates}>
-            등록 {formatDateTime(product.data.createdAt)} · 수정{' '}
-            {formatDateTime(product.data.updatedAt)}
+            등록 {formatDateTime(product.data.createdAt)} · 수정 {formatDateTime(product.data.updatedAt)}
           </footer>
           <ProductReviews key={product.data.id} productId={product.data.id} />
         </>

@@ -1,11 +1,5 @@
 import { useSellerProfile, useSellerSession } from '../queries'
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ApiError, isUnauthorized } from '../../../shared/api/client'
@@ -20,8 +14,7 @@ import { validateSellerProfile, type ProfileErrors } from '../validation'
 import styles from './SellerProfilePage.module.css'
 import { PageHeading } from '../../../shared/components/PageHeading'
 
-const expired = (error: unknown) =>
-  isUnauthorized(error)
+const expired = (error: unknown) => isUnauthorized(error)
 
 export function SellerProfilePage() {
   const session = useSellerSession()
@@ -51,27 +44,15 @@ export function SellerProfilePage() {
     )
   return (
     <Layout>
-      {session.isFetching && (
-        <p role="status">로그인 상태를 다시 확인하고 있어요.</p>
-      )}
+      {session.isFetching && <p role="status">로그인 상태를 다시 확인하고 있어요.</p>}
       <div hidden={session.isFetching}>
-        <ConnectedProfile
-          key={session.data.id}
-          member={session.data}
-          sessionChecking={session.isFetching}
-        />
+        <ConnectedProfile key={session.data.id} member={session.data} sessionChecking={session.isFetching} />
       </div>
     </Layout>
   )
 }
 
-function ConnectedProfile({
-  member,
-  sessionChecking,
-}: {
-  member: SellerSession
-  sessionChecking: boolean
-}) {
+function ConnectedProfile({ member, sessionChecking }: { member: SellerSession; sessionChecking: boolean }) {
   const client = useQueryClient()
   const active = useRef(true)
   const [saved, setSaved] = useState(false)
@@ -126,8 +107,7 @@ function ConnectedProfile({
         description="계정이 바뀌었을 수 있어 프로필을 표시하지 않아요. 페이지를 새로고침해 주세요."
       />
     )
-  if (profile.isPending)
-    return <AsyncState title="판매자 프로필을 불러오는 중이에요" />
+  if (profile.isPending) return <AsyncState title="판매자 프로필을 불러오는 중이에요" />
   if (profile.isError)
     return (
       <AsyncState
@@ -142,11 +122,7 @@ function ConnectedProfile({
     <>
       <div className={styles.mode}>
         <strong>{member.displayName}</strong>
-        <span>
-          {profile.data
-            ? '등록된 프로필을 수정해요'
-            : '첫 판매자 프로필을 등록해요'}
-        </span>
+        <span>{profile.data ? '등록된 프로필을 수정해요' : '첫 판매자 프로필을 등록해요'}</span>
       </div>
       {saved && (
         <p className={styles.success} role="status">
@@ -156,9 +132,7 @@ function ConnectedProfile({
       {save.isError && (
         <p className={styles.error} role="alert">
           {save.error.message}
-          {save.error instanceof ApiError && save.error.traceId && (
-            <small>문의 코드: {save.error.traceId}</small>
-          )}
+          {save.error instanceof ApiError && save.error.traceId && <small>문의 코드: {save.error.traceId}</small>}
         </p>
       )}
       <ProfileForm
@@ -228,9 +202,7 @@ function ProfileForm({
           />
           <div id="seller-introduction-help" className={styles.help}>
             <span>소개는 공개 프로필에 표시돼요.</span>
-            <span>
-              {normalizedLength(introduction)} / 2,000자
-            </span>
+            <span>{normalizedLength(introduction)} / 2,000자</span>
           </div>
           <p id="seller-introduction-error" className={styles.fieldError}>
             {errors.introduction}
@@ -284,11 +256,7 @@ function ProfileForm({
         <div className={styles.actions}>
           <p>소개와 전문 분야를 함께 저장해요.</p>
           <Button type="submit" disabled={busy}>
-            {busy
-              ? '저장 중…'
-              : initial
-                ? '프로필 수정 저장'
-                : '판매자 프로필 등록'}
+            {busy ? '저장 중…' : initial ? '프로필 수정 저장' : '판매자 프로필 등록'}
           </Button>
         </div>
       </fieldset>

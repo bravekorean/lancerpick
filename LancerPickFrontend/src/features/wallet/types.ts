@@ -27,4 +27,8 @@ export interface WalletTopup {
   createdAt: string
 }
 
-export interface TopupConfirmation { paymentKey: string; orderId: string; amount: number }
+export interface TopupConfirmation {
+  paymentKey: string
+  orderId: string
+  amount: number
+}

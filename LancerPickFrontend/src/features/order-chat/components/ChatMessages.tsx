@@ -18,11 +18,7 @@ export function ChatMessages({
   const lastId = messages.at(-1)?.id
   const lastSender = messages.at(-1)?.senderId
   useEffect(() => {
-    if (
-      followLatest &&
-      (following.current || lastSender === memberId) &&
-      list.current
-    ) {
+    if (followLatest && (following.current || lastSender === memberId) && list.current) {
       list.current.scrollTop = list.current.scrollHeight
     }
   }, [followLatest, lastId, lastSender, memberId])
@@ -34,18 +30,11 @@ export function ChatMessages({
       aria-label="메시지 내역"
       onScroll={() => {
         if (followLatest && list.current)
-          following.current =
-            list.current.scrollHeight -
-              list.current.clientHeight -
-              list.current.scrollTop <
-            48
+          following.current = list.current.scrollHeight - list.current.clientHeight - list.current.scrollTop < 48
       }}
     >
       {messages.map((message) => (
-        <li
-          className={`${styles.message} ${message.senderId === memberId ? styles.mine : ''}`}
-          key={message.id}
-        >
+        <li className={`${styles.message} ${message.senderId === memberId ? styles.mine : ''}`} key={message.id}>
           <strong>{message.senderId === memberId ? '나' : '상대방'}</strong>
           <p className={styles.content}>{message.content}</p>
           <time className={styles.time} dateTime={message.createdAt}>

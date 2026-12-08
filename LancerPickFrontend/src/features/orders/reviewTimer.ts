@@ -61,7 +61,5 @@ export const REVIEW_TIMER_POLL_MS = 60_000
 
 export function reviewTimerRefetchInterval(timer: ReviewTimer | undefined, failed: boolean) {
   if (failed || !timer) return false
-  return timer.status === 'NOT_IN_REVIEW' || timer.status === 'AUTO_CONFIRMED'
-    ? false
-    : REVIEW_TIMER_POLL_MS
+  return timer.status === 'NOT_IN_REVIEW' || timer.status === 'AUTO_CONFIRMED' ? false : REVIEW_TIMER_POLL_MS
 }

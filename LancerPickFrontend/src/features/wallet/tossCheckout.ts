@@ -1,4 +1,8 @@
-import type { TossPaymentsWidgets, WidgetAgreementWidget, WidgetPaymentMethodWidget } from '@tosspayments/tosspayments-sdk'
+import type {
+  TossPaymentsWidgets,
+  WidgetAgreementWidget,
+  WidgetPaymentMethodWidget,
+} from '@tosspayments/tosspayments-sdk'
 
 export interface CheckoutWidgets {
   widgets: TossPaymentsWidgets
@@ -7,7 +11,9 @@ export interface CheckoutWidgets {
   destroy: () => Promise<void>
 }
 
-export function isTossTestClientKey(key: string) { return /^test_gck_[A-Za-z0-9_]+$/.test(key) }
+export function isTossTestClientKey(key: string) {
+  return /^test_gck_[A-Za-z0-9_]+$/.test(key)
+}
 
 /** 테스트 키만 허용. SDK는 사용자가 결제 수단을 여는 시점에 로드한다. */
 export async function mountTossCheckout(key: string, amount: number): Promise<CheckoutWidgets> {
@@ -20,7 +26,14 @@ export async function mountTossCheckout(key: string, amount: number): Promise<Ch
   const methods = await widgets.renderPaymentMethods({ selector: '#topup-payment-methods' })
   try {
     const agreement = await widgets.renderAgreement({ selector: '#topup-agreement' })
-    return { widgets, methods, agreement, destroy: async () => { await Promise.all([methods.destroy(), agreement.destroy()]) } }
+    return {
+      widgets,
+      methods,
+      agreement,
+      destroy: async () => {
+        await Promise.all([methods.destroy(), agreement.destroy()])
+      },
+    }
   } catch (error) {
     await methods.destroy()
     throw error

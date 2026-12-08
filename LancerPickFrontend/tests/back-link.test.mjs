@@ -5,12 +5,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { createServer } from 'vite'
 
-const server = await createServer({ configFile: false, cacheDir: 'node_modules/.vite-test-back-link',
-  server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom' })
+const server = await createServer({
+  configFile: false,
+  cacheDir: 'node_modules/.vite-test-back-link',
+  server: { middlewareMode: true, ws: false, watch: null },
+  appType: 'custom',
+})
 const { BackLink } = await server.ssrLoadModule('/src/shared/components/BackLink.tsx')
-after(async () => { await server.close() })
+after(async () => {
+  await server.close()
+})
 
-const render = props => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(BackLink, props)))
+const render = (props) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(BackLink, props)))
 
 test('back link stays a plain link whose accessible name is only the destination', () => {
   const html = render({ to: '/orders?page=2', children: '거래 내역' })

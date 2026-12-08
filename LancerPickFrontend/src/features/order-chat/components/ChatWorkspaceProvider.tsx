@@ -21,35 +21,32 @@ export function ChatWorkspaceProvider({ children }: PropsWithChildren) {
   const trigger = useRef<HTMLButtonElement>(null)
   const [request, setRequest] = useState<ChatWorkspaceState | null>(null)
   const available = !!member.data && !member.isError
-  const visible =
-    available &&
-    request &&
-    request.memberId === member.data?.id &&
-    request.scope()
-      ? request
-      : null
+  const visible = available && request && request.memberId === member.data?.id && request.scope() ? request : null
   const memberId = member.data?.id ?? ''
   const activity = useQuery<ChatActivity>({
-    queryKey: activityKey(memberId), queryFn: skipToken,
+    queryKey: activityKey(memberId),
+    queryFn: skipToken,
     initialData: () => ({ startedAt: new Date().toISOString(), seen: {} }),
-    staleTime: Infinity, gcTime: Infinity,
+    staleTime: Infinity,
+    gcTime: Infinity,
   }).data!
   const threads = useChatThreads(memberId, '', 0, available)
-  const newOrderIds = threads.isError ? [] : (threads.data?.items ?? [])
-    .filter((thread) => hasNewChat(thread, memberId, activity)).map((thread) => thread.orderId)
-  const acknowledge = useCallback((orderId: string, timestamp: string) => {
-    client.setQueryData<ChatActivity>(activityKey(memberId), (value) => {
-      if (!value || Date.parse(timestamp) <= Date.parse(value.seen[orderId] ?? value.startedAt)) return value
-      return { ...value, seen: { ...value.seen, [orderId]: timestamp } }
-    })
-  }, [client, memberId])
+  const newOrderIds = threads.isError
+    ? []
+    : (threads.data?.items ?? [])
+        .filter((thread) => hasNewChat(thread, memberId, activity))
+        .map((thread) => thread.orderId)
+  const acknowledge = useCallback(
+    (orderId: string, timestamp: string) => {
+      client.setQueryData<ChatActivity>(activityKey(memberId), (value) => {
+        if (!value || Date.parse(timestamp) <= Date.parse(value.seen[orderId] ?? value.startedAt)) return value
+        return { ...value, seen: { ...value.seen, [orderId]: timestamp } }
+      })
+    },
+    [client, memberId],
+  )
   function open(orderId: string | null) {
-    if (
-      !available ||
-      !member.data ||
-      (orderId !== null && !validChatSequence(orderId))
-    )
-      return
+    if (!available || !member.data || (orderId !== null && !validChatSequence(orderId))) return
     setRequest({
       memberId: member.data.id,
       scope: captureAccountScope(client),
@@ -87,18 +84,10 @@ export function ChatWorkspaceProvider({ children }: PropsWithChildren) {
         <ChatDock
           key={visible.memberId}
           state={visible}
-          onSelect={(orderId) =>
-            setRequest((value) =>
-              value ? { ...value, orderId, minimized: false } : value,
-            )
-          }
+          onSelect={(orderId) => setRequest((value) => (value ? { ...value, orderId, minimized: false } : value))}
           onMinimize={minimize}
           onClose={close}
-          onRestore={() =>
-            setRequest((value) =>
-              value ? { ...value, minimized: false } : value,
-            )
-          }
+          onRestore={() => setRequest((value) => (value ? { ...value, minimized: false } : value))}
         />
       )}
     </ChatWorkspaceContext.Provider>

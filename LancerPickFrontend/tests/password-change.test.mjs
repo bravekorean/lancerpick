@@ -11,18 +11,34 @@ import { memberQueryKey } from '../src/features/auth/session.ts'
 import { validatePasswordChange } from '../src/features/auth/validation.ts'
 import { clearCsrfToken } from '../src/shared/api/client.ts'
 
-const server = await createServer({ configFile: false, cacheDir: 'node_modules/.vite-test-password',
-  server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom' })
+const server = await createServer({
+  configFile: false,
+  cacheDir: 'node_modules/.vite-test-password',
+  server: { middlewareMode: true, ws: false, watch: null },
+  appType: 'custom',
+})
 const { MyProfilePage } = await server.ssrLoadModule('/src/features/auth/pages/MyProfilePage.tsx')
 const { LoginPage } = await server.ssrLoadModule('/src/features/auth/pages/LoginPage.tsx')
-after(async () => { await server.close() })
+after(async () => {
+  await server.close()
+})
 
 const original = globalThis.fetch
-afterEach(() => { globalThis.fetch = original; clearCsrfToken() })
-const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+afterEach(() => {
+  globalThis.fetch = original
+  clearCsrfToken()
+})
+const json = (value, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const failure = (code, status, fieldErrors = []) => json({ code, message: '실패', fieldErrors, traceId: 't' }, status)
 const noContent = () => new Response(null, { status: 204 })
-const member = { id: '9007199254740993', email: 'a@example.com', displayName: '회원', role: 'USER', hasSellerProfile: false }
+const member = {
+  id: '9007199254740993',
+  email: 'a@example.com',
+  displayName: '회원',
+  role: 'USER',
+  hasSellerProfile: false,
+}
 const other = { ...member, id: '9007199254740995', email: 'b@example.com', displayName: '다른 계정' }
 const input = { currentPassword: ' abcd1234', newPassword: 'newpass5678' }
 
@@ -71,7 +87,11 @@ test('changePassword posts the raw passwords once with CSRF and returns nothing 
 })
 
 test('password change input uses the signup rule, never trims and rejects the same password', () => {
-  const ok = validatePasswordChange({ currentPassword: ' old 1 ', newPassword: 'newpass5678', newPasswordConfirm: 'newpass5678' })
+  const ok = validatePasswordChange({
+    currentPassword: ' old 1 ',
+    newPassword: 'newpass5678',
+    newPasswordConfirm: 'newpass5678',
+  })
   assert.equal(ok.valid, true)
   assert.deepEqual(ok.input, { currentPassword: ' old 1 ', newPassword: 'newpass5678' })
 
@@ -82,12 +102,24 @@ test('password change input uses the signup rule, never trims and rejects the sa
     const result = validatePasswordChange({ currentPassword: 'abcd1234', newPassword: bad, newPasswordConfirm: bad })
     assert.match(result.errors.newPassword, /8~64자/, bad)
   }
-  assert.equal(validatePasswordChange({ currentPassword: 'x', newPassword: 'a1'.repeat(32), newPasswordConfirm: 'a1'.repeat(32) }).valid, true)
+  assert.equal(
+    validatePasswordChange({ currentPassword: 'x', newPassword: 'a1'.repeat(32), newPasswordConfirm: 'a1'.repeat(32) })
+      .valid,
+    true,
+  )
 
-  const same = validatePasswordChange({ currentPassword: 'abcd1234', newPassword: 'abcd1234', newPasswordConfirm: 'abcd1234' })
+  const same = validatePasswordChange({
+    currentPassword: 'abcd1234',
+    newPassword: 'abcd1234',
+    newPasswordConfirm: 'abcd1234',
+  })
   assert.match(same.errors.newPassword, /현재 비밀번호와 다른/)
 
-  const mismatch = validatePasswordChange({ currentPassword: 'abcd1234', newPassword: 'newpass5678', newPasswordConfirm: 'newpass5679' })
+  const mismatch = validatePasswordChange({
+    currentPassword: 'abcd1234',
+    newPassword: 'newpass5678',
+    newPasswordConfirm: 'newpass5679',
+  })
   assert.match(mismatch.errors.newPasswordConfirm, /서로 달라요/)
 })
 
@@ -114,7 +146,10 @@ test('a successful change checks the session first, then ends the local session 
 })
 
 test('a different account in another tab or an ended session never sends the change', async () => {
-  for (const [me, kind, expected] of [[() => json(other), 'accountChanged', other], [() => failure('AUTHENTICATION_REQUIRED', 401), 'signedOut', null]]) {
+  for (const [me, kind, expected] of [
+    [() => json(other), 'accountChanged', other],
+    [() => failure('AUTHENTICATION_REQUIRED', 401), 'signedOut', null],
+  ]) {
     const client = clientWithAccountData()
     const calls = mockServer({ me, post: noContent })
     const outcome = await submitPasswordChange(client, member.id, input)
@@ -127,7 +162,14 @@ test('a different account in another tab or an ended session never sends the cha
 })
 
 test('rejected changes are sent once, keep the session data and surface the error code', async () => {
-  for (const [status, code] of [[400, 'CURRENT_PASSWORD_INCORRECT'], [400, 'PASSWORD_UNCHANGED'], [400, 'VALIDATION_FAILED'], [401, 'AUTHENTICATION_REQUIRED'], [403, 'CSRF_INVALID'], [500, 'INTERNAL_ERROR']]) {
+  for (const [status, code] of [
+    [400, 'CURRENT_PASSWORD_INCORRECT'],
+    [400, 'PASSWORD_UNCHANGED'],
+    [400, 'VALIDATION_FAILED'],
+    [401, 'AUTHENTICATION_REQUIRED'],
+    [403, 'CSRF_INVALID'],
+    [500, 'INTERNAL_ERROR'],
+  ]) {
     const client = clientWithAccountData()
     const calls = mockServer({ me: () => json(member), post: () => failure(code, status) })
     await assert.rejects(submitPasswordChange(client, member.id, input), (e) => e.status === status && e.code === code)
@@ -150,17 +192,29 @@ test('a session check that fails for an unclear reason does not send the change'
 // ---------- 화면 ----------
 
 function renderProfile(client) {
-  return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/mypage/profile'] },
-    createElement(QueryClientProvider, { client }, createElement(MyProfilePage))))
+  return renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: ['/mypage/profile'] },
+      createElement(QueryClientProvider, { client }, createElement(MyProfilePage)),
+    ),
+  )
 }
 
 function renderLogin(state) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
   client.setQueryData(memberQueryKey, null)
   try {
-    return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [{ pathname: '/login', state }] },
-      createElement(QueryClientProvider, { client }, createElement(LoginPage))))
-  } finally { client.clear() }
+    return renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [{ pathname: '/login', state }] },
+        createElement(QueryClientProvider, { client }, createElement(LoginPage)),
+      ),
+    )
+  } finally {
+    client.clear()
+  }
 }
 
 test('the profile screen offers a password form with password-manager hints and empty fields', () => {
@@ -172,12 +226,17 @@ test('the profile screen offers a password form with password-manager hints and 
     assert.match(html, /id="password-current"[^>]*type="password"|type="password"[^>]*id="password-current"/)
     assert.match(html, /autoComplete="current-password"|autocomplete="current-password"/)
     assert.equal((html.match(/autocomplete="new-password"/gi) ?? []).length, 2)
-    assert.match(html, /autocomplete="username"[^>]*value="a@example\.com"|value="a@example\.com"[^>]*autocomplete="username"/i)
+    assert.match(
+      html,
+      /autocomplete="username"[^>]*value="a@example\.com"|value="a@example\.com"[^>]*autocomplete="username"/i,
+    )
     assert.match(html, /모든 기기에서 로그아웃/)
     assert.doesNotMatch(html, /이메일과 비밀번호는 이 화면에서 바꿀 수 없어요/)
     // 표시 이름 폼은 그대로 있다.
     assert.match(html, /표시 이름 저장/)
-  } finally { client.clear() }
+  } finally {
+    client.clear()
+  }
 })
 
 test('logged-out visitors do not see the password form', () => {
@@ -187,7 +246,9 @@ test('logged-out visitors do not see the password form', () => {
     const html = renderProfile(client)
     assert.doesNotMatch(html, /password-current/)
     assert.match(html, /로그인 후 내 정보를 볼 수 있어요/)
-  } finally { client.clear() }
+  } finally {
+    client.clear()
+  }
 })
 
 test('the login screen explains a finished or unclear password change', () => {

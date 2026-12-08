@@ -15,23 +15,15 @@ function memberPath(id: string) {
 }
 
 function paging(page: number) {
-  if (!Number.isInteger(page) || page < 0 || page > 2_147_483_647)
-    throw new Error('페이지를 확인해 주세요.')
+  if (!Number.isInteger(page) || page < 0 || page > 2_147_483_647) throw new Error('페이지를 확인해 주세요.')
   return new URLSearchParams({ page: String(page), size: '20' })
 }
 
-export function getAdminMembers(
-  filter: AdminMemberFilter,
-  page: number,
-  signal?: AbortSignal,
-) {
+export function getAdminMembers(filter: AdminMemberFilter, page: number, signal?: AbortSignal) {
   const params = paging(page)
   if (filter.q) params.set('q', filter.q)
   if (filter.restriction) params.set('restriction', filter.restriction)
-  return apiRequest<PageResponse<AdminMemberSummary>>(
-    `/admin/members?${params}`,
-    { signal, cache: 'no-store' },
-  )
+  return apiRequest<PageResponse<AdminMemberSummary>>(`/admin/members?${params}`, { signal, cache: 'no-store' })
 }
 
 export function getAdminMember(id: string, signal?: AbortSignal) {
@@ -41,23 +33,15 @@ export function getAdminMember(id: string, signal?: AbortSignal) {
   })
 }
 
-export function getMemberSanctions(
-  id: string,
-  page: number,
-  signal?: AbortSignal,
-) {
-  return apiRequest<PageResponse<MemberSanction>>(
-    `${memberPath(id)}/sanctions?${paging(page)}`,
-    { signal, cache: 'no-store' },
-  )
+export function getMemberSanctions(id: string, page: number, signal?: AbortSignal) {
+  return apiRequest<PageResponse<MemberSanction>>(`${memberPath(id)}/sanctions?${paging(page)}`, {
+    signal,
+    cache: 'no-store',
+  })
 }
 
 /** actor ID/role are never sent. Repeating an apply must retain the entire body and requestKey. */
-export function executeMemberSanction(
-  id: string,
-  command: MemberSanctionCommand,
-  isCurrentAccount?: () => boolean,
-) {
+export function executeMemberSanction(id: string, command: MemberSanctionCommand, isCurrentAccount?: () => boolean) {
   const base = `${memberPath(id)}/sanctions`
   if (command.action === 'apply') {
     return apiRequest<{ memberId: string; sanctionId: string }>(base, {
@@ -72,8 +56,7 @@ export function executeMemberSanction(
       isCurrentAccount,
     })
   }
-  if (!validId(command.sanctionId))
-    throw new Error('제재 번호를 확인해 주세요.')
+  if (!validId(command.sanctionId)) throw new Error('제재 번호를 확인해 주세요.')
   return apiRequest<void>(`${base}/${command.sanctionId}/revoke`, {
     method: 'POST',
     json: { reason: command.reason },

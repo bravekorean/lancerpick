@@ -5,6 +5,8 @@ export function useProductReviews(productId: string, page: number, rating?: numb
   return useQuery({
     queryKey: ['products', 'reviews', productId, page, rating],
     queryFn: ({ signal }) => getProductReviews(productId, page, signal, rating),
-    retry: false, gcTime: 0, staleTime: 0,
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
   })
 }

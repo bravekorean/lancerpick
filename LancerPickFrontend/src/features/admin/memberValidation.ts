@@ -18,9 +18,7 @@ export function readMemberFilter(params: URLSearchParams): AdminMemberFilter {
   return {
     q: normalizeText(params.get('q') ?? ''),
     restriction:
-      restriction === 'NONE' ||
-      restriction === 'GENERAL_RESTRICTION' ||
-      restriction === 'SECURITY_LOCK'
+      restriction === 'NONE' || restriction === 'GENERAL_RESTRICTION' || restriction === 'SECURITY_LOCK'
         ? restriction
         : '',
   }
@@ -35,14 +33,12 @@ export function koreaInputValue(epochMs: number) {
 
 /** datetime-local is explicitly interpreted as Korea time, independent of the device timezone. */
 export function koreaEndTime(value: string, serverTime: string) {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))
-    return { error: '종료 일시를 입력해 주세요.' }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return { error: '종료 일시를 입력해 주세요.' }
   const time = new Date(`${value}:00+09:00`)
   // Reject normalized impossible dates (e.g. February 30) instead of silently changing the day.
   if (!Number.isFinite(time.getTime()) || koreaInputValue(time.getTime()) !== value) {
     return { error: '올바른 종료 일시를 입력해 주세요.' }
   }
-  if (time.getTime() <= Date.parse(serverTime))
-    return { error: '종료 일시는 현재 서버 시각 이후로 입력해 주세요.' }
+  if (time.getTime() <= Date.parse(serverTime)) return { error: '종료 일시는 현재 서버 시각 이후로 입력해 주세요.' }
   return { endsAt: time.toISOString() }
 }

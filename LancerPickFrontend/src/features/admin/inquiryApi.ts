@@ -1,6 +1,11 @@
 import { apiRequest } from '../../shared/api/client.ts'
 import type { PageResponse } from '../../shared/api/types.ts'
-import type { AdminCancellationReviewResult, AdminInquiryDetail, AdminInquiryFilter, AdminInquirySummary } from './inquiryTypes.ts'
+import type {
+  AdminCancellationReviewResult,
+  AdminInquiryDetail,
+  AdminInquiryFilter,
+  AdminInquirySummary,
+} from './inquiryTypes.ts'
 import { isValidProductId as isValidId } from './validation.ts'
 
 const invalid = () => Promise.reject(new Error('올바른 문의 번호가 아니에요.'))
@@ -23,7 +28,12 @@ export function getAdminInquiry(id: string, signal?: AbortSignal) {
  * 같은 결정을 다시 보내면 서버가 같은 결과를 돌려준다(200).
  * isCurrentAccount: 클릭 때 captureAccountScope로 잡은 계정 경계. 그 사이 계정이 바뀌면 보내지 않는다.
  */
-export function decideInquiry(id: string, decision: 'approve' | 'reject', reason: string, isCurrentAccount?: () => boolean) {
+export function decideInquiry(
+  id: string,
+  decision: 'approve' | 'reject',
+  reason: string,
+  isCurrentAccount?: () => boolean,
+) {
   if (!isValidId(id)) return invalid()
   return apiRequest<AdminCancellationReviewResult>(`/admin/inquiries/${id}/${decision}`, {
     method: 'POST',

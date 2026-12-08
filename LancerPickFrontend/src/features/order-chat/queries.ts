@@ -20,16 +20,10 @@ export function usePendingChatSend(memberId: string, orderId: string) {
 export const chatKeys = {
   threads: ['order-chat', 'threads'] as const,
   member: ['order-chat', 'member'] as const,
-  messages: (orderId: string, memberId: string) =>
-    ['order-chat', 'messages', orderId, memberId] as const,
+  messages: (orderId: string, memberId: string) => ['order-chat', 'messages', orderId, memberId] as const,
 }
 
-export function useChatThreads(
-  memberId: string,
-  q: string,
-  page: number,
-  enabled: boolean,
-) {
+export function useChatThreads(memberId: string, q: string, page: number, enabled: boolean) {
   return useQuery({
     queryKey: [...chatKeys.threads, memberId, q, page],
     queryFn: ({ signal }) => getChatThreads(q, page, signal),
@@ -57,10 +51,8 @@ export function useChatMessages(orderId: string, memberId: string) {
   return useInfiniteQuery({
     queryKey: chatKeys.messages(orderId, memberId),
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      getChatMessages(orderId, { beforeSequence: pageParam }, signal),
-    getNextPageParam: (page) =>
-      page.hasMore ? (page.nextCursor ?? undefined) : undefined,
+    queryFn: ({ pageParam, signal }) => getChatMessages(orderId, { beforeSequence: pageParam }, signal),
+    getNextPageParam: (page) => (page.hasMore ? (page.nextCursor ?? undefined) : undefined),
     retry: false,
     gcTime: 0,
   })

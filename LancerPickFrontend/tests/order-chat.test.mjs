@@ -5,21 +5,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createServer } from 'vite'
-import {
-  getChatCsrfToken,
-  getChatThreads,
-  getChatMessages,
-  sendChatMessage,
-} from '../src/features/order-chat/api.ts'
-import {
-  prepareChatMessage,
-  chatStatusAllowsSend,
-} from '../src/features/order-chat/validation.ts'
+import { getChatCsrfToken, getChatThreads, getChatMessages, sendChatMessage } from '../src/features/order-chat/api.ts'
+import { prepareChatMessage, chatStatusAllowsSend } from '../src/features/order-chat/validation.ts'
 import { mergeChatMessages } from '../src/features/order-chat/messages.ts'
-import {
-  captureAccountScope,
-  resetAccountState,
-} from '../src/features/auth/session.ts'
+import { captureAccountScope, resetAccountState } from '../src/features/auth/session.ts'
 import { clearCsrfToken } from '../src/shared/api/client.ts'
 
 const key = '581f0401-3684-4992-a541-137179be9f70'
@@ -34,12 +23,8 @@ const server = await createServer({
   server: { middlewareMode: true, ws: false, watch: null },
   appType: 'custom',
 })
-const { OrderChatPanel } = await server.ssrLoadModule(
-  '/src/features/order-chat/components/OrderChatPanel.tsx',
-)
-const { ChatMessages } = await server.ssrLoadModule(
-  '/src/features/order-chat/components/ChatMessages.tsx',
-)
+const { OrderChatPanel } = await server.ssrLoadModule('/src/features/order-chat/components/OrderChatPanel.tsx')
+const { ChatMessages } = await server.ssrLoadModule('/src/features/order-chat/components/ChatMessages.tsx')
 after(async () => {
   await server.close()
 })
@@ -88,10 +73,9 @@ test('account switch while CSRF is pending prevents the old chat from being sent
         ready()
         return csrf
       }
-      return new Response(
-        JSON.stringify({ token: 'new', headerName: 'X-CSRF-TOKEN' }),
-        { headers: { 'Content-Type': 'application/json' } },
-      )
+      return new Response(JSON.stringify({ token: 'new', headerName: 'X-CSRF-TOKEN' }), {
+        headers: { 'Content-Type': 'application/json' },
+      })
     }
     writes++
     return new Response('{}')
@@ -102,17 +86,13 @@ test('account switch while CSRF is pending prevents the old chat from being sent
       { clientMessageId: key, content: '이전 계정의 메시지' },
       captureAccountScope(client),
     )
-    const rejected = assert.rejects(
-      pending,
-      (error) => error.name === 'AbortError',
-    )
+    const rejected = assert.rejects(pending, (error) => error.name === 'AbortError')
     await started
     await resetAccountState(client, null)
     release(
-      new Response(
-        JSON.stringify({ token: 'old', headerName: 'X-CSRF-TOKEN' }),
-        { headers: { 'Content-Type': 'application/json' } },
-      ),
+      new Response(JSON.stringify({ token: 'old', headerName: 'X-CSRF-TOKEN' }), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
     )
     await rejected
     assert.equal(writes, 0)
@@ -166,11 +146,7 @@ test('chat lookup preserves BIGINT cursors, session, cancellation and no-store',
     assert.equal(init.signal, controller.signal)
     return Response.json(page())
   }
-  await getChatMessages(
-    '9007199254740993',
-    { beforeSequence: '9007199254740995', limit: 20 },
-    controller.signal,
-  )
+  await getChatMessages('9007199254740993', { beforeSequence: '9007199254740995', limit: 20 }, controller.signal)
   await getChatMessages('11', { afterSequence: '0' }, controller.signal)
   assert.deepEqual(urls, [
     '/api/orders/9007199254740993/chat/messages?limit=20&beforeSequence=9007199254740995',
@@ -182,8 +158,7 @@ test('invalid IDs or mixed cursors never reach the network', () => {
   globalThis.fetch = async () => {
     throw new Error('must not fetch')
   }
-  for (const id of ['0', '../1', '9223372036854775808'])
-    assert.throws(() => getChatMessages(id))
+  for (const id of ['0', '../1', '9223372036854775808']) assert.throws(() => getChatMessages(id))
   for (const options of [
     { beforeSequence: '0' },
     { afterSequence: '-1' },
@@ -197,8 +172,7 @@ test('invalid IDs or mixed cursors never reach the network', () => {
 test('send uses CSRF and only content/client key; uncertain writes are never retried automatically', async () => {
   const writes = []
   globalThis.fetch = async (url, init) => {
-    if (url === '/api/auth/csrf')
-      return Response.json({ token: 'csrf', headerName: 'X-CSRF-TOKEN' })
+    if (url === '/api/auth/csrf') return Response.json({ token: 'csrf', headerName: 'X-CSRF-TOKEN' })
     assert.equal(init.credentials, 'same-origin')
     assert.equal(init.headers.get('X-CSRF-TOKEN'), 'csrf')
     writes.push(JSON.parse(init.body))
@@ -228,19 +202,9 @@ test('Unicode limits and terminal policy match the server', () => {
     ].length,
     2000,
   )
-  assert.throws(() =>
-    prepareChatMessage({ clientMessageId: key, content: '😀'.repeat(2001) }),
-  )
-  assert.throws(() =>
-    prepareChatMessage({ clientMessageId: key, content: '\u2003 \n' }),
-  )
-  for (const state of [
-    'COMPLETED',
-    'CANCELLED',
-    'REJECTED',
-    'TERMINATED',
-    'UNKNOWN',
-  ])
+  assert.throws(() => prepareChatMessage({ clientMessageId: key, content: '😀'.repeat(2001) }))
+  assert.throws(() => prepareChatMessage({ clientMessageId: key, content: '\u2003 \n' }))
+  for (const state of ['COMPLETED', 'CANCELLED', 'REJECTED', 'TERMINATED', 'UNKNOWN'])
     assert.equal(chatStatusAllowsSend(state), false)
   assert.equal(chatStatusAllowsSend('AWAITING_CONTRACT'), true)
 })
@@ -256,9 +220,7 @@ test('history pages deduplicate and sort by exact sequence beyond JS safe intege
 })
 
 test('message rendering escapes HTML and shows each sender without executing content', () => {
-  const html = renderToStaticMarkup(
-    createElement(ChatMessages, { messages: [message('1')], memberId: '7' }),
-  )
+  const html = renderToStaticMarkup(createElement(ChatMessages, { messages: [message('1')], memberId: '7' }))
   assert.match(html, /&lt;script&gt;private&lt;\/script&gt;/)
   assert.doesNotMatch(html, /<script>/)
   assert.match(html, />나</)
@@ -284,11 +246,7 @@ function renderPanel(status, denied = false) {
       createElement(
         QueryClientProvider,
         { client },
-        createElement(
-          MemoryRouter,
-          null,
-          createElement(OrderChatPanel, { orderId: '11', orderStatus: status }),
-        ),
+        createElement(MemoryRouter, null, createElement(OrderChatPanel, { orderId: '11', orderStatus: status })),
       ),
     )
   } finally {
@@ -313,10 +271,7 @@ test('account switch cancels old chat requests and removes history and member ca
   })
   client.setQueryData(['auth', 'me'], { id: '7' })
   client.setQueryData(['order-chat', 'member'], { id: '7' })
-  client.setQueryData(
-    ['order-chat', 'messages', '11', '7'],
-    page([message('1')]),
-  )
+  client.setQueryData(['order-chat', 'messages', '11', '7'], page([message('1')]))
   let started
   let aborted = false
   const ready = new Promise((resolve) => {
@@ -339,10 +294,7 @@ test('account switch cancels old chat requests and removes history and member ca
   await resetAccountState(client, { id: '8' })
   await pending
   assert.equal(aborted, true)
-  assert.equal(
-    client.getQueryCache().findAll({ queryKey: ['order-chat'] }).length,
-    0,
-  )
+  assert.equal(client.getQueryCache().findAll({ queryKey: ['order-chat'] }).length, 0)
   assert.equal(client.getQueryData(['auth', 'me']).id, '8')
   client.clear()
 })

@@ -27,11 +27,7 @@ function textLength(value: string) {
 }
 
 function deliverySequence(order: OrderDetail): 1 | 2 | null {
-  return order.status === 'IN_PROGRESS'
-    ? 1
-    : order.status === 'REVISION_IN_PROGRESS'
-      ? 2
-      : null
+  return order.status === 'IN_PROGRESS' ? 1 : order.status === 'REVISION_IN_PROGRESS' ? 2 : null
 }
 
 export function DeliveryForm({ orderId, order, disabled, run }: FormProps) {
@@ -41,14 +37,10 @@ export function DeliveryForm({ orderId, order, disabled, run }: FormProps) {
   const descriptionLength = textLength(description)
   const cleanUrl = normalizeText(resultUrl)
   const valid =
-    descriptionLength > 0 &&
-    descriptionLength <= 5000 &&
-    cleanUrl.length > 0 &&
-    codePointLength(cleanUrl) <= 2048
+    descriptionLength > 0 && descriptionLength <= 5000 && cleanUrl.length > 0 && codePointLength(cleanUrl) <= 2048
   if (!order.allowedActions.includes('DELIVER') || sequence === null) return null
   function submit() {
-    if (disabled || !order.allowedActions.includes('DELIVER') || !valid || sequence === null)
-      return
+    if (disabled || !order.allowedActions.includes('DELIVER') || !valid || sequence === null) return
     void run(() => deliverOrder(orderId, description, resultUrl, sequence))
   }
   return (
@@ -56,24 +48,14 @@ export function DeliveryForm({ orderId, order, disabled, run }: FormProps) {
       <legend>{sequence === 1 ? '최초 납품' : '재납품'}</legend>
       <label>
         납품 설명
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
       <p>{descriptionLength} / 5,000자</p>
       <label>
         결과물 HTTPS 링크
-        <input
-          type="url"
-          value={resultUrl}
-          onChange={(e) => setResultUrl(e.target.value)}
-        />
+        <input type="url" value={resultUrl} onChange={(e) => setResultUrl(e.target.value)} />
       </label>
-      <p>
-        구매자가 열 수 있는 링크를 입력해 주세요. 제출 후 해당 회차를 덮어쓸
-        수 없어요.
-      </p>
+      <p>구매자가 열 수 있는 링크를 입력해 주세요. 제출 후 해당 회차를 덮어쓸 수 없어요.</p>
       <button disabled={!valid} onClick={submit}>
         {sequence}차 납품 제출
       </button>
@@ -88,13 +70,7 @@ export function RevisionForm({ orderId, order, disabled, run }: FormProps) {
   const firstDelivery = order.deliveries.find((delivery) => delivery.sequenceNo === 1)
   if (!order.allowedActions.includes('REQUEST_REVISION') || !firstDelivery) return null
   function submit() {
-    if (
-      disabled ||
-      !order.allowedActions.includes('REQUEST_REVISION') ||
-      !valid ||
-      !firstDelivery
-    )
-      return
+    if (disabled || !order.allowedActions.includes('REQUEST_REVISION') || !valid || !firstDelivery) return
     void run(() => requestOrderRevision(orderId, firstDelivery.id, reason))
   }
   return (
@@ -150,9 +126,7 @@ export function RejectForm({ orderId, order, disabled, run }: FormProps) {
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
       <p>{length} / 1,000자</p>
-      <p>
-        거절하면 이 주문은 종료돼요. 작성한 사유는 구매자에게 전달돼요.
-      </p>
+      <p>거절하면 이 주문은 종료돼요. 작성한 사유는 구매자에게 전달돼요.</p>
       <button disabled={!valid} onClick={submit}>
         주문 거절
       </button>
@@ -171,12 +145,8 @@ export function PayForm({ orderId, order, disabled, run }: FormProps) {
     <fieldset disabled={disabled}>
       <legend>적립금 결제</legend>
       <label>
-        <input
-          type="checkbox"
-          checked={agreed}
-          onChange={(e) => setAgreed(e.target.checked)}
-        />{' '}
-        위 거래 조건과 {formatWon(order.priceAmount)} 결제에 동의합니다.
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /> 위 거래 조건과{' '}
+        {formatWon(order.priceAmount)} 결제에 동의합니다.
       </label>
       <button disabled={!agreed} onClick={submit}>
         적립금으로 결제
@@ -224,16 +194,10 @@ export function ConfirmForm({ orderId, order, disabled, run }: FormProps) {
   return (
     <fieldset disabled={disabled}>
       <legend>구매 확정</legend>
-      <p>
-        납품을 확인한 후 확정해 주세요. 확정 후에는 취소·환불할 수 없어요.
-      </p>
+      <p>납품을 확인한 후 확정해 주세요. 확정 후에는 취소·환불할 수 없어요.</p>
       <label>
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(e) => setConfirmed(e.target.checked)}
-        />{' '}
-        결과물을 확인했고 구매 확정에 동의합니다.
+        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> 결과물을 확인했고
+        구매 확정에 동의합니다.
       </label>
       <button disabled={!confirmed} onClick={submit}>
         구매 확정

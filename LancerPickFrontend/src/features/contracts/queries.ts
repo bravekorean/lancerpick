@@ -18,9 +18,6 @@ export function useContract(id: string, memberId?: string, version?: number) {
     enabled: !!memberId,
     retry: false,
     gcTime: 0,
-    refetchInterval: (query) =>
-      !query.state.error && query.state.data?.status === 'GENERATING'
-        ? 5000
-        : false,
+    refetchInterval: (query) => (!query.state.error && query.state.data?.status === 'GENERATING' ? 5000 : false),
   })
 }

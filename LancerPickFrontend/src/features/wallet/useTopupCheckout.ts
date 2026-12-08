@@ -2,17 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../../shared/api/client'
 import { createWalletTopup, getWalletTopup } from './api'
-import {
-  getCheckoutStorage,
-  matchesPendingTopup,
-  savePendingCheckout,
-  type PendingCheckout,
-} from './checkoutFlow'
-import {
-  isTossTestClientKey,
-  mountTossCheckout,
-  type CheckoutWidgets,
-} from './tossCheckout'
+import { getCheckoutStorage, matchesPendingTopup, savePendingCheckout, type PendingCheckout } from './checkoutFlow'
+import { isTossTestClientKey, mountTossCheckout, type CheckoutWidgets } from './tossCheckout'
 
 /**
  * 테스트 충전의 결제 위젯 생명주기와 결제 요청 흐름. 위젯 준비·정리와 결제 요청은 같은 alive(언마운트)·busy(중복 실행)·
@@ -66,8 +57,7 @@ export function useTopupCheckout({
     setStep('checkout')
     try {
       const storage = getCheckoutStorage()
-      if (!storage)
-        throw new Error('브라우저의 세션 저장소를 사용할 수 없어요.')
+      if (!storage) throw new Error('브라우저의 세션 저장소를 사용할 수 없어요.')
       // 신청 저장 전에 저장소 사용 가능 여부를 확인한다. 토큰/시크릿은 저장하지 않는다.
       storage.setItem('lancerpick.wallet.storage-check', '1')
       storage.removeItem('lancerpick.wallet.storage-check')
@@ -83,14 +73,11 @@ export function useTopupCheckout({
       }
       runtime.current = mounted
       setWidgetsReady(true)
-      mounted.agreement.on(
-        'agreementStatusChange',
-        ({ agreedRequiredTerms }) => {
-          if (!alive.current || runtime.current !== mounted) return
-          setAgreed(agreedRequiredTerms)
-          if (agreedRequiredTerms) setError(undefined)
-        },
-      )
+      mounted.agreement.on('agreementStatusChange', ({ agreedRequiredTerms }) => {
+        if (!alive.current || runtime.current !== mounted) return
+        setAgreed(agreedRequiredTerms)
+        if (agreedRequiredTerms) setError(undefined)
+      })
       mounted.methods.on('paymentMethodSelect', () => {
         if (alive.current && runtime.current === mounted) setError(undefined)
       })
@@ -99,9 +86,7 @@ export function useTopupCheckout({
         setError(
           failure instanceof Error && !isTossTestClientKey(clientKey)
             ? failure
-            : new Error(
-                '결제 수단을 불러오지 못했어요. 테스트 키와 토스 결제 UI 설정을 확인해 주세요.',
-              ),
+            : new Error('결제 수단을 불러오지 못했어요. 테스트 키와 토스 결제 UI 설정을 확인해 주세요.'),
         )
     } finally {
       busy.current = false
@@ -124,12 +109,7 @@ export function useTopupCheckout({
       }
       if (alive.current) setStep('amount')
     } catch {
-      if (alive.current)
-        setError(
-          new Error(
-            '결제 화면을 정리하지 못했어요. 충전 금액 변경을 다시 눌러 주세요.',
-          ),
-        )
+      if (alive.current) setError(new Error('결제 화면을 정리하지 못했어요. 충전 금액 변경을 다시 눌러 주세요.'))
     } finally {
       busy.current = false
       if (alive.current) setLoading(false)
@@ -138,30 +118,15 @@ export function useTopupCheckout({
 
   async function requestPayment() {
     const mounted = runtime.current
-    if (
-      preview ||
-      !widgetsReady ||
-      !mounted ||
-      !amount ||
-      agreed === false ||
-      busy.current ||
-      submittedId
-    )
-      return
+    if (preview || !widgetsReady || !mounted || !amount || agreed === false || busy.current || submittedId) return
     busy.current = true
     setLoading(true)
     setError(undefined)
     try {
-      if (
-        (await mounted.methods.getSelectedPaymentMethod()).method !== 'CARD'
-      ) {
-        throw new Error(
-          '이번 테스트에서는 카드로 처리되는 결제 수단을 선택해 주세요.',
-        )
+      if ((await mounted.methods.getSelectedPaymentMethod()).method !== 'CARD') {
+        throw new Error('이번 테스트에서는 카드로 처리되는 결제 수단을 선택해 주세요.')
       }
-      const topup = pending
-        ? await getWalletTopup(pending.id)
-        : await createWalletTopup(amount)
+      const topup = pending ? await getWalletTopup(pending.id) : await createWalletTopup(amount)
       if (!alive.current) return
       setSubmittedId(topup.id)
       if (topup.status !== 'READY') {
@@ -174,9 +139,7 @@ export function useTopupCheckout({
         topup.amount !== amount ||
         (pending && !matchesPendingTopup(topup, pending))
       ) {
-        throw new Error(
-          '저장된 충전 조건을 확인해 주세요. 새 결제를 시작하지 않고 상태를 조회해 주세요.',
-        )
+        throw new Error('저장된 충전 조건을 확인해 주세요. 새 결제를 시작하지 않고 상태를 조회해 주세요.')
       }
       const nonce = pending?.nonce ?? crypto.randomUUID()
       savePendingCheckout({
@@ -198,13 +161,9 @@ export function useTopupCheckout({
     } catch (failure) {
       if (alive.current)
         setError(
-          failure instanceof ApiError ||
-            (failure instanceof Error &&
-              failure.message.startsWith('이번 테스트'))
+          failure instanceof ApiError || (failure instanceof Error && failure.message.startsWith('이번 테스트'))
             ? failure
-            : new Error(
-                '결제 절차가 중단됐어요. 신청이 만들어졌다면 먼저 충전 상태를 확인해 주세요.',
-              ),
+            : new Error('결제 절차가 중단됐어요. 신청이 만들어졌다면 먼저 충전 상태를 확인해 주세요.'),
         )
     } finally {
       busy.current = false

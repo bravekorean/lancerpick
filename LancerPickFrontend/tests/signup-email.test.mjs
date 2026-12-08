@@ -13,19 +13,34 @@ import { signupFailureKind, verifyFailureKind } from '../src/features/auth/signu
 import { validateSignup } from '../src/features/auth/validation.ts'
 import { ApiError, clearCsrfToken } from '../src/shared/api/client.ts'
 
-const server = await createServer({ configFile: false, cacheDir: 'node_modules/.vite-test-signup-email',
-  server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom' })
+const server = await createServer({
+  configFile: false,
+  cacheDir: 'node_modules/.vite-test-signup-email',
+  server: { middlewareMode: true, ws: false, watch: null },
+  appType: 'custom',
+})
 const { SignupPage } = await server.ssrLoadModule('/src/features/auth/pages/SignupPage.tsx')
 const { SignupVerifyPage } = await server.ssrLoadModule('/src/features/auth/pages/SignupVerifyPage.tsx')
 const { PasswordResetRequestPage } = await server.ssrLoadModule('/src/features/auth/pages/PasswordResetRequestPage.tsx')
-after(async () => { await server.close() })
+after(async () => {
+  await server.close()
+})
 
 const original = globalThis.fetch
-afterEach(() => { globalThis.fetch = original; clearCsrfToken() })
-const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+afterEach(() => {
+  globalThis.fetch = original
+  clearCsrfToken()
+})
+const json = (value, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const failure = (code, status) => json({ code, message: '실패', fieldErrors: [], traceId: 't' }, status)
 const TOKEN = 'A'.repeat(42) + 'g'
-const verification = { email: 'a@example.com', proof: 'P'.repeat(43), proofExpiresAt: '2026-11-06T01:30:00Z', alreadyRegistered: false }
+const verification = {
+  email: 'a@example.com',
+  proof: 'P'.repeat(43),
+  proofExpiresAt: '2026-11-06T01:30:00Z',
+  alreadyRegistered: false,
+}
 
 /** CSRF와 가입 인증 POST를 흉내 낸다. POST 횟수·본문을 기록한다. */
 function mockServer(path, respond) {
@@ -48,7 +63,9 @@ function mockServer(path, respond) {
 // ---------- API ----------
 
 test('requestSignupEmail posts only the email once with CSRF and accepts the fixed 202 body', async () => {
-  const calls = mockServer('/api/auth/signup-email-requests', () => json({ message: '입력한 주소로 가입 인증 메일을 보냅니다.' }, 202))
+  const calls = mockServer('/api/auth/signup-email-requests', () =>
+    json({ message: '입력한 주소로 가입 인증 메일을 보냅니다.' }, 202),
+  )
   const result = await requestSignupEmail('a@example.com')
   assert.match(result.message, /인증 메일/)
   assert.deepEqual(calls.bodies, [{ email: 'a@example.com' }])
@@ -64,7 +81,11 @@ test('verifySignupEmail posts the link token once and returns the proof, never r
   assert.deepEqual(await verifySignupEmail(TOKEN), verification)
   assert.deepEqual(calls.bodies, [{ token: TOKEN }])
 
-  for (const [status, code] of [[400, 'SIGNUP_EMAIL_TOKEN_INVALID'], [403, 'CSRF_INVALID'], [502, 'HTTP_ERROR']]) {
+  for (const [status, code] of [
+    [400, 'SIGNUP_EMAIL_TOKEN_INVALID'],
+    [403, 'CSRF_INVALID'],
+    [502, 'HTTP_ERROR'],
+  ]) {
     clearCsrfToken()
     const failed = mockServer('/api/auth/signup-email-verifications', () => failure(code, status))
     await assert.rejects(verifySignupEmail(TOKEN), (e) => e.status === status)
@@ -83,10 +104,30 @@ test('signup and reset links share the same 43-character token rule', () => {
 })
 
 test('signup input carries the proof untouched and keeps the existing password and name rules', () => {
-  const ok = validateSignup({ email: 'a@example.com', password: 'abcd1234', passwordConfirm: 'abcd1234', displayName: ' 창재 ', emailVerificationProof: verification.proof })
+  const ok = validateSignup({
+    email: 'a@example.com',
+    password: 'abcd1234',
+    passwordConfirm: 'abcd1234',
+    displayName: ' 창재 ',
+    emailVerificationProof: verification.proof,
+  })
   assert.equal(ok.valid, true)
-  assert.deepEqual(ok.input, { email: 'a@example.com', password: 'abcd1234', displayName: '창재', emailVerificationProof: verification.proof })
-  assert.equal(validateSignup({ email: 'a@example.com', password: 'abcdefgh', passwordConfirm: 'abcdefgh', displayName: '이름', emailVerificationProof: 'p' }).valid, false)
+  assert.deepEqual(ok.input, {
+    email: 'a@example.com',
+    password: 'abcd1234',
+    displayName: '창재',
+    emailVerificationProof: verification.proof,
+  })
+  assert.equal(
+    validateSignup({
+      email: 'a@example.com',
+      password: 'abcdefgh',
+      passwordConfirm: 'abcdefgh',
+      displayName: '이름',
+      emailVerificationProof: 'p',
+    }).valid,
+    false,
+  )
 })
 
 test('verification and signup failures are classified by code, and network or 5xx failures are unclear', () => {
@@ -109,9 +150,16 @@ function render(element, entry, current = null) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
   client.setQueryData(memberQueryKey, current)
   try {
-    return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [entry] },
-      createElement(QueryClientProvider, { client }, createElement(element))))
-  } finally { client.clear() }
+    return renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [entry] },
+        createElement(QueryClientProvider, { client }, createElement(element)),
+      ),
+    )
+  } finally {
+    client.clear()
+  }
 }
 
 test('the signup page asks only for the email first and never for a password', () => {

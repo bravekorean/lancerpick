@@ -8,8 +8,8 @@ import type { ChangePasswordInput, LoginInput, SignupInput } from './types.ts'
  * - 표시 이름: 공백 정리 후 1~30자
  */
 const EMAIL_PATTERN = new RegExp(
-  "^(?=[^@]{1,64}@)[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*"
-    + '@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$',
+  "^(?=[^@]{1,64}@)[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*" +
+    '@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$',
 )
 const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*[0-9])[\x21-\x7E]{8,64}$/
 
@@ -47,7 +47,11 @@ function emailError(email: string) {
  * emailVerificationProof는 인증 응답의 증명이다(화면이 입력받지 않음, 검사하지 않고 그대로 보냄).
  */
 export function validateSignup(draft: {
-  email: string; password: string; passwordConfirm: string; displayName: string; emailVerificationProof?: string
+  email: string
+  password: string
+  passwordConfirm: string
+  displayName: string
+  emailVerificationProof?: string
 }) {
   const input: SignupInput = {
     email: normalizeEmail(draft.email),
@@ -109,14 +113,19 @@ export function validatePasswordReset(draft: { newPassword: string; newPasswordC
  * - 새 비밀번호: 가입과 같은 규칙. 현재 비밀번호와 같으면 안 된다(서버 PASSWORD_UNCHANGED와 같은 기준).
  * - 새 비밀번호 확인: 새 비밀번호와 같아야 한다. 서버로 보내지 않는다.
  */
-export function validatePasswordChange(draft: { currentPassword: string; newPassword: string; newPasswordConfirm: string }) {
+export function validatePasswordChange(draft: {
+  currentPassword: string
+  newPassword: string
+  newPasswordConfirm: string
+}) {
   const input: ChangePasswordInput = { currentPassword: draft.currentPassword, newPassword: draft.newPassword }
   const errors: PasswordChangeErrors = {}
   if (!input.currentPassword) errors.currentPassword = '현재 비밀번호를 입력해 주세요.'
 
   if (!input.newPassword) errors.newPassword = '새 비밀번호를 입력해 주세요.'
   else if (!PASSWORD_PATTERN.test(input.newPassword)) errors.newPassword = PASSWORD_RULE_MESSAGE
-  else if (input.newPassword === input.currentPassword) errors.newPassword = '현재 비밀번호와 다른 비밀번호를 입력해 주세요.'
+  else if (input.newPassword === input.currentPassword)
+    errors.newPassword = '현재 비밀번호와 다른 비밀번호를 입력해 주세요.'
 
   if (!draft.newPasswordConfirm) errors.newPasswordConfirm = '새 비밀번호를 한 번 더 입력해 주세요.'
   else if (draft.newPasswordConfirm !== draft.newPassword) errors.newPasswordConfirm = '새 비밀번호가 서로 달라요.'

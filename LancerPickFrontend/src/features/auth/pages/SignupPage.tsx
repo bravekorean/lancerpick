@@ -15,20 +15,34 @@ export function SignupPage() {
   const current = useCurrentMember()
 
   if (current.data) {
-    return <AuthLayout title="이미 로그인되어 있어요">
-      <p className={styles.notice}>다른 계정을 만들려면 먼저 로그아웃해 주세요.</p>
-      <div className={styles.links}><Link to="/">서비스 둘러보기</Link></div>
-    </AuthLayout>
+    return (
+      <AuthLayout title="이미 로그인되어 있어요">
+        <p className={styles.notice}>다른 계정을 만들려면 먼저 로그아웃해 주세요.</p>
+        <div className={styles.links}>
+          <Link to="/">서비스 둘러보기</Link>
+        </div>
+      </AuthLayout>
+    )
   }
 
-  return <AuthLayout title="회원가입" description="이메일을 인증하면 가입할 수 있어요. 가입하면 테스트 적립금 1,000,000원이 지급돼요. 실제 현금 거래는 없어요.">
-    <EmailLinkRequestForm
-      idPrefix="signup"
-      request={requestSignupEmail}
-      submitLabel="인증 메일 받기"
-      successText={'입력한 주소로 가입 인증 메일을 보냈어요. 메일의 링크를 열고 "인증하기"를 누르면 가입을 계속할 수 있어요. '
-        + '링크는 15분 동안 한 번만 쓸 수 있어요. 메일이 오지 않으면 스팸함을 확인한 뒤 잠시 후 다시 요청해 주세요.'} />
-    <p className={styles.help}>이메일은 로그인 아이디로 사용해요.</p>
-    <p className={styles.switch}>이미 회원이신가요? <Link to="/login">로그인</Link></p>
-  </AuthLayout>
+  return (
+    <AuthLayout
+      title="회원가입"
+      description="이메일을 인증하면 가입할 수 있어요. 가입하면 테스트 적립금 1,000,000원이 지급돼요. 실제 현금 거래는 없어요."
+    >
+      <EmailLinkRequestForm
+        idPrefix="signup"
+        request={requestSignupEmail}
+        submitLabel="인증 메일 받기"
+        successText={
+          '입력한 주소로 가입 인증 메일을 보냈어요. 메일의 링크를 열고 "인증하기"를 누르면 가입을 계속할 수 있어요. ' +
+          '링크는 15분 동안 한 번만 쓸 수 있어요. 메일이 오지 않으면 스팸함을 확인한 뒤 잠시 후 다시 요청해 주세요.'
+        }
+      />
+      <p className={styles.help}>이메일은 로그인 아이디로 사용해요.</p>
+      <p className={styles.switch}>
+        이미 회원이신가요? <Link to="/login">로그인</Link>
+      </p>
+    </AuthLayout>
+  )
 }

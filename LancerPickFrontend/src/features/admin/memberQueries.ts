@@ -1,23 +1,13 @@
 import { skipToken, useQuery } from '@tanstack/react-query'
-import {
-  getAdminMember,
-  getAdminMembers,
-  getMemberSanctions,
-} from './memberApi'
-import {
-  adminMemberPrefix,
-  pendingMemberCommandKey,
-  type PendingMemberCommand,
-} from './memberCommands'
+import { getAdminMember, getAdminMembers, getMemberSanctions } from './memberApi'
+import { adminMemberPrefix, pendingMemberCommandKey, type PendingMemberCommand } from './memberCommands'
 import { isValidProductId as validId } from './validation'
 import type { AdminMemberFilter } from './memberTypes'
 
 export const adminMemberKeys = {
-  list: (filter: AdminMemberFilter, page: number) =>
-    [...adminMemberPrefix, 'list', filter, page] as const,
+  list: (filter: AdminMemberFilter, page: number) => [...adminMemberPrefix, 'list', filter, page] as const,
   detail: (id: string) => [...adminMemberPrefix, 'detail', id] as const,
-  history: (id: string, page: number) =>
-    [...adminMemberPrefix, 'history', id, page] as const,
+  history: (id: string, page: number) => [...adminMemberPrefix, 'history', id, page] as const,
 }
 const fresh = {
   retry: false,

@@ -6,24 +6,14 @@ import { submitMemberSanction } from '../memberCommands'
 import { usePendingMemberCommand } from '../memberQueries'
 import { koreaEndTime, koreaInputValue, restrictionLabels } from '../memberValidation'
 import { validateReason } from '../validation'
-import type {
-  AdminMemberDetail,
-  MemberSanctionCommand,
-  SanctionKind,
-} from '../memberTypes'
+import type { AdminMemberDetail, MemberSanctionCommand, SanctionKind } from '../memberTypes'
 import styles from '../pages/Admin.module.css'
 import memberStyles from './AdminMemberCommands.module.css'
 import { useMountedRef } from '../../../shared/lib/useMountedRef'
 
 const koreaInput = (iso: string) => koreaInputValue(Date.parse(iso))
 
-export function AdminMemberCommands({
-  detail,
-  stale,
-}: {
-  detail: AdminMemberDetail
-  stale: boolean
-}) {
+export function AdminMemberCommands({ detail, stale }: { detail: AdminMemberDetail; stale: boolean }) {
   const client = useQueryClient()
   const pending = usePendingMemberCommand(detail.member.id)
   const [action, setAction] = useState('apply')
@@ -36,14 +26,9 @@ export function AdminMemberCommands({
   const active = useMountedRef(),
     sending = useRef(false)
   const stored = pending?.command
-  const currentAction = stored
-    ? stored.action === 'apply'
-      ? 'apply'
-      : `revoke:${stored.sanctionId}`
-    : action
+  const currentAction = stored ? (stored.action === 'apply' ? 'apply' : `revoke:${stored.sanctionId}`) : action
   const currentKind = stored?.action === 'apply' ? stored.kind : kind
-  const currentEnd =
-    stored?.action === 'apply' ? koreaInput(stored.endsAt) : end
+  const currentEnd = stored?.action === 'apply' ? koreaInput(stored.endsAt) : end
   const currentReason = stored?.reason ?? reason
   const busy = pending?.phase === 'sending'
 
@@ -96,23 +81,13 @@ export function AdminMemberCommands({
       setConfirmed(false)
       setAction('apply')
     } catch (failure) {
-      if (active.current && scope())
-        setError(
-          failure instanceof Error
-            ? failure.message
-            : '처리 결과를 확인해 주세요.',
-        )
+      if (active.current && scope()) setError(failure instanceof Error ? failure.message : '처리 결과를 확인해 주세요.')
     } finally {
       sending.current = false
     }
   }
 
-  if (!detail.canManage)
-    return (
-      <p className={styles.notice}>
-        관리자 계정과 본인 계정은 이 화면에서 제재할 수 없어요.
-      </p>
-    )
+  if (!detail.canManage) return <p className={styles.notice}>관리자 계정과 본인 계정은 이 화면에서 제재할 수 없어요.</p>
   return (
     <form
       className={`${styles.form} ${memberStyles.form}`}
@@ -123,14 +98,12 @@ export function AdminMemberCommands({
     >
       <h2>제재 적용·해제</h2>
       <p>
-        일반 이용 제한은 신규 주문·상품 등록·주문 수락을 막고 기존 거래 처리는
-        허용해요. 보안 잠금은 로그인·기존 세션을 차단하고 진행 중 거래는
-        관리자 확인이 필요해요.
+        일반 이용 제한은 신규 주문·상품 등록·주문 수락을 막고 기존 거래 처리는 허용해요. 보안 잠금은 로그인·기존 세션을
+        차단하고 진행 중 거래는 관리자 확인이 필요해요.
       </p>
       <p>
-        동일 종류를 새로 적용하면 기존 제재를 해제하고 새 기간·사유로
-        교체해요. 서로 다른 종류는 함께 유지돼요. 제재로 주문 취소·환불·수익
-        회수는 하지 않아요.
+        동일 종류를 새로 적용하면 기존 제재를 해제하고 새 기간·사유로 교체해요. 서로 다른 종류는 함께 유지돼요. 제재로
+        주문 취소·환불·수익 회수는 하지 않아요.
       </p>
       {success && (
         <p className={styles.success} role="status">
@@ -139,9 +112,8 @@ export function AdminMemberCommands({
       )}
       {pending?.phase === 'uncertain' && (
         <p className={styles.notice} role="alert">
-          서버가 처리했을 수 있어요. 아래 원래 요청을 유지한 채 ‘같은 요청으로
-          결과 확인’을 눌러 주세요. 화면을 이동해도 같은 로그인 상태에서는
-          요청을 보존해요.
+          서버가 처리했을 수 있어요. 아래 원래 요청을 유지한 채 ‘같은 요청으로 결과 확인’을 눌러 주세요. 화면을 이동해도
+          같은 로그인 상태에서는 요청을 보존해요.
         </p>
       )}
       {error && (
@@ -151,11 +123,7 @@ export function AdminMemberCommands({
       )}
       <fieldset disabled={!!pending || stale}>
         <label htmlFor="member-command-action">처리 종류</label>
-        <select
-          id="member-command-action"
-          value={currentAction}
-          onChange={(event) => setAction(event.target.value)}
-        >
+        <select id="member-command-action" value={currentAction} onChange={(event) => setAction(event.target.value)}>
           <option value="apply">새 제재 적용</option>
           {detail.activeSanctions.map((sanction) => (
             <option key={sanction.id} value={`revoke:${sanction.id}`}>
@@ -163,12 +131,8 @@ export function AdminMemberCommands({
             </option>
           ))}
           {stored?.action === 'revoke' &&
-            !detail.activeSanctions.some(
-              (sanction) => sanction.id === stored.sanctionId,
-            ) && (
-              <option value={currentAction}>
-                제재 #{stored.sanctionId} 해제 결과 확인
-              </option>
+            !detail.activeSanctions.some((sanction) => sanction.id === stored.sanctionId) && (
+              <option value={currentAction}>제재 #{stored.sanctionId} 해제 결과 확인</option>
             )}
         </select>
         {currentAction === 'apply' && (
@@ -190,8 +154,8 @@ export function AdminMemberCommands({
               onChange={(event) => setEnd(event.target.value)}
             />
             <p className={styles.help}>
-              조회 기준 서버 시각: {formatDateTime(detail.serverTime)}. 만료 시
-              제한은 자동 해제되며 폐기된 로그인 세션은 복원되지 않아요.
+              조회 기준 서버 시각: {formatDateTime(detail.serverTime)}. 만료 시 제한은 자동 해제되며 폐기된 로그인
+              세션은 복원되지 않아요.
             </p>
           </>
         )}
@@ -211,13 +175,7 @@ export function AdminMemberCommands({
         </label>
       </fieldset>
       <button className={styles.button} type="submit" disabled={busy || stale || (!stored && !confirmed)}>
-        {busy
-          ? '처리 중…'
-          : stored
-            ? '같은 요청으로 결과 확인'
-            : currentAction === 'apply'
-              ? '제재 적용'
-              : '제재 해제'}
+        {busy ? '처리 중…' : stored ? '같은 요청으로 결과 확인' : currentAction === 'apply' ? '제재 적용' : '제재 해제'}
       </button>
     </form>
   )

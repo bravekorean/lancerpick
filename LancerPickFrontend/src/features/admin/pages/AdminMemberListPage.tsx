@@ -35,8 +35,8 @@ export function AdminMemberListPage() {
       <AdminNav />
       <h1>회원 관리</h1>
       <p className={styles.lead}>
-        회원의 현재 제한 상태와 제재 이력을 확인하고 관리해요. 보안 잠금과
-        일반 이용 제한이 겹치면 보안 잠금이 우선 표시돼요.
+        회원의 현재 제한 상태와 제재 이력을 확인하고 관리해요. 보안 잠금과 일반 이용 제한이 겹치면 보안 잠금이 우선
+        표시돼요.
       </p>
       <MemberFilter key={params.toString()} filter={filter} onApply={apply} params={params} />
       {problem ? (
@@ -53,9 +53,7 @@ export function AdminMemberListPage() {
         <AsyncState title="회원 목록을 불러오는 중이에요" />
       ) : (
         <>
-          <p className={styles.count}>
-            총 {query.data.totalElements}명 · 최신 가입순 · 30초마다 상태 갱신
-          </p>
+          <p className={styles.count}>총 {query.data.totalElements}명 · 최신 가입순 · 30초마다 상태 갱신</p>
           {!query.data.items.length ? (
             <p className={styles.empty}>조건에 맞는 회원이 없어요.</p>
           ) : (
@@ -159,8 +157,7 @@ function MemberFilter({
             onChange={(event) =>
               setDraft({
                 ...draft,
-                restriction: event.target
-                  .value as AdminMemberFilter['restriction'],
+                restriction: event.target.value as AdminMemberFilter['restriction'],
               })
             }
           >
@@ -172,13 +169,13 @@ function MemberFilter({
             ))}
           </select>
         </label>
-        <button className={styles.button} type="submit">조회</button>
+        <button className={styles.button} type="submit">
+          조회
+        </button>
         <button
           type="button"
           className={`${styles.button} ${styles.secondary}`}
-          disabled={
-            !canResetFilter(params, ['q', 'restriction'], [draft.q, draft.restriction])
-          }
+          disabled={!canResetFilter(params, ['q', 'restriction'], [draft.q, draft.restriction])}
           onClick={() => {
             const empty = { q: '', restriction: '' } as const
             setDraft(empty)
@@ -189,11 +186,7 @@ function MemberFilter({
           초기화
         </button>
       </form>
-      <p
-        id="member-search-error"
-        className={styles.fieldError}
-        role={error ? 'alert' : undefined}
-      >
+      <p id="member-search-error" className={styles.fieldError} role={error ? 'alert' : undefined}>
         {error}
       </p>
     </>

@@ -57,9 +57,7 @@ export function ContractPanel({
     [member.data?.id],
   )
   const document = chosen.isError || member.isError ? undefined : chosen.data
-  const mutable = ['AWAITING_PAYMENT', 'AWAITING_CONTRACT'].includes(
-    orderStatus,
-  )
+  const mutable = ['AWAITING_PAYMENT', 'AWAITING_CONTRACT'].includes(orderStatus)
   // 주문 상세의 권한 확인 후 전달된 상태·이력으로 정상 미작성과 계약 조회 실패를 구분한다.
   // 이미 받은 계약 데이터, 특정 버전 선택, 계약 생성 이력이 있으면 404도 오류로 남긴다.
   const contractNotCreated =
@@ -76,23 +74,16 @@ export function ContractPanel({
 
   // 계약 주문 수락은 주문 상세의 공통 수락 버튼(POST /orders/{id}/accept)에서 한다.
   async function act(download: boolean | 'prepare' | 'sign') {
-    if (
-      lock.current ||
-      !member.data ||
-      (!document && typeof download === 'boolean')
-    )
-      return
+    if (lock.current || !member.data || (!document && typeof download === 'boolean')) return
     lock.current = true
     setBusy(true)
     setMessage('')
     const owner = member.data.id
     const startedAt = epoch.current
     try {
-      if ((await getMemberSession()).id !== owner)
-        throw new Error('계정이 변경됐어요. 새로고침 후 확인해 주세요.')
+      if ((await getMemberSession()).id !== owner) throw new Error('계정이 변경됐어요. 새로고침 후 확인해 주세요.')
       if (epoch.current !== startedAt) return
-      if (download === 'prepare')
-        await prepareContract(orderId, current.data?.version ?? 0, terms)
+      if (download === 'prepare') await prepareContract(orderId, current.data?.version ?? 0, terms)
       else if (download === 'sign') {
         if (!document || !agreed || reviewed !== document.fileHash)
           throw new Error('현재 버전 PDF를 내려받고 동의해 주세요.')
@@ -102,14 +93,9 @@ export function ContractPanel({
       } else if (download && document) {
         const controller = new AbortController()
         pendingDownload.current = controller
-        const blob = await downloadContract(
-          orderId,
-          document.version,
-          controller.signal,
-        )
+        const blob = await downloadContract(orderId, document.version, controller.signal)
         await verifyContractPdf(blob, document.fileHash ?? '')
-        if ((await getMemberSession()).id !== owner)
-          throw new Error('계정이 변경되어 다운로드를 중단했어요.')
+        if ((await getMemberSession()).id !== owner) throw new Error('계정이 변경되어 다운로드를 중단했어요.')
         if (controller.signal.aborted || epoch.current !== startedAt) return
         const url = URL.createObjectURL(blob)
         const anchor = window.document.createElement('a')
@@ -140,7 +126,14 @@ export function ContractPanel({
 
   return (
     <section className={styles.panel} aria-label="전자계약서">
-<header className={styles.heading}><div><span className={styles.eyebrow}>ELECTRONIC CONTRACT</span><h2>전자계약서</h2><p>계약 내용과 서명 현황을 확인할 수 있어요.</p></div><Icon name="document" size={26} /></header>
+      <header className={styles.heading}>
+        <div>
+          <span className={styles.eyebrow}>ELECTRONIC CONTRACT</span>
+          <h2>전자계약서</h2>
+          <p>계약 내용과 서명 현황을 확인할 수 있어요.</p>
+        </div>
+        <Icon name="document" size={26} />
+      </header>
       {member.data?.id === sellerId &&
         orderStatus === 'AWAITING_CONTRACT' &&
         current.data?.status !== 'SIGNED' &&
@@ -148,17 +141,9 @@ export function ContractPanel({
           <div className={styles.draft}>
             <label>
               추가 특약
-              <textarea
-                value={terms}
-                maxLength={10000}
-                onChange={(e) => setTerms(e.target.value)}
-                disabled={busy}
-              />
+              <textarea value={terms} maxLength={10000} onChange={(e) => setTerms(e.target.value)} disabled={busy} />
             </label>
-            <p>
-              표준 본문은 고정되며 특약만 추가돼요. 변경하면 이전 서명은 새
-              버전에 적용되지 않아요.
-            </p>
+            <p>표준 본문은 고정되며 특약만 추가돼요. 변경하면 이전 서명은 새 버전에 적용되지 않아요.</p>
             <button
               disabled={busy || Array.from(terms).length > 5000}
               onClick={() => {
@@ -169,14 +154,8 @@ export function ContractPanel({
             </button>
           </div>
         )}
-      {member.isError && (
-        <p role="alert">
-          로그인 상태를 확인하지 못했어요. 페이지를 새로고침해 주세요.
-        </p>
-      )}
-      {(current.isPending || chosen.isPending) && !member.isError && (
-        <p role="status">계약서를 확인하고 있어요.</p>
-      )}
+      {member.isError && <p role="alert">로그인 상태를 확인하지 못했어요. 페이지를 새로고침해 주세요.</p>}
+      {(current.isPending || chosen.isPending) && !member.isError && <p role="status">계약서를 확인하고 있어요.</p>}
       {contractNotCreated && (
         <p role="status">
           아직 작성된 계약서가 없어요.
@@ -199,50 +178,57 @@ export function ContractPanel({
       {document && (
         <>
           <div className={styles.overview}>
-          <label className={styles.version}>
-            계약 버전{' '}
-            <input
-              type="number"
-              min={1}
-              max={current.data?.version ?? document.version}
-              value={selected ?? current.data?.version ?? document.version}
-              disabled={busy}
-              onChange={(e) => {
-                const version = Number(e.target.value)
-                if (
-                  Number.isInteger(version) &&
-                  version >= 1 &&
-                  version <= (current.data?.version ?? document.version)
-                ) {
-                  setSelected(version)
-                  setMessage('')
-                }
-              }}
-            />
-          </label>
-          <StatusBadge tone={toneOf(contractTones, document.status)} role="status">
-            {labels[document.status] ?? '계약 상태 확인 필요'}
-          </StatusBadge>
-          <p className={styles.signatureCount}>서명 <strong>{document.signatures.length}/2</strong></p>
+            <label className={styles.version}>
+              계약 버전{' '}
+              <input
+                type="number"
+                min={1}
+                max={current.data?.version ?? document.version}
+                value={selected ?? current.data?.version ?? document.version}
+                disabled={busy}
+                onChange={(e) => {
+                  const version = Number(e.target.value)
+                  if (
+                    Number.isInteger(version) &&
+                    version >= 1 &&
+                    version <= (current.data?.version ?? document.version)
+                  ) {
+                    setSelected(version)
+                    setMessage('')
+                  }
+                }}
+              />
+            </label>
+            <StatusBadge tone={toneOf(contractTones, document.status)} role="status">
+              {labels[document.status] ?? '계약 상태 확인 필요'}
+            </StatusBadge>
+            <p className={styles.signatureCount}>
+              서명 <strong>{document.signatures.length}/2</strong>
+            </p>
           </div>
           <div className={styles.signatures} aria-label="서명 현황">
-            {(['BUYER', 'SELLER'] as const).map(role => {
-              const signature = document.signatures.find(item => item.role === role)
-              return <div key={role}><span>{role === 'BUYER' ? '구매자' : '판매자'}</span><strong>{signature ? '서명 완료' : '서명 대기'}</strong></div>
+            {(['BUYER', 'SELLER'] as const).map((role) => {
+              const signature = document.signatures.find((item) => item.role === role)
+              return (
+                <div key={role}>
+                  <span>{role === 'BUYER' ? '구매자' : '판매자'}</span>
+                  <strong>{signature ? '서명 완료' : '서명 대기'}</strong>
+                </div>
+              )
             })}
           </div>
           <div className={styles.actions}>
-            {document.fileHash &&
-              ['READY', 'SIGNED', 'SUPERSEDED'].includes(document.status) && (
-                <button
-                  disabled={busy || chosen.isFetching}
-                  onClick={() => {
-                    void act(true)
-                  }}
-                >
-                  <Icon name="document" size={16} />PDF 다운로드
-                </button>
-              )}
+            {document.fileHash && ['READY', 'SIGNED', 'SUPERSEDED'].includes(document.status) && (
+              <button
+                disabled={busy || chosen.isFetching}
+                onClick={() => {
+                  void act(true)
+                }}
+              >
+                <Icon name="document" size={16} />
+                PDF 다운로드
+              </button>
+            )}
             {member.data?.id === sellerId &&
               mutable &&
               document.version === current.data?.version &&
@@ -260,28 +246,30 @@ export function ContractPanel({
           <details className={styles.document}>
             <summary>계약 원문·특약 확인</summary>
             <div className={styles.documentBody}>
-              {sections.map(section => <section key={section.title} className={styles.documentSection}>
-                <h3>{section.title}</h3>
-                <dl>{section.fields.map(field => <div key={field.key} className={field.long ? styles.longField : styles.field}>
-                  <dt>{field.label}</dt><dd className={styles.text}>{field.value || '없음'}</dd>
-                </div>)}</dl>
-              </section>)}
+              {sections.map((section) => (
+                <section key={section.title} className={styles.documentSection}>
+                  <h3>{section.title}</h3>
+                  <dl>
+                    {section.fields.map((field) => (
+                      <div key={field.key} className={field.long ? styles.longField : styles.field}>
+                        <dt>{field.label}</dt>
+                        <dd className={styles.text}>{field.value || '없음'}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
               {sections.length === 0 && <p>계약 원문 형식을 확인할 수 없어요. PDF와 상태를 확인해 주세요.</p>}
             </div>
           </details>
 
           {document.status === 'GENERATING' && (
-            <p>
-              생성 중에는 5초마다 확인해요. 작업이 중단됐다면 기본 설정에서
-              생성 시작 2분 이후 재시도할 수 있어요.
-            </p>
+            <p>생성 중에는 5초마다 확인해요. 작업이 중단됐다면 기본 설정에서 생성 시작 2분 이후 재시도할 수 있어요.</p>
           )}
           {document.status === 'READY' &&
             orderStatus === 'AWAITING_CONTRACT' &&
             document.version === current.data?.version &&
-            !document.signatures.some(
-              (s) => s.memberId === member.data?.id,
-            ) && (
+            !document.signatures.some((s) => s.memberId === member.data?.id) && (
               <div className={styles.signing}>
                 <label>
                   <input
@@ -318,14 +306,11 @@ export function ContractPanel({
         className={styles.refresh}
         disabled={busy || chosen.isFetching}
         onClick={() => {
-          void member
-            .refetch()
-            .then(() =>
-              client.invalidateQueries({ queryKey: ['wallet', 'contract'] }),
-            )
+          void member.refetch().then(() => client.invalidateQueries({ queryKey: ['wallet', 'contract'] }))
         }}
       >
-        <Icon name="refresh" size={15} />상태 새로고침
+        <Icon name="refresh" size={15} />
+        상태 새로고침
       </button>
       {message && <p role="alert">{message}</p>}
     </section>

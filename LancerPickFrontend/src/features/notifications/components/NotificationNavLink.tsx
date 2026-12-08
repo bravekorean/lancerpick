@@ -31,7 +31,11 @@ function NotificationMenu({ onOpen }: { onOpen?: () => void }) {
     if (!position) return
     panel.current?.focus()
     const outside = (event: PointerEvent | FocusEvent) => {
-      if (event.target instanceof Node && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) {
+      if (
+        event.target instanceof Node &&
+        !panel.current?.contains(event.target) &&
+        !trigger.current?.contains(event.target)
+      ) {
         setPosition(null)
       }
     }
@@ -58,7 +62,10 @@ function NotificationMenu({ onOpen }: { onOpen?: () => void }) {
   }, [position])
 
   const toggle = () => {
-    if (position) { close(false); return }
+    if (position) {
+      close(false)
+      return
+    }
     const rect = trigger.current?.getBoundingClientRect()
     if (!rect) return
     onOpen?.()
@@ -66,18 +73,48 @@ function NotificationMenu({ onOpen }: { onOpen?: () => void }) {
     setPosition({ left: window.innerWidth - width })
   }
 
-  return <>
-    <button ref={trigger} type="button" className={styles.trigger} onClick={toggle}
-      aria-label={badge ? `알림, 읽지 않은 알림 ${badge}개` : '알림'}
-      aria-expanded={!!position} aria-haspopup="dialog" aria-controls={position ? 'header-notification-panel' : undefined}>
-      <span className={styles.icon}><Icon name="bell" size={22} />{badge && <span className={styles.badge} aria-hidden="true">{badge}</span>}</span>
-      <span>알림</span>
-    </button>
-    {position && createPortal(
-      <div ref={panel} id="header-notification-panel" role="dialog" aria-labelledby="header-notification-title"
-        tabIndex={-1} className={styles.panel} style={{ ...position, top: headerBottom, height: `calc(100dvh - ${headerBottom}px)`, maxHeight: `calc(100dvh - ${headerBottom}px)` }}>
-        <NotificationPanel onClose={() => close(true)} />
-      </div>, document.body,
-    )}
-  </>
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={styles.trigger}
+        onClick={toggle}
+        aria-label={badge ? `알림, 읽지 않은 알림 ${badge}개` : '알림'}
+        aria-expanded={!!position}
+        aria-haspopup="dialog"
+        aria-controls={position ? 'header-notification-panel' : undefined}
+      >
+        <span className={styles.icon}>
+          <Icon name="bell" size={22} />
+          {badge && (
+            <span className={styles.badge} aria-hidden="true">
+              {badge}
+            </span>
+          )}
+        </span>
+        <span>알림</span>
+      </button>
+      {position &&
+        createPortal(
+          <div
+            ref={panel}
+            id="header-notification-panel"
+            role="dialog"
+            aria-labelledby="header-notification-title"
+            tabIndex={-1}
+            className={styles.panel}
+            style={{
+              ...position,
+              top: headerBottom,
+              height: `calc(100dvh - ${headerBottom}px)`,
+              maxHeight: `calc(100dvh - ${headerBottom}px)`,
+            }}
+          >
+            <NotificationPanel onClose={() => close(true)} />
+          </div>,
+          document.body,
+        )}
+    </>
+  )
 }

@@ -16,7 +16,13 @@ import { useMountedRef } from '../../../shared/lib/useMountedRef'
  * - 보낸 뒤 60초 동안 다시 보내기를 막는다. 결과가 불명확(통신 오류·5xx)해도 서버가 처리했을 수 있으니 똑같이 막는다.
  * - 화면을 떠난 뒤 도착한 응답은 화면 상태를 바꾸지 않는다.
  */
-export function EmailLinkRequestForm({ idPrefix, request, submitLabel, successText, autoComplete = 'email' }: {
+export function EmailLinkRequestForm({
+  idPrefix,
+  request,
+  submitLabel,
+  successText,
+  autoComplete = 'email',
+}: {
   idPrefix: string
   request: (email: string) => Promise<unknown>
   submitLabel: string
@@ -41,7 +47,9 @@ export function EmailLinkRequestForm({ idPrefix, request, submitLabel, successTe
   const send = useMutation({
     retry: false,
     mutationFn: (value: string) => request(value),
-    onSettled: () => { sending.current = false },
+    onSettled: () => {
+      sending.current = false
+    },
     onSuccess: () => {
       if (!active.current) return
       setCooldown(MAIL_REQUEST_COOLDOWN_SECONDS)
@@ -51,7 +59,10 @@ export function EmailLinkRequestForm({ idPrefix, request, submitLabel, successTe
       if (!active.current) return
       if (isUnclearResult(failure)) {
         setCooldown(MAIL_REQUEST_COOLDOWN_SECONDS)
-        setMessage({ kind: 'error', text: '요청 결과를 확인하지 못했어요. 메일함을 먼저 확인하고, 메일이 없으면 잠시 후 다시 요청해 주세요.' })
+        setMessage({
+          kind: 'error',
+          text: '요청 결과를 확인하지 못했어요. 메일함을 먼저 확인하고, 메일이 없으면 잠시 후 다시 요청해 주세요.',
+        })
         return
       }
       if (failure instanceof ApiError && failure.code === 'VALIDATION_FAILED') {
@@ -80,22 +91,41 @@ export function EmailLinkRequestForm({ idPrefix, request, submitLabel, successTe
   const waiting = cooldown > 0
   const inputId = `${idPrefix}-email`
 
-  return <>
-    {message && <p className={message.kind === 'success' ? styles.success : styles.error}
-      role={message.kind === 'success' ? 'status' : 'alert'}>{message.text}</p>}
-    <form onSubmit={submit} noValidate className={styles.form}>
-      <fieldset disabled={send.isPending}>
-        <div className={styles.field}>
-          <label htmlFor={inputId}>이메일</label>
-          <Input id={inputId} type="email" autoComplete={autoComplete} value={email} aria-invalid={!!fieldError}
-            aria-describedby={`${inputId}-error`}
-            onChange={(e) => { setEmail(e.target.value); setFieldError(undefined) }} />
-          <p id={`${inputId}-error`} className={styles.fieldError}>{fieldError}</p>
-        </div>
-        <Button type="submit" className={styles.submit} disabled={waiting}>
-          {send.isPending ? '요청 중…' : waiting ? `${cooldown}초 후 다시 요청할 수 있어요` : submitLabel}
-        </Button>
-      </fieldset>
-    </form>
-  </>
+  return (
+    <>
+      {message && (
+        <p
+          className={message.kind === 'success' ? styles.success : styles.error}
+          role={message.kind === 'success' ? 'status' : 'alert'}
+        >
+          {message.text}
+        </p>
+      )}
+      <form onSubmit={submit} noValidate className={styles.form}>
+        <fieldset disabled={send.isPending}>
+          <div className={styles.field}>
+            <label htmlFor={inputId}>이메일</label>
+            <Input
+              id={inputId}
+              type="email"
+              autoComplete={autoComplete}
+              value={email}
+              aria-invalid={!!fieldError}
+              aria-describedby={`${inputId}-error`}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setFieldError(undefined)
+              }}
+            />
+            <p id={`${inputId}-error`} className={styles.fieldError}>
+              {fieldError}
+            </p>
+          </div>
+          <Button type="submit" className={styles.submit} disabled={waiting}>
+            {send.isPending ? '요청 중…' : waiting ? `${cooldown}초 후 다시 요청할 수 있어요` : submitLabel}
+          </Button>
+        </fieldset>
+      </form>
+    </>
+  )
 }

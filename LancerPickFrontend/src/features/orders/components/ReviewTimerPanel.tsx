@@ -29,8 +29,7 @@ export function ReviewTimerPanel({ orderId, sellerId }: ReviewTimerPanelProps) {
     if (status === undefined) return
     const previous = lastStatus.current
     lastStatus.current = status
-    if (previous !== undefined && previous !== status)
-      void client.invalidateQueries({ queryKey: ['wallet'] })
+    if (previous !== undefined && previous !== status) void client.invalidateQueries({ queryKey: ['wallet'] })
   }, [status, client])
 
   async function start() {

@@ -23,9 +23,7 @@ const server = await createServer({
   server: { middlewareMode: true, ws: false, watch: null },
   appType: 'custom',
 })
-const { ReviewTimerPanel } = await server.ssrLoadModule(
-  '/src/features/orders/components/ReviewTimerPanel.tsx',
-)
+const { ReviewTimerPanel } = await server.ssrLoadModule('/src/features/orders/components/ReviewTimerPanel.tsx')
 after(async () => {
   await server.close()
 })
@@ -75,7 +73,10 @@ test('timer text hides outside review and explains each state to the right party
   )
   assert.match(active.title, /진행 중/)
   assert.match(active.detail, /자동으로 구매가 확정/)
-  assert.match(reviewTimerView(timer('AUTO_CONFIRMED', { expiresAt: '2026-11-10T01:00:00Z' }), false).title, /자동 구매 확정 완료/)
+  assert.match(
+    reviewTimerView(timer('AUTO_CONFIRMED', { expiresAt: '2026-11-10T01:00:00Z' }), false).title,
+    /자동 구매 확정 완료/,
+  )
 })
 
 function render(data) {
@@ -85,11 +86,7 @@ function render(data) {
   client.setQueryData(['wallet', 'order-review-timer', '11'], data)
   try {
     return renderToStaticMarkup(
-      createElement(
-        QueryClientProvider,
-        { client },
-        createElement(ReviewTimerPanel, { orderId: '11', sellerId: '7' }),
-      ),
+      createElement(QueryClientProvider, { client }, createElement(ReviewTimerPanel, { orderId: '11', sellerId: '7' })),
     )
   } finally {
     client.clear()
@@ -106,16 +103,31 @@ test('system completion is shown as automatic confirmation, not as a member acti
   const order = { buyer: { id: '1' }, seller: { id: '2' } }
   const item = describeHistory(
     {
-      id: '9', actorId: null, action: 'COMPLETED', fromStatus: 'AWAITING_CONFIRMATION',
-      toStatus: 'COMPLETED', reason: null, createdAt: '2026-11-10T01:00:00Z',
+      id: '9',
+      actorId: null,
+      action: 'COMPLETED',
+      fromStatus: 'AWAITING_CONFIRMATION',
+      toStatus: 'COMPLETED',
+      reason: null,
+      createdAt: '2026-11-10T01:00:00Z',
     },
     order,
   )
   assert.equal(item.actor, '시스템')
   assert.equal(item.action, '자동 구매 확정')
   assert.equal(
-    describeHistory({ id: '8', actorId: '2', action: 'TIMER_STARTED', fromStatus: 'AWAITING_CONFIRMATION',
-      toStatus: 'AWAITING_CONFIRMATION', reason: null, createdAt: '2026-11-03T01:00:00Z' }, order).action,
+    describeHistory(
+      {
+        id: '8',
+        actorId: '2',
+        action: 'TIMER_STARTED',
+        fromStatus: 'AWAITING_CONFIRMATION',
+        toStatus: 'AWAITING_CONFIRMATION',
+        reason: null,
+        createdAt: '2026-11-03T01:00:00Z',
+      },
+      order,
+    ).action,
     '자동 구매 확정 타이머 시작',
   )
   assert.match(notificationMessage('ORDER_AUTO_CONFIRMED'), /자동으로 확정/)
@@ -134,9 +146,14 @@ test('every in-review state is polled (time or the other party can change it); f
 test('V3 funds, deadline and pre-notice notifications have their own wording', () => {
   const fallback = notificationMessage('ORDER_SOMETHING_NEW')
   for (const type of [
-    'ORDER_FUNDS_HELD', 'ORDER_FUNDS_RELEASED', 'ORDER_FUNDS_REFUNDED',
-    'ORDER_DELIVERY_DUE_NOTIFIED', 'ORDER_REDELIVERY_DUE_NOTIFIED', 'ORDER_AUTO_CONFIRM_SOON',
-  ]) assert.notEqual(notificationMessage(type), fallback, type)
+    'ORDER_FUNDS_HELD',
+    'ORDER_FUNDS_RELEASED',
+    'ORDER_FUNDS_REFUNDED',
+    'ORDER_DELIVERY_DUE_NOTIFIED',
+    'ORDER_REDELIVERY_DUE_NOTIFIED',
+    'ORDER_AUTO_CONFIRM_SOON',
+  ])
+    assert.notEqual(notificationMessage(type), fallback, type)
   assert.match(notificationMessage('ORDER_FUNDS_HELD'), /보관/)
   assert.match(notificationMessage('ORDER_FUNDS_RELEASED'), /적립금으로 지급/)
   assert.match(notificationMessage('ORDER_FUNDS_REFUNDED'), /전액 반환/)
@@ -148,12 +165,24 @@ test('V3 funds, deadline and pre-notice notifications have their own wording', (
 
 test('deadline notices are shown as system records by kind', () => {
   const order = { buyer: { id: '1' }, seller: { id: '2' } }
-  const notice = (toStatus) => describeHistory({
-    id: '7', actorId: null, action: 'DEADLINE_NOTIFIED', fromStatus: toStatus,
-    toStatus, reason: null, createdAt: '2026-11-03T01:00:00Z',
-  }, order)
+  const notice = (toStatus) =>
+    describeHistory(
+      {
+        id: '7',
+        actorId: null,
+        action: 'DEADLINE_NOTIFIED',
+        fromStatus: toStatus,
+        toStatus,
+        reason: null,
+        createdAt: '2026-11-03T01:00:00Z',
+      },
+      order,
+    )
   assert.deepEqual(notice('IN_PROGRESS'), {
-    action: '납기 통지', actor: '시스템', transition: '상태 유지: 진행 중', reason: null,
+    action: '납기 통지',
+    actor: '시스템',
+    transition: '상태 유지: 진행 중',
+    reason: null,
   })
   assert.equal(notice('REVISION_IN_PROGRESS').action, '재납품 기한 통지')
 })

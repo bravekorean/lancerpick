@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  chatErrorStatus,
-  createChatRealtime,
-} from '../src/features/order-chat/realtime.ts'
+import { chatErrorStatus, createChatRealtime } from '../src/features/order-chat/realtime.ts'
 import { ApiError } from '../src/shared/api/client.ts'
 
 const key = '581f0401-3684-4992-a541-137179be9f70'
@@ -16,12 +13,7 @@ const message = (sequence, clientMessageId = key) => ({
   content: '메시지',
   createdAt: '2026-11-05T00:00:00Z',
 })
-const page = (
-  items = [],
-  lastSequence = '0',
-  hasMore = false,
-  nextCursor = null,
-) => ({
+const page = (items = [], lastSequence = '0', hasMore = false, nextCursor = null) => ({
   items,
   lastSequence,
   hasMore,
@@ -31,11 +23,7 @@ const page = (
 })
 const tick = () => new Promise((resolve) => setImmediate(resolve))
 
-function fixture(
-  overrides = {},
-  useDefaultTimers = false,
-  createRealtime = createChatRealtime,
-) {
+function fixture(overrides = {}, useDefaultTimers = false, createRealtime = createChatRealtime) {
   const clients = [],
     timers = [],
     states = [],
@@ -105,8 +93,7 @@ function fixture(
       memberId: '7',
       lastSequence: '0',
       onState: (state) => states.push(state),
-      onMessages: (messages, recovered) =>
-        deliveries.push({ messages, recovered }),
+      onMessages: (messages, recovered) => deliveries.push({ messages, recovered }),
     },
     dependencies,
   )
@@ -129,27 +116,18 @@ test('default browser timers preserve the global receiver during recovery, send 
   const originalClearTimeout = globalThis.clearTimeout
   const timers = []
   globalThis.setTimeout = function (callback, ms) {
-    assert.equal(
-      this,
-      globalThis,
-      'setTimeout requires the browser global receiver',
-    )
+    assert.equal(this, globalThis, 'setTimeout requires the browser global receiver')
     const timer = { callback, ms, cancelled: false }
     timers.push(timer)
     return timer
   }
   globalThis.clearTimeout = function (timer) {
-    assert.equal(
-      this,
-      globalThis,
-      'clearTimeout requires the browser global receiver',
-    )
+    assert.equal(this, globalThis, 'clearTimeout requires the browser global receiver')
     if (timer) timer.cancelled = true
   }
   // 브라우저의 this 검사를 하는 타이머가 설치된 상태에서 기본 의존성을 읽는다.
-  const { createChatRealtime: withBrowserTimers } = await import(
-    '../src/features/order-chat/realtime.ts?browser-timer-receiver'
-  )
+  const { createChatRealtime: withBrowserTimers } =
+    await import('../src/features/order-chat/realtime.ts?browser-timer-receiver')
   const f = fixture({}, true, withBrowserTimers)
   try {
     f.transport.start()
@@ -190,10 +168,7 @@ test('CONNECT uses fresh masked CSRF and expected account; only private destinat
     'X-Chat-Member-Id': '7',
   })
   assert.equal(client.reconnectDelay, 0)
-  assert.deepEqual(
-    [...client.subscriptions.keys()],
-    ['/user/queue/chat', '/user/queue/chat-errors'],
-  )
+  assert.deepEqual([...client.subscriptions.keys()], ['/user/queue/chat', '/user/queue/chat-errors'])
   assert.deepEqual(f.states, ['connecting', 'connected'])
   f.transport.stop()
 })
@@ -205,8 +180,7 @@ test('future live sequence cannot skip missing history; paginated recovery advan
     history: async (_, options) => {
       cursors.push(options.afterSequence)
       if (calls++ === 0) return page()
-      if (options.afterSequence === '0')
-        return page([message('1')], '3', true, '1')
+      if (options.afterSequence === '0') return page([message('1')], '3', true, '1')
       return page([message('2'), message('3')], '3')
     },
   })
@@ -216,9 +190,7 @@ test('future live sequence cannot skip missing history; paginated recovery advan
   await tick()
   assert.deepEqual(cursors, ['0', '0', '1'])
   assert.deepEqual(
-    f.deliveries.flatMap((value) =>
-      value.messages.map((item) => item.sequence),
-    ),
+    f.deliveries.flatMap((value) => value.messages.map((item) => item.sequence)),
     ['3', '1', '2', '3'],
   )
   await f.transport.recover()
@@ -231,12 +203,10 @@ test('socket write completes only on stored acknowledgement; other order/member 
   f.transport.start()
   await tick()
   let completed = false
-  const result = f.transport
-    .send({ clientMessageId: key, content: '메시지' })
-    .then((value) => {
-      completed = true
-      return value
-    })
+  const result = f.transport.send({ clientMessageId: key, content: '메시지' }).then((value) => {
+    completed = true
+    return value
+  })
   const client = f.clients[0]
   client.receive({ ...message('1'), orderId: '12' })
   client.receive({ ...message('1'), senderId: '8' })
@@ -256,10 +226,7 @@ test('uncertain write timeout and reconnect never resubmit a mutation', async ()
   const f = fixture()
   f.transport.start()
   await tick()
-  const result = assert.rejects(
-    f.transport.send({ clientMessageId: key, content: '메시지' }),
-    /다시 확인/,
-  )
+  const result = assert.rejects(f.transport.send({ clientMessageId: key, content: '메시지' }), /다시 확인/)
   f.timers.find((timer) => timer.ms === 8000).callback()
   await result
   f.clients[0].onWebSocketClose({ code: 1006 })
@@ -295,8 +262,7 @@ test('account mismatch, session expiry and CSRF rejection stop reconnect and hid
       await f.transport.recover()
     }
     if (kind === 'closed') f.clients[0].onWebSocketClose({ code: 4401 })
-    if (kind === 'csrf')
-      f.clients[0].onStompError({ body: '{"code":"CSRF_INVALID"}' })
+    if (kind === 'csrf') f.clients[0].onStompError({ body: '{"code":"CSRF_INVALID"}' })
     if (kind === 'http') {
       f.identity('8')
       await f.transport.recover()
@@ -304,10 +270,7 @@ test('account mismatch, session expiry and CSRF rejection stop reconnect and hid
     assert.equal(f.states.at(-1), 'auth-required')
     assert.equal(f.transport.isConnected(), false)
     assert.equal(f.clients[0].deactivated, true)
-    assert.equal(
-      f.timers.filter((timer) => timer.ms < 15000 && !timer.cancelled).length,
-      0,
-    )
+    assert.equal(f.timers.filter((timer) => timer.ms < 15000 && !timer.cancelled).length, 0)
     f.transport.stop()
   }
   const denied = fixture({
@@ -330,9 +293,7 @@ test('unmount aborts requests, cancels timers, closes socket and ignores late ev
   const f = fixture()
   f.transport.start()
   await tick()
-  const result = assert.rejects(
-    f.transport.send({ clientMessageId: key, content: '메시지' }),
-  )
+  const result = assert.rejects(f.transport.send({ clientMessageId: key, content: '메시지' }))
   f.transport.stop()
   await result
   const count = f.deliveries.length
@@ -357,10 +318,7 @@ test('private business failure is definitive, malformed frames do not enter cach
   const result = assert.rejects(
     f.transport.send({ clientMessageId: key, content: '메시지' }),
     (error) =>
-      error instanceof ApiError &&
-      error.code === 'CHAT_CLOSED' &&
-      error.status === 409 &&
-      error.traceId === 'trace-1',
+      error instanceof ApiError && error.code === 'CHAT_CLOSED' && error.status === 409 && error.traceId === 'trace-1',
   )
   f.clients[0].subscriptions.get('/user/queue/chat-errors')({
     body: JSON.stringify({

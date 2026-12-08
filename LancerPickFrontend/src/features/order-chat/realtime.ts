@@ -36,8 +36,7 @@ const defaults: ChatRealtimeDependencies = {
   session: getMemberSession,
   csrf: getChatCsrfToken,
   history: getChatMessages,
-  socketUrl: () =>
-    `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`,
+  socketUrl: () => `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`,
   // 의존성 객체의 메서드로 호출해도 브라우저 타이머의 this는 전역 객체를 유지한다.
   delay: globalThis.setTimeout.bind(globalThis),
   cancel: globalThis.clearTimeout.bind(globalThis),
@@ -47,8 +46,7 @@ const defaults: ChatRealtimeDependencies = {
 /** 서버가 보낸 오류 상태를 쓴다. 상태가 없는 이전 형식 프레임은 기존처럼 저장 실패만 503, 나머지는 409로 본다. */
 export function chatErrorStatus(error: Pick<ChatSendError, 'status' | 'code'>) {
   const { status } = error as { status?: unknown }
-  if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599)
-    return status
+  if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599) return status
   return error.code === 'CHAT_SEND_FAILED' ? 503 : 409
 }
 
@@ -57,9 +55,7 @@ function readMessage(body: string): ChatMessage | undefined {
     const value = JSON.parse(body) as ChatMessage
     if (
       value &&
-      [value.id, value.orderId, value.senderId, value.sequence].every(
-        (item) => typeof item === 'string',
-      ) &&
+      [value.id, value.orderId, value.senderId, value.sequence].every((item) => typeof item === 'string') &&
       validChatSequence(value.id) &&
       validChatSequence(value.orderId) &&
       validChatSequence(value.senderId) &&
@@ -76,10 +72,7 @@ function readMessage(body: string): ChatMessage | undefined {
 }
 
 /** 소켓은 빠른 전달, DB 순번 조회는 누락 복구를 맡는다. 구독 완료를 보장하지 않는 simple broker도 복구한다. */
-export function createChatRealtime(
-  options: ChatRealtimeOptions,
-  overrides: Partial<ChatRealtimeDependencies> = {},
-) {
+export function createChatRealtime(options: ChatRealtimeOptions, overrides: Partial<ChatRealtimeDependencies> = {}) {
   const dependencies = { ...defaults, ...overrides }
   const abort = new AbortController()
   let stopped = false
@@ -128,9 +121,7 @@ export function createChatRealtime(
 
   function accept(messages: ChatMessage[], recovered?: ChatMessagesPage) {
     if (stopped || blocked) return
-    const ownOrder = messages.filter(
-      (message) => message.orderId === options.orderId,
-    )
+    const ownOrder = messages.filter((message) => message.orderId === options.orderId)
     options.onMessages(ownOrder, recovered)
     for (const message of ownOrder) {
       if (message.senderId !== options.memberId) continue
@@ -149,18 +140,13 @@ export function createChatRealtime(
       await checkMember()
       // 실시간 프레임 순번으로 cursor를 건너뛰지 않는다. DB에서 연속 조회한 위치만 전진한다.
       for (;;) {
-        const page = await dependencies.history(
-          options.orderId,
-          { afterSequence: cursor, limit: 100 },
-          abort.signal,
-        )
+        const page = await dependencies.history(options.orderId, { afterSequence: cursor, limit: 100 }, abort.signal)
         if (stopped || blocked) return
         await checkMember()
         if (stopped || blocked) return
         accept(page.items, page)
         if (!page.hasMore) {
-          if (BigInt(page.lastSequence) > BigInt(cursor))
-            cursor = page.lastSequence
+          if (BigInt(page.lastSequence) > BigInt(cursor)) cursor = page.lastSequence
           return
         }
         if (!page.nextCursor || BigInt(page.nextCursor) <= BigInt(cursor))
@@ -169,8 +155,7 @@ export function createChatRealtime(
       }
     })()
       .catch((error: unknown) => {
-        if (error instanceof ApiError && [401, 403, 404].includes(error.status))
-          block()
+        if (error instanceof ApiError && [401, 403, 404].includes(error.status)) block()
         // 통신 실패는 마지막 성공 cursor를 유지하여 다음 조회에서 이어 받는다.
       })
       .finally(() => {
@@ -201,9 +186,7 @@ export function createChatRealtime(
     }
     options.onState('reconnecting')
     dependencies.cancel(retryTimer)
-    const wait =
-      Math.min(30000, 1000 * 2 ** attempts++) +
-      Math.floor(dependencies.random() * 500)
+    const wait = Math.min(30000, 1000 * 2 ** attempts++) + Math.floor(dependencies.random() * 500)
     retryTimer = dependencies.delay(() => {
       void connect()
     }, wait)
@@ -222,12 +205,7 @@ export function createChatRealtime(
       const error = JSON.parse(frame.body) as ChatSendError
       if (error.orderId !== options.orderId || !error.clientMessageId) return
       const item = pending.get(error.clientMessageId)
-      if (
-        !item ||
-        typeof error.code !== 'string' ||
-        typeof error.message !== 'string'
-      )
-        return
+      if (!item || typeof error.code !== 'string' || typeof error.message !== 'string') return
       dependencies.cancel(item.timer)
       pending.delete(error.clientMessageId)
       item.reject(
@@ -284,8 +262,7 @@ export function createChatRealtime(
       })
       next.activate()
     } catch (error) {
-      if (error instanceof ApiError && [401, 403].includes(error.status))
-        block()
+      if (error instanceof ApiError && [401, 403].includes(error.status)) block()
       else disconnected()
     }
   }
@@ -303,8 +280,7 @@ export function createChatRealtime(
       const activeClient = client
       if (!connected || stopped || blocked || !activeClient)
         return Promise.reject(new Error('실시간 연결을 확인해 주세요.'))
-      if (pending.has(body.clientMessageId))
-        return Promise.reject(new Error('이미 전송 중이에요.'))
+      if (pending.has(body.clientMessageId)) return Promise.reject(new Error('이미 전송 중이에요.'))
       return new Promise((resolve, reject) => {
         const timer = dependencies.delay(() => {
           pending.delete(body.clientMessageId)

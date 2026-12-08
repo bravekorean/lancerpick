@@ -5,8 +5,7 @@ import { normalizeText } from '../../shared/lib/text.ts'
 import type { SendChatMessageInput } from './types.ts'
 
 const pendingChatPrefix = ['order-chat', 'pending-send'] as const
-export const pendingChatKey = (memberId: string, orderId: string) =>
-  [...pendingChatPrefix, memberId, orderId] as const
+export const pendingChatKey = (memberId: string, orderId: string) => [...pendingChatPrefix, memberId, orderId] as const
 
 export interface PendingChatSend {
   input: SendChatMessageInput
@@ -58,19 +57,11 @@ export function settleChatSend(
   if (!attempt.isCurrentAccount()) return
   const key = pendingChatKey(memberId, orderId)
   const current = client.getQueryData<PendingChatSend | null>(key)
-  if (
-    !current ||
-    current.input.clientMessageId !== attempt.input.clientMessageId
-  )
-    return
+  if (!current || current.input.clientMessageId !== attempt.input.clientMessageId) return
   if (outcome !== 'confirmed' && current.revision !== attempt.revision) return
   // A rejection of a retry (e.g. rate limiting) says nothing about the first unknown result.
-  const unresolved =
-    outcome === 'uncertain' || (outcome === 'rejected' && attempt.revision > 1)
-  client.setQueryData(
-    key,
-    unresolved ? { ...current, phase: 'uncertain' } : null,
-  )
+  const unresolved = outcome === 'uncertain' || (outcome === 'rejected' && attempt.revision > 1)
+  client.setQueryData(key, unresolved ? { ...current, phase: 'uncertain' } : null)
   return unresolved ? 'uncertain' : 'cleared'
 }
 
@@ -84,6 +75,5 @@ export function confirmChatSendFromHistory(
   if (!currentMember(client, memberId)) return
   const key = pendingChatKey(memberId, orderId)
   const current = client.getQueryData<PendingChatSend | null>(key)
-  if (current?.input.clientMessageId === clientMessageId)
-    client.setQueryData(key, null)
+  if (current?.input.clientMessageId === clientMessageId) client.setQueryData(key, null)
 }

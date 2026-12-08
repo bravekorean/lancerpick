@@ -7,12 +7,7 @@ import { captureAccountScope, isUnclearResult, recheckSession } from '../auth/se
 import { sendChatMessage } from './api'
 import { mergeChatMessages } from './messages'
 import { chatKeys, usePendingChatSend, type useChatMessages } from './queries'
-import {
-  beginChatSend,
-  confirmChatSendFromHistory,
-  settleChatSend,
-  type ChatSendAttempt,
-} from './pending'
+import { beginChatSend, confirmChatSendFromHistory, settleChatSend, type ChatSendAttempt } from './pending'
 import type { useChatRealtime } from './useChatRealtime'
 import { MAX_MESSAGE_LENGTH } from './validation'
 import { useMountedRef } from '../../shared/lib/useMountedRef'
@@ -40,9 +35,7 @@ export function useChatSend({
   // Controlled input must update synchronously. Query observer notifications are
   // batched asynchronously and can restore an older value during IME composition.
   // The conversation is keyed by order/member; cache is only for room restoration.
-  const [draft, setLocalDraft] = useState(
-    () => client.getQueryData<string>(draftKey) ?? '',
-  )
+  const [draft, setLocalDraft] = useState(() => client.getQueryData<string>(draftKey) ?? '')
   const setDraft = (value: string) => {
     setLocalDraft(value)
     client.setQueryDefaults(['order-chat', 'draft'], { gcTime: Infinity })
@@ -63,17 +56,10 @@ export function useChatSend({
       pending &&
       query.data &&
       mergeChatMessages(query.data.pages).some(
-        (message) =>
-          message.senderId === memberId &&
-          message.clientMessageId === pending.input.clientMessageId,
+        (message) => message.senderId === memberId && message.clientMessageId === pending.input.clientMessageId,
       )
     ) {
-      confirmChatSendFromHistory(
-        client,
-        memberId,
-        orderId,
-        pending.input.clientMessageId,
-      )
+      confirmChatSendFromHistory(client, memberId, orderId, pending.input.clientMessageId)
     }
   }, [client, memberId, orderId, pending, query.data])
 
@@ -81,9 +67,7 @@ export function useChatSend({
     if ((await getMemberSession()).id !== memberId) {
       await recheckSession(client)
       await client.invalidateQueries({ queryKey: chatKeys.member })
-      throw new Error(
-        '계정이 변경됐어요. 현재 계정으로 대화를 다시 확인해 주세요.',
-      )
+      throw new Error('계정이 변경됐어요. 현재 계정으로 대화를 다시 확인해 주세요.')
     }
   }
 
@@ -93,21 +77,13 @@ export function useChatSend({
       if (!mounted.current) return
       await query.refetch()
     } catch (error) {
-      if (mounted.current)
-        setFailure(
-          error instanceof Error ? error.message : '대화를 다시 확인해 주세요.',
-        )
+      if (mounted.current) setFailure(error instanceof Error ? error.message : '대화를 다시 확인해 주세요.')
       await client.invalidateQueries({ queryKey: chatKeys.member })
     }
   }
 
   async function send() {
-    if (
-      sending.current ||
-      busy ||
-      (!pending && (!canSend || length < 1 || length > MAX_MESSAGE_LENGTH))
-    )
-      return
+    if (sending.current || busy || (!pending && (!canSend || length < 1 || length > MAX_MESSAGE_LENGTH))) return
     sending.current = true
     const isCurrentAccount = captureAccountScope(client)
     let attempt: ChatSendAttempt | undefined
@@ -119,8 +95,7 @@ export function useChatSend({
       attempt = beginChatSend(client, memberId, orderId, content)
       if (!attempt) return
       setDraft('')
-      if (realtime.connection.current?.isConnected())
-        await realtime.connection.current.send(attempt.input)
+      if (realtime.connection.current?.isConnected()) await realtime.connection.current.send(attempt.input)
       else await sendChatMessage(orderId, attempt.input, isCurrentAccount)
       await checkMember()
       settleChatSend(client, memberId, orderId, attempt, 'confirmed')
@@ -132,24 +107,12 @@ export function useChatSend({
       await client.invalidateQueries({ queryKey: chatKeys.threads })
     } catch (error) {
       const unclear = isUnclearResult(error)
-      const settled =
-        attempt &&
-        settleChatSend(
-          client,
-          memberId,
-          orderId,
-          attempt,
-          unclear ? 'uncertain' : 'rejected',
-        )
+      const settled = attempt && settleChatSend(client, memberId, orderId, attempt, unclear ? 'uncertain' : 'rejected')
       if (!mounted.current || !isCurrentAccount()) return
-      if (!unclear && attempt && settled === 'cleared')
-        setDraft(attempt.input.content)
+      if (!unclear && attempt && settled === 'cleared') setDraft(attempt.input.content)
       if (!attempt || (!unclear && settled === 'cleared'))
-        setFailure(
-          error instanceof Error ? error.message : '전송하지 못했어요.',
-        )
-      if (isUnauthorized(error))
-        await client.invalidateQueries({ queryKey: chatKeys.member })
+        setFailure(error instanceof Error ? error.message : '전송하지 못했어요.')
+      if (isUnauthorized(error)) await client.invalidateQueries({ queryKey: chatKeys.member })
       else await query.refetch()
     } finally {
       sending.current = false

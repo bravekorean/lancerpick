@@ -22,7 +22,8 @@ export function prepareReview(input: ReviewInput): ReviewInput {
 
 export function writeReview(orderId: string, input: ReviewInput) {
   return apiRequest<Review>(`/orders/${positiveId(orderId)}/review`, {
-    method: 'POST', json: prepareReview(input),
+    method: 'POST',
+    json: prepareReview(input),
   })
 }
 

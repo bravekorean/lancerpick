@@ -5,8 +5,7 @@ import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead,
 const notificationKeys = {
   all: ['notifications'] as const,
   lists: ['notifications', 'list'] as const,
-  list: (page: number, unreadOnly: boolean) =>
-    ['notifications', 'list', unreadOnly ? 'unread' : 'all', page] as const,
+  list: (page: number, unreadOnly: boolean) => ['notifications', 'list', unreadOnly ? 'unread' : 'all', page] as const,
   unread: ['notifications', 'unread'] as const,
 }
 
@@ -34,9 +33,8 @@ export function useUnreadNotificationCount() {
 export function notificationReadOptions(client: QueryClient, id?: string) {
   return {
     retry: false as const,
-    mutationFn: (isCurrentAccount: () => boolean) => id === undefined
-      ? markAllNotificationsRead(isCurrentAccount)
-      : markNotificationRead(id, isCurrentAccount),
+    mutationFn: (isCurrentAccount: () => boolean) =>
+      id === undefined ? markAllNotificationsRead(isCurrentAccount) : markNotificationRead(id, isCurrentAccount),
     onSettled: (_data: unknown, _error: Error | null, isCurrentAccount: () => boolean) => {
       if (isCurrentAccount()) return client.invalidateQueries({ queryKey: notificationKeys.all })
     },

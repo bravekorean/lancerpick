@@ -7,9 +7,7 @@ export function TopupSummary({ amount }: { amount: number | null }) {
     <aside className={styles.summary} aria-label="충전 요약">
       <span className={styles.tag}>TEST PAYMENT</span>
       <h2>충전할 적립금</h2>
-      <strong className={styles.total}>
-        {amount ? formatWon(amount) : '금액을 입력해 주세요'}
-      </strong>
+      <strong className={styles.total}>{amount ? formatWon(amount) : '금액을 입력해 주세요'}</strong>
       <dl>
         <div>
           <dt>충전 비율</dt>
@@ -24,10 +22,7 @@ export function TopupSummary({ amount }: { amount: number | null }) {
           <dd>랜서픽 서비스 구매</dd>
         </div>
       </dl>
-      <p>
-        학습용 테스트 결제예요. 실제 돈이 청구되지 않으며 적립금의 현금
-        전환·출금은 지원하지 않아요.
-      </p>
+      <p>학습용 테스트 결제예요. 실제 돈이 청구되지 않으며 적립금의 현금 전환·출금은 지원하지 않아요.</p>
       <p>서버의 승인과 지급이 완료돼야 잔액에 반영돼요.</p>
     </aside>
   )

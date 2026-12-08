@@ -16,13 +16,9 @@ export function OrderHistoryList({ order }: { order: OrderDetail }) {
             return (
               <li key={history.id}>
                 <strong>{item.action}</strong> · {item.actor} ·{' '}
-                <time dateTime={history.createdAt}>
-                  {formatDateTime(history.createdAt)}
-                </time>
+                <time dateTime={history.createdAt}>{formatDateTime(history.createdAt)}</time>
                 <p>{item.transition}</p>
-                {item.reason !== null && (
-                  <p className={styles.text}>사유: {item.reason}</p>
-                )}
+                {item.reason !== null && <p className={styles.text}>사유: {item.reason}</p>}
               </li>
             )
           })}

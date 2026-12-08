@@ -8,15 +8,25 @@ import { createServer } from 'vite'
 import { requestAccountGuide } from '../src/features/auth/api.ts'
 import { clearCsrfToken } from '../src/shared/api/client.ts'
 
-const server = await createServer({ configFile: false, cacheDir: 'node_modules/.vite-test-account-guide',
-  server: { middlewareMode: true, ws: false, watch: null }, appType: 'custom' })
+const server = await createServer({
+  configFile: false,
+  cacheDir: 'node_modules/.vite-test-account-guide',
+  server: { middlewareMode: true, ws: false, watch: null },
+  appType: 'custom',
+})
 const { AccountGuidePage } = await server.ssrLoadModule('/src/features/auth/pages/AccountGuidePage.tsx')
 const { LoginPage } = await server.ssrLoadModule('/src/features/auth/pages/LoginPage.tsx')
-after(async () => { await server.close() })
+after(async () => {
+  await server.close()
+})
 
 const original = globalThis.fetch
-afterEach(() => { globalThis.fetch = original; clearCsrfToken() })
-const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+afterEach(() => {
+  globalThis.fetch = original
+  clearCsrfToken()
+})
+const json = (value, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 
 test('account guide request posts only the email once with CSRF and accepts the fixed 202 body', async () => {
   const calls = []
@@ -26,7 +36,9 @@ test('account guide request posts only the email once with CSRF and accepts the 
     return json({ message: '입력한 주소가 가입한 이메일이면 아이디 안내 메일을 보냅니다.' }, 202)
   }
   const result = await requestAccountGuide('a@example.com')
-  assert.deepEqual(calls, [['/api/auth/account-guide-requests', 'POST', 'csrf', JSON.stringify({ email: 'a@example.com' })]])
+  assert.deepEqual(calls, [
+    ['/api/auth/account-guide-requests', 'POST', 'csrf', JSON.stringify({ email: 'a@example.com' })],
+  ])
   assert.match(result.message, /아이디 안내/)
 })
 
@@ -45,8 +57,12 @@ function render(element) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['auth', 'me'], null)
   try {
-    return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(QueryClientProvider, { client }, element)))
-  } finally { client.clear() }
+    return renderToStaticMarkup(
+      createElement(MemoryRouter, null, createElement(QueryClientProvider, { client }, element)),
+    )
+  } finally {
+    client.clear()
+  }
 }
 
 test('guide page explains that the email is the ID, asks only for the email and links to reset and login', () => {

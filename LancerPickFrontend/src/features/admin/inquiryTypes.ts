@@ -1,7 +1,10 @@
 import type { InquiryStatus, InquiryType } from '../inquiries/types.ts'
 
 /** 관리자 운영 문의(K4) 응답. ID는 문자열, 시각은 UTC다. */
-export interface Party { id: string; displayName: string | null }
+export interface Party {
+  id: string
+  displayName: string | null
+}
 
 export interface AdminInquirySummary {
   id: string
@@ -28,12 +31,22 @@ export interface AdminInquiryDetail {
   updatedAt: string
   resolvedAt: string | null
   order: {
-    id: string; status: string; policyVersion: string; priceAmount: number; paidAt: string | null
-    buyer: Party; seller: Party
+    id: string
+    status: string
+    policyVersion: string
+    priceAmount: number
+    paidAt: string | null
+    buyer: Party
+    seller: Party
   } | null
   cancellationRequest: {
-    id: string; status: string; reason: string; requestedAt: string; resolvedAt: string | null
-    resolutionSource: string | null; responseReason: string | null
+    id: string
+    status: string
+    reason: string
+    requestedAt: string
+    resolvedAt: string | null
+    resolutionSource: string | null
+    responseReason: string | null
   } | null
   allowedActions: AdminInquiryAction[]
 }

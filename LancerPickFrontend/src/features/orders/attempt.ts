@@ -7,8 +7,13 @@ export function readOrderAttempt(storage: Storage, memberId: string, productId: 
   const raw = storage.getItem(key(memberId, productId))
   if (!raw) return null
   const value = JSON.parse(raw)
-  if (typeof value.productId !== 'string' || typeof value.requirements !== 'string'
-    || typeof value.requestKey !== 'string' || value.productId !== productId) throw new Error('저장된 주문 요청을 확인할 수 없어요. 주문 내역을 먼저 확인해 주세요.')
+  if (
+    typeof value.productId !== 'string' ||
+    typeof value.requirements !== 'string' ||
+    typeof value.requestKey !== 'string' ||
+    value.productId !== productId
+  )
+    throw new Error('저장된 주문 요청을 확인할 수 없어요. 주문 내역을 먼저 확인해 주세요.')
   return prepareOrderInput(value)
 }
 

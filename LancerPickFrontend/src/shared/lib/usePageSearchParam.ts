@@ -7,7 +7,7 @@ export function usePageSearchParam() {
   const page = parsePageParam(params.get('page'))
 
   function setPage(nextPage: number) {
-    setParams(previous => {
+    setParams((previous) => {
       const next = new URLSearchParams(previous)
       next.set('page', String(nextPage))
       return next

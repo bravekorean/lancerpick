@@ -1,9 +1,4 @@
-import {
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ApiError, isUnauthorized } from '../../../shared/api/client'
@@ -62,16 +57,11 @@ export function MyProfilePage() {
     <Layout>
       {accountChanged && (
         <p className={styles.notice} role="alert">
-          로그인 계정이 바뀌어 저장하지 않았어요. 지금 로그인한 계정의 정보를
-          보여드려요.
+          로그인 계정이 바뀌어 저장하지 않았어요. 지금 로그인한 계정의 정보를 보여드려요.
         </p>
       )}
       {/* 계정이 바뀌면 key가 바뀌어 입력 상태도 새로 시작한다(이전 계정 입력이 남지 않게). */}
-      <ProfileForm
-        key={member.data.id}
-        member={member.data}
-        onAccountChanged={() => setAccountChanged(true)}
-      />
+      <ProfileForm key={member.data.id} member={member.data} onAccountChanged={() => setAccountChanged(true)} />
       <hr className={styles.divider} />
       <EmailVerificationCard key={`email-${member.data.id}`} member={member.data} />
       <hr className={styles.divider} />
@@ -91,13 +81,7 @@ export function MyProfilePage() {
  * - 통신 오류·5xx: 서버가 저장했을 수 있으므로 실패로 단정하지 않고 내 정보를 다시 조회한다. 입력값은 남긴다.
  * - 응답이 화면을 떠난 뒤 도착하면 화면 상태는 바꾸지 않는다(캐시 갱신은 saveDisplayName이 한다).
  */
-function ProfileForm({
-  member,
-  onAccountChanged,
-}: {
-  member: Member
-  onAccountChanged: () => void
-}) {
+function ProfileForm({ member, onAccountChanged }: { member: Member; onAccountChanged: () => void }) {
   const client = useQueryClient()
   const active = useMountedRef()
   const sending = useRef(false)
@@ -109,8 +93,7 @@ function ProfileForm({
 
   const save = useMutation({
     retry: false,
-    mutationFn: (displayName: string) =>
-      saveDisplayName(client, member.id, displayName),
+    mutationFn: (displayName: string) => saveDisplayName(client, member.id, displayName),
     onSettled: () => {
       sending.current = false
     },
@@ -136,18 +119,11 @@ function ProfileForm({
           )
         return
       }
-      if (
-        failure instanceof ApiError &&
-        failure.code === 'DISPLAY_NAME_CHANGE_NOT_ALLOWED'
-      ) {
+      if (failure instanceof ApiError && failure.code === 'DISPLAY_NAME_CHANGE_NOT_ALLOWED') {
         await client.invalidateQueries({ queryKey: memberQueryKey })
       }
       if (active.current)
-        setError(
-          failure instanceof ApiError
-            ? failure.message
-            : '저장하지 못했어요. 다시 시도해 주세요.',
-        )
+        setError(failure instanceof ApiError ? failure.message : '저장하지 못했어요. 다시 시도해 주세요.')
     },
   })
 
@@ -207,10 +183,7 @@ function ProfileForm({
           }}
         />
         <p id="profile-display-name-help" className={styles.help}>
-          <span>
-            주문·판매자 프로필에서 다른 회원에게 보여요. 다른 회원과 같아도
-            괜찮아요.
-          </span>
+          <span>주문·판매자 프로필에서 다른 회원에게 보여요. 다른 회원과 같아도 괜찮아요.</span>
           <span>
             {normalizedLength(name)} / {DISPLAY_NAME_MAX}자
           </span>
@@ -218,11 +191,7 @@ function ProfileForm({
         <p id="profile-display-name-error" className={styles.fieldError}>
           {error}
         </p>
-        <p
-          id="profile-display-name-policy"
-          className={styles.help}
-          role="status"
-        >
+        <p id="profile-display-name-policy" className={styles.help} role="status">
           {member.displayNameChangeAvailableAt && nameLocked
             ? `다음 변경 가능일: ${formatDateTime(member.displayNameChangeAvailableAt)} (한국 시간)`
             : '표시 이름은 지금 변경할 수 있어요. 변경 후에는 6개월이 지나야 다시 바꿀 수 있어요.'}
@@ -241,14 +210,8 @@ function ProfileForm({
 function LoginNotice() {
   return (
     <>
-      <AsyncState
-        title="로그인 후 내 정보를 볼 수 있어요"
-        description="로그인하면 이 화면으로 돌아와요."
-      />
-      <Link
-        className={styles.link}
-        to={loginPath(PROFILE_PATH)}
-      >
+      <AsyncState title="로그인 후 내 정보를 볼 수 있어요" description="로그인하면 이 화면으로 돌아와요." />
+      <Link className={styles.link} to={loginPath(PROFILE_PATH)}>
         로그인으로 이동 →
       </Link>
     </>
