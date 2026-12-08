@@ -15,6 +15,7 @@ import com.example.lancerpick.order.repository.OrderResponseTimerRepository;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -26,7 +27,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Profile("!demo")
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class ReviewTimerViews {
     private final OrderResponseTimerRepository timers;
     private final DeliveryRepository deliveries;

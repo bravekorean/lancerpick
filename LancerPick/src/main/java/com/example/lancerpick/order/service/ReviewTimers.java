@@ -8,6 +8,7 @@ import com.example.lancerpick.order.entity.OrderResponseTimer;
 import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import com.example.lancerpick.order.repository.OrderResponseTimerRepository;
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Component
 @Profile("!demo")
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class ReviewTimers {
     static final String BUYER_RESPONSE = "BUYER_RESPONSE";
     static final String ORDER_CLOSED = "ORDER_CLOSED";
