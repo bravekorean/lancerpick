@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 요청 제한 키(auth_request_limits.subject_hmac)를 만든다. HMAC-SHA256(서버 비밀키, 목적 + 이메일).
- * HMAC은 비밀키를 섞은 해시라서, DB가 유출돼도 키 없이는 어떤 이메일의 행인지 맞춰 볼 수 없다(3인 설계 7.3).
+ * HMAC은 비밀키를 섞은 해시라서, DB가 유출돼도 키 없이는 어떤 이메일의 행인지 맞춰 볼 수 없다.
  *
  * 키는 lancerpick.auth.request-limit-key(환경변수 AUTH_REQUEST_LIMIT_KEY)로 각자 설정한다. 저장소에 넣지 않는다.
  * 설정하지 않으면 서버가 켜질 때 임의 키를 만든다. 이때는 서버를 다시 켜면 기존 제한 행과 이어지지 않는다(개발용 한계).

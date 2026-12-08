@@ -16,7 +16,7 @@ import styles from '../pages/Admin.module.css'
 import { StatusBadge } from './StatusBadge'
 import { actionTones, toneOf } from '../statusTone'
 
-/** K6 관리자 작업 이력(최신순). 금융 조회의 "작업 이력" 탭과 주문 금액 화면이 함께 쓴다. 조회만 한다. */
+/** 관리자 작업 이력(최신순). 금융 조회의 "작업 이력" 탭과 주문 금액 화면이 함께 쓴다. 조회만 한다. */
 export function AdminActionLogList({ filter, empty }: { filter: ActionLogFilter; empty: string }) {
   const [page, setPage] = useState(0)
   const list = useActionLogs(filter, page)

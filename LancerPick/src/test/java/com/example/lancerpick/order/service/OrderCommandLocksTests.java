@@ -19,7 +19,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
-/** R1: 계약·채팅이 공통 잠금으로 옮겨져도 잠금 순서와 401/404 응답 계약이 그대로인지 확인한다. */
+/** 계약·채팅이 공통 잠금으로 옮겨져도 잠금 순서와 401/404 응답 계약이 그대로인지 확인한다. */
 class OrderCommandLocksTests {
     private static final long MEMBER = 7L;
     private static final long ORDER = 11L;

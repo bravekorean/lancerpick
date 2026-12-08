@@ -4,7 +4,7 @@ import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 /**
- * 비밀번호 재설정 메일 내용(4인 설계 §4: 메일 내용은 김창재 담당).
+ * 비밀번호 재설정 메일 내용.
  * 링크 = 서버 설정의 고정 프런트 주소 + /password-reset#token=원문 (FrontendLinks).
  * 비밀번호는 메일에 넣지 않는다.
  */

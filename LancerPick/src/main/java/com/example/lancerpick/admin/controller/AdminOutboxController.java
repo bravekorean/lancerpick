@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 관리자 알림 처리 실패 조회(K6). /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과한다. 조회 전용. */
+/** 관리자 알림 처리 실패 조회. /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과한다. 조회 전용. */
 @RestController
 public class AdminOutboxController {
     private final AdminOutboxService outbox;

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 아이디 안내(K1). 로그인하지 않아도 부를 수 있고 CSRF는 적용된다. */
+/** 아이디 안내. 로그인하지 않아도 부를 수 있고 CSRF는 적용된다. */
 @RestController
 @RequestMapping("/api/auth")
 public class AccountGuideController {

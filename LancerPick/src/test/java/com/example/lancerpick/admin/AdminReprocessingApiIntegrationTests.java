@@ -52,7 +52,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * K6 재처리 실행·감사 이력 HTTP 계약.
+ * 관리자 재처리 실행·감사 이력 HTTP 계약.
  *
  * <p>실행 API는 실제 Security 필터(ADMIN·CSRF)와 입력 검사·응답 코드(새 요청 202, 같은 키 200)·대상 해석만 본다. 감사 선행 커밋·처리권·
  * 외부 조회·Batch·PDF와 결과 코드는 {@link AdminReprocessingService} 쪽(AdminReprocessingIntegrationTests, MySQL)이 검사하므로 여기서는

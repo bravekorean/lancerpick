@@ -57,7 +57,7 @@ public class OrderDecisionService {
         if (!order.getSellerId().equals(memberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "판매자만 수락·거절할 수 있습니다.");
         }
-        // U7: 수락만 새 거래 시작이다. 거절은 제한 중에도 허용한다. 판매자 회원 잠금(lockParticipantOrder) 뒤에 검사한다.
+        // 수락만 새 거래 시작이다. 거절은 제한 중에도 허용한다. 판매자 회원 잠금(lockParticipantOrder) 뒤에 검사한다.
         if (accept) restrictions.requireSellerCanAccept(memberId);
         LocalDateTime at = UtcTimes.nowMicros(clock);
         OrderHistory history;

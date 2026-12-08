@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 관리자 알림 처리 실패 조회(K6). 조회만 하며 재처리(FAILED → PENDING)는 관리자 작업 감사 이력
+ * 관리자 알림 처리 실패 조회. 조회만 하며 재처리(FAILED → PENDING)는 관리자 작업 감사 이력
  * (admin-action-audit-design.md) 확정 뒤 별도 명령으로 연결한다. 세션 역할만 믿지 않고 현재 DB 역할을 다시 확인한다.
  */
 @Service

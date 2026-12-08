@@ -372,7 +372,7 @@ class V3ActivationGateIntegrationTests {
         assertThat(V3FundsInvariant.violations(jdbc, ids)).isEmpty();
     }
 
-    // ---------- A1 ----------
+    // ---------- 주문 생성부터 구매 확정까지 ----------
 
     @Test
     void switchOnHttpTradeRunsFromCreationToConfirmationWithOneMoneyResult() throws Exception {
@@ -502,7 +502,7 @@ class V3ActivationGateIntegrationTests {
                 .isZero();
     }
 
-    // ---------- C5 ----------
+    // ---------- 타이머 만료와 구매자 응답 경합 ----------
 
     @Test
     void expiryRacingBuyerResponsesAutoConfirmsOnceAndRejectsLateResponses() throws Exception {
@@ -556,7 +556,7 @@ class V3ActivationGateIntegrationTests {
                 .isEqualTo("HELD");
     }
 
-    // ---------- C6 ----------
+    // ---------- 관리자 타이머 해제와 자동 확정 경합 ----------
 
     @Test
     void adminStopRacingDueExpiryLosesToAutoConfirmation() throws Exception {

@@ -99,7 +99,7 @@ public class AccountChallenge {
     }
 
     /**
-     * 가입 이메일 인증 메일 발급(3인 설계 §5.1). 가입 전이라 member_id·credential_version은 없다(V5 CHECK).
+     * 가입 이메일 인증 메일 발급. 가입 전이라 member_id·credential_version은 없다(V5 CHECK).
      * 이미 가입된 주소에도 같은 행을 만든다(요청 단계에서 가입 여부를 드러내지 않음).
      */
     public static AccountChallenge signupEmail(
@@ -143,7 +143,7 @@ public class AccountChallenge {
     }
 
     /**
-     * 기존 회원 이메일 인증 메일 발급(3인 설계 §5.2). 로그인한 회원 본인 주소로만 보내며 발급 당시 auth_version을 남긴다
+     * 기존 회원 이메일 인증 메일 발급. 로그인한 회원 본인 주소로만 보내며 발급 당시 auth_version을 남긴다
      * (V5 CHECK: EXISTING_EMAIL은 member_id·credential_version 필수).
      */
     public static AccountChallenge existingEmail(

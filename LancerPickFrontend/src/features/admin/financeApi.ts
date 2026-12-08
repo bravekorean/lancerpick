@@ -4,8 +4,8 @@ import type { PageResponse } from '../../shared/api/types.ts'
 import { isValidProductId as isValidId } from './validation.ts'
 
 /**
- * 관리자 금융·계약 PDF 운영 조회(K3·K6 조회만). ID는 문자열, 금액은 정수 원, 시각은 UTC다.
- * 응답의 후보 판단(eligible·reason)은 조회 순간의 조건일 뿐 실행 권한이 아니다. 실행은 reprocessApi.ts(K6)가 따로 요청하고 서버가 다시 검사한다.
+ * 관리자 금융·계약 PDF 운영 조회(조회만). ID는 문자열, 금액은 정수 원, 시각은 UTC다.
+ * 응답의 후보 판단(eligible·reason)은 조회 순간의 조건일 뿐 실행 권한이 아니다. 실행은 reprocessApi.ts가 따로 요청하고 서버가 다시 검사한다.
  */
 export type TopupStatus = 'READY' | 'PROCESSING' | 'UNKNOWN' | 'COMPLETED' | 'FAILED'
 type PolicyVersion = 'LEGACY_V1' | 'CONTRACT_V2' | 'CONTRACT_V3'

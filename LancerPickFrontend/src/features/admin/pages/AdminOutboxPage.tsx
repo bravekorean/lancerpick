@@ -26,7 +26,7 @@ const TABS: { key: OutboxIssueStatus; label: string }[] = [
 ]
 
 /**
- * /admin/outbox. 알림 이벤트 중 자동 재시도를 멈춘 것(FAILED)과 실패 후 다시 시도할 예정인 것(RETRYING)을 조회만 한다(K6).
+ * /admin/outbox. 알림 이벤트 중 자동 재시도를 멈춘 것(FAILED)과 실패 후 다시 시도할 예정인 것(RETRYING)을 조회만 한다.
  * 조건·페이지를 URL에 두어 새로고침·뒤로가기 때 복원한다. 재처리 버튼은 관리자 작업 감사 이력 확정 뒤 추가한다.
  */
 export function AdminOutboxPage() {

@@ -4,7 +4,7 @@ import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 /**
- * 기존 회원 이메일 인증 메일 내용(K1, 메일 내용은 김창재 담당).
+ * 기존 회원 이메일 인증 메일 내용.
  * 링크 = 서버 설정의 고정 프런트 주소 + /mypage/email-verification#token=원문(FrontendLinks). 비밀번호는 넣지 않는다.
  */
 @Component

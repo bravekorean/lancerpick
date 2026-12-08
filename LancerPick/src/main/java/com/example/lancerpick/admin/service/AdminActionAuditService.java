@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** K6 내부 경계. 요청 커밋 후 업무를 실행하고 결과를 별도 커밋한다. 외부 호출은 하지 않는다. */
+/** 관리자 재처리의 내부 경계. 요청 커밋 후 업무를 실행하고 결과를 별도 커밋한다. 외부 호출은 하지 않는다. */
 @Service
 @Transactional(propagation = Propagation.NEVER)
 public class AdminActionAuditService {

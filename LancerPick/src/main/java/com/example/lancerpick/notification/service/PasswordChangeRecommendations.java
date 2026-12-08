@@ -24,7 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 비밀번호 변경 권고 알림(U6). 스케줄러·전체 회원 스캔 없이 로그인한 회원에게만 권고한다.
+ * 비밀번호 변경 권고 알림. 스케줄러·전체 회원 스캔 없이 로그인한 회원에게만 권고한다.
  *
  * <p>회차는 권고 기준일(가입·비밀번호 변경/재설정 시각, 기존 회원은 V11 도입 시각)부터 한국 달력 6개월 구간이 몇 번 지났는지로
  * 정한다. 이벤트 ID를 (회원, 기준일, 회차)의 이름 기반 UUID로 정해 같은 회차는 아웃박스 event_id UNIQUE로 한 번만 저장된다.

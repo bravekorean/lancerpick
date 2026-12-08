@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 기존 회원 이메일 인증(K1). /api/me 아래라 로그인이 필요하고 CSRF가 적용된다. 회원 ID는 세션에서만 꺼낸다.
+ * 기존 회원 이메일 인증. /api/me 아래라 로그인이 필요하고 CSRF가 적용된다. 회원 ID는 세션에서만 꺼낸다.
  * 메일 링크를 여는 GET은 프런트 화면만 보여 준다. 토큰 사용은 아래 POST로만 한다(메일 검사기가 링크를 열어도 인증되지 않음).
  */
 @RestController

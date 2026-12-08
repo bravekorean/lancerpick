@@ -4,7 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * 관리자 운영 문의(K4) 조회 응답. ID는 JSON 문자열, 시각은 UTC다. 관리자는 주문 당사자가 아니므로 주문 상세 대신 판단에 필요한 요약만
+ * 관리자 운영 문의 조회 응답. ID는 JSON 문자열, 시각은 UTC다. 관리자는 주문 당사자가 아니므로 주문 상세 대신 판단에 필요한 요약만
  * 담는다(요구사항·납품물·계약 원문은 넣지 않는다).
  */
 public final class AdminInquiryResponses {

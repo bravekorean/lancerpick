@@ -55,7 +55,7 @@ public interface OrderResponseTimerRepository extends JpaRepository<OrderRespons
             Pageable page);
 
     /**
-     * 구매자 보안 잠금 적용 시각까지 시작된 활성 타이머(U8 중단 후보). 잠금 해제 후 새로 시작한 타이머는 포함하지 않는다. 처리는 타이머마다
+     * 구매자 보안 잠금 적용 시각까지 시작된 활성 타이머(중단 후보). 잠금 해제 후 새로 시작한 타이머는 포함하지 않는다. 처리는 타이머마다
      * 구매자·주문 잠금 후 다시 확인한다.
      */
     @Query("select t.id from OrderResponseTimer t, Order o where o.id=t.orderId and o.buyerId=:buyerId"

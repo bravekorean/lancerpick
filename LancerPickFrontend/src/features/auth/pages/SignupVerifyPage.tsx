@@ -21,7 +21,7 @@ type FieldName = 'password' | 'passwordConfirm' | 'displayName'
 type Stage = 'verify' | 'details' | 'registered' | 'invalidLink' | 'proofExpired'
 
 /**
- * /signup/verify#token=... — 이메일 인증 가입 2단계(3인 설계 §5.1).
+ * /signup/verify#token=... — 이메일 인증 가입 2단계.
  * 1) 링크를 여는 것만으로는 인증하지 않는다. "인증하기"를 눌러야 POST가 한 번 나간다(메일 보안 검사기의 자동 열람 대비).
  * 2) 인증되면 서버가 가입 증명(proof)을 준다. 증명은 화면 메모리에만 두고, 비밀번호·표시 이름과 함께 가입 요청에 한 번 보낸다.
  *    이미 가입된 이메일이면(본인이 인증한 뒤에만 알려 줌) 로그인·비밀번호 재설정을 안내한다.

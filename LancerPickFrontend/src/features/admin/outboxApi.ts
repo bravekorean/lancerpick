@@ -4,7 +4,7 @@ import type { PageResponse } from '../../shared/api/types.ts'
 import { isValidProductId as isValidId } from './validation.ts'
 
 /**
- * 관리자 알림 처리 실패 조회(K6, 조회만). ID는 문자열, 시각은 UTC다.
+ * 관리자 알림 처리 실패 조회(조회만). ID는 문자열, 시각은 UTC다.
  * 재처리 버튼은 없다(관리자 작업 감사 이력 확정 뒤 별도 연결, admin-action-audit-design.md).
  */
 export type OutboxIssueStatus = 'FAILED' | 'RETRYING'

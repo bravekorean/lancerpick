@@ -196,7 +196,7 @@ public class ContractDocumentTransactions {
     }
 
     private Order owned(long memberId, long orderId, boolean lock) {
-        // 문서 경로는 회원 없음도 401이 아닌 404로 숨기는 기존 계약을 유지한다(R1, §14.1).
+        // 문서 경로는 회원 없음도 401이 아닌 404로 숨기는 기존 계약을 유지한다.
         var order = lock
                 ? locks.lockParticipantOrderHidingActor(memberId, orderId, ContractDocumentTransactions::missing)
                 : orders.findById(orderId).orElseThrow(ContractDocumentTransactions::missing);

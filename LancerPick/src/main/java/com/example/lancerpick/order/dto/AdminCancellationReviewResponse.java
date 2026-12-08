@@ -3,7 +3,7 @@ package com.example.lancerpick.order.dto;
 import java.time.OffsetDateTime;
 
 /**
- * 관리자 취소 검토(K4) 처리 결과. 관리자는 주문 당사자가 아니므로 주문 상세 대신 처리 대상 ID와 결과 상태만 돌려준다. ID는 JSON
+ * 관리자 취소 검토 처리 결과. 관리자는 주문 당사자가 아니므로 주문 상세 대신 처리 대상 ID와 결과 상태만 돌려준다. ID는 JSON
  * 문자열, 시각은 UTC다.
  *
  * @param decision 취소 요청 처리 결과(APPROVED·REJECTED)

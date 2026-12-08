@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 인증 메일 요청 제한(3인 설계 7.1·7.3): 같은 목적+이메일에 최소 간격, 1시간 고정 구간당 최대 횟수.
+ * 인증 메일 요청 제한: 같은 목적+이메일에 최소 간격, 1시간 고정 구간당 최대 횟수.
  * MySQL의 짧은 트랜잭션·UNIQUE·행 잠금으로 센다. 가입하지 않은 이메일에도 같은 제한을 적용한다(존재 여부와 분리).
  *
  * auth_request_limits에 행을 두 개 쓴다(DB 변경 없음).

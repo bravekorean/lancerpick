@@ -33,8 +33,8 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     Optional<com.example.lancerpick.member.entity.MemberRole> findRoleById(@Param("memberId") Long memberId);
 
     /**
-     * Member 응답의 hasSellerProfile 계산용. seller_profiles는 판매자 담당(박소현) 테이블이라
-     * 엔티티를 중복 정의하지 않고 개수만 읽는다. 판매자 Repository가 생기면 그쪽 조회로 바꿀 수 있다.
+     * Member 응답의 hasSellerProfile 계산용. 판매자 프로필의 존재 여부만 필요하므로
+     * 기존 SellerProfile 매핑에서 개수만 읽는다.
      */
     @Query(value = "select count(s) from SellerProfile s where s.memberId=:memberId")
     Long countSellerProfiles(@Param("memberId") Long memberId);

@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 관리자 운영 문의(K4). /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과하고, 서비스가 현재 DB 역할을 다시 확인한다. 승인/거절은
+ * 관리자 운영 문의. /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과하고, 서비스가 현재 DB 역할을 다시 확인한다. 승인/거절은
  * 주문 영역 서비스(AdminCancellationReviewService)를 그대로 호출하며 권한·사유·상태 판단은 그 서비스가 한다.
  */
 @RestController

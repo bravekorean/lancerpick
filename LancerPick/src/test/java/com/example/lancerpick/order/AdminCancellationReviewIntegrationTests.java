@@ -69,7 +69,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * K4 운영 문의(취소 검토)에 대한 관리자 승인/거절. 실제 커밋·잠금으로 금액 반환·종료 기록·문의 종료가 한 트랜잭션에 묶이는지, 판매자
+ * 운영 문의(취소 검토)에 대한 관리자 승인/거절. 실제 커밋·잠금으로 금액 반환·종료 기록·문의 종료가 한 트랜잭션에 묶이는지, 판매자
  * 승인·구매자 철회와 경합할 때 한쪽만 반영되는지 확인한다. 모든 검사 뒤 V3 금액 불변식을 판정한다.
  */
 @IntegrationTest
