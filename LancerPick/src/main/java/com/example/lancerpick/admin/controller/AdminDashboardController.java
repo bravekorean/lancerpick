@@ -10,7 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 관리자 운영 현황(K3). /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과한다. 조회 전용. */
+/** 관리자 운영 현황. /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과한다. 조회 전용. */
 @RestController
 @RequiredArgsConstructor
 public class AdminDashboardController {

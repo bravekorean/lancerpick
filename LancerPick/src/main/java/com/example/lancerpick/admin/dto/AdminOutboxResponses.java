@@ -2,7 +2,7 @@ package com.example.lancerpick.admin.dto;
 
 import java.time.OffsetDateTime;
 
-/** 관리자 알림 처리 실패 조회(K6). ID는 JSON 문자열, 시각은 UTC다. 페이로드(수신자 등)는 응답하지 않는다. */
+/** 관리자 알림 처리 실패 조회. ID는 JSON 문자열, 시각은 UTC다. 페이로드(수신자 등)는 응답하지 않는다. */
 public final class AdminOutboxResponses {
     private AdminOutboxResponses() {}
 

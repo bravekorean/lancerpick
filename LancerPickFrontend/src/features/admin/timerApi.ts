@@ -4,7 +4,7 @@ import type { PageResponse } from '../../shared/api/types.ts'
 import type { Party } from './inquiryTypes.ts'
 import { isValidProductId as isValidId } from './validation.ts'
 
-/** 관리자 타이머 해제(K5). ID는 문자열, 시각은 UTC다. */
+/** 관리자 타이머 해제. ID는 문자열, 시각은 UTC다. */
 export interface ActiveReviewTimer {
   timerId: string
   orderId: string

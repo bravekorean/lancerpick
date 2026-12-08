@@ -31,7 +31,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * K3 관리자 운영 현황. 실제 Security 필터·MySQL로 권한(현재 DB 역할)·no-store와, 문의·알림 건수가 실제 행 변화를 따라가는지
+ * 관리자 운영 현황. 실제 Security 필터·MySQL로 권한(현재 DB 역할)·no-store와, 문의·알림 건수가 실제 행 변화를 따라가는지
  * 본다. 공유 테스트 DB에 다른 테스트 행이 있을 수 있어 절대값 대신 "추가 전후 차이"를 비교한다.
  * 타이머 24시간 경계·충전 UNKNOWN 조건은 AdminDashboardServiceTests가 본다.
  */

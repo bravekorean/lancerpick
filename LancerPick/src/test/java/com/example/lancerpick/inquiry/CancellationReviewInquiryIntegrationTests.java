@@ -60,7 +60,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * K4 운영 문의 연결: 구매자 취소 검토 요청 API와 관리자 문의 목록·상세·승인/거절·종료 API. 실제 Security 필터·MySQL 커밋·잠금으로
+ * 운영 문의 연결: 구매자 취소 검토 요청 API와 관리자 문의 목록·상세·승인/거절·종료 API. 실제 Security 필터·MySQL 커밋·잠금으로
  * 검사한다. 금액 처리 자체는 AdminCancellationReviewIntegrationTests가 검증하고, 여기서는 HTTP 연결·권한·중복 방지·종료 경로를 본다.
  */
 @IntegrationTest
@@ -276,7 +276,7 @@ class CancellationReviewInquiryIntegrationTests {
     }
 
     /**
-     * K5 검사용 활성 타이머: 대기 취소 요청을 구매자가 철회하고(새 기산점), 납품·철회 시각을 49시간 전으로 옮긴 뒤 판매자가 시작한다
+     * 관리자 해제 검사에 쓰는 활성 타이머: 대기 취소 요청을 구매자가 철회하고(새 기산점), 납품·철회 시각을 49시간 전으로 옮긴 뒤 판매자가 시작한다
      * (ReviewTimerIntegrationTests와 같은 방식, DB CHECK의 시각 관계는 유지된다).
      */
     void startTimer() {

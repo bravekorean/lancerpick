@@ -39,7 +39,7 @@ const NONE = <p>기록 없음</p>
 /** 섹션마다 dl이 따로 있어도 라벨 열 폭을 맞춘다. */
 const FACTS = `${styles.facts} ${styles.factsAligned}`
 
-/** /admin/finance/orders/:id. 한 주문의 결제·보관금·정산·종료 분배와 계약 PDF 상태를 조회하고, 후보인 PDF는 재생성을 요청할 수 있다(K6). */
+/** /admin/finance/orders/:id. 한 주문의 결제·보관금·정산·종료 분배와 계약 PDF 상태를 조회하고, 후보인 PDF는 재생성을 요청할 수 있다. */
 export function AdminOrderFinancePage() {
   const { id = '' } = useParams()
   const back = adminReturnTo(useLocation().state?.from, FINANCE_ORIGINS, { to: '/admin/finance', label: '금융 조회' })

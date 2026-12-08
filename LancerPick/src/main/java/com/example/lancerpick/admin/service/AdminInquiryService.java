@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 관리자 운영 문의(K4) 목록·상세와 처리할 수 없게 된 문의 종료. 승인/거절 자체는 주문 영역의 AdminCancellationReviewService가
+ * 관리자 운영 문의 목록·상세와 처리할 수 없게 된 문의 종료. 승인/거절 자체는 주문 영역의 AdminCancellationReviewService가
  * 처리한다(컨트롤러가 그대로 호출).
  *
  * <p>세션의 관리자 역할만 믿지 않고 현재 DB 역할을 다시 확인한다(권한이 강등된 세션 차단). 문의 종료는 승인/거절과 같은 잠금 순서(관리자

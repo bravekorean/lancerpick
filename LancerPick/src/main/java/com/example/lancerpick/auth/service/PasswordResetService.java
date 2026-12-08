@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 로그아웃 상태 비밀번호 재설정(3인 설계 6.1·7, 4인 설계 §4 2번).
+ * 로그아웃 상태 비밀번호 재설정.
  *
  * 요청(requestReset) — 가입 여부와 상관없이 같은 결과(202)로 끝난다.
  *  1) 이메일 정규화. 형식이 틀리면 400(가입 여부와 무관한 입력 오류).
@@ -43,9 +43,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class PasswordResetService {
     private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
 
-    /** 링크 유효 시간(3인 설계 7.1). */
+    /** 링크 유효 시간. */
     static final Duration TOKEN_TTL = Duration.ofMinutes(15);
-    /** 이메일+목적별 최소 60초 간격, 1시간당 5회(3인 설계 7.1). scope는 30자 이하. */
+    /** 이메일+목적별 최소 60초 간격, 1시간당 5회. scope는 30자 이하. */
     static final AuthRequestLimiter.Policy REQUEST_POLICY = new AuthRequestLimiter.Policy(
             "PASSWORD_RESET_EMAIL_INTERVAL", Duration.ofSeconds(60), "PASSWORD_RESET_EMAIL_HOUR", 5);
 
@@ -100,7 +100,7 @@ public class PasswordResetService {
 
     private Optional<AccountMail> issue(String email, byte[] subject, LocalDateTime now) {
         if (!limiter.tryAcquire(REQUEST_POLICY, subject, now)) {
-            return Optional.empty(); // 제한 초과: 발급하지 않는다. 응답은 같은 202(3인 설계 6.1 2번)
+            return Optional.empty(); // 제한 초과: 발급하지 않는다. 응답은 같은 202
         }
         Member member = members.findByEmail(email).orElse(null);
         if (member == null) {
@@ -123,7 +123,7 @@ public class PasswordResetService {
     public void resetPassword(String token, String newPassword) {
         byte[] tokenHash = OneTimeTokens.hashOf(token).orElseThrow(() -> rejected("MALFORMED", null));
 
-        // 1) 잠그지 않고 회원 ID만 찾는다 → 2) 회원 잠금 → 3) 토큰 잠금. 잠금 순서: 회원 → 토큰(3인 설계 7.1).
+        // 1) 잠그지 않고 회원 ID만 찾는다 → 2) 회원 잠금 → 3) 토큰 잠금. 잠금 순서: 회원 → 토큰.
         Long memberId = challenges.findMemberIdByTokenHash(tokenHash).orElseThrow(() -> rejected("UNKNOWN", null));
         Member member = members.findByIdForUpdate(memberId).orElseThrow(() -> rejected("MEMBER_MISSING", null));
         AccountChallenge challenge =

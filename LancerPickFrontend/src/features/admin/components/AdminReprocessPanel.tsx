@@ -32,7 +32,7 @@ const EFFECTS: Record<ReprocessAction, string> = {
 }
 
 /**
- * K6 재처리 실행 칸. 조회 결과의 "후보"일 때만 새 요청을 받는다(최종 판단은 서버가 다시 한다).
+ * 관리자 재처리 실행 칸. 조회 결과의 "후보"일 때만 새 요청을 받는다(최종 판단은 서버가 다시 한다).
  * 요청 키는 버튼을 누를 때 한 번 만든다. 결과가 불명확하면 같은 키·같은 사유로만 다시 보낼 수 있다.
  */
 export function AdminReprocessPanel({

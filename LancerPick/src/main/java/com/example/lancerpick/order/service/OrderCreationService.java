@@ -70,7 +70,7 @@ public class OrderCreationService {
             }
             return new Result(order.getId(), false);
         }
-        // U7: 같은 요청 키 재전송은 이미 만든 주문을 돌려준다(위). 새 주문만 회원 잠금 뒤 제재를 검사한다.
+        // 같은 요청 키 재전송은 이미 만든 주문을 돌려준다(위). 새 주문만 회원 잠금 뒤 제재를 검사한다.
         restrictions.requireBuyerCanOrder(buyerId);
         if (sellerIdForLock != null) restrictions.requireSellerCanReceiveOrder(sellerIdForLock);
 

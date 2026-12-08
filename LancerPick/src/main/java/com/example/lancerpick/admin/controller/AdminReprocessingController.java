@@ -28,9 +28,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * K6 관리자 재처리 실행·감사 이력 API. /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN·CSRF를 요구한다.
+ * 관리자 재처리 실행·감사 이력 API. /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN·CSRF를 요구한다.
  *
- * <p>실행은 황준범의 {@link AdminReprocessingService} 하나만 호출한다. 그 서비스가 감사 요청 선행 커밋 → 업무 처리권·잠금 재검사 →
+ * <p>실행은 {@link AdminReprocessingService} 하나만 호출한다. 그 서비스가 감사 요청 선행 커밋 → 업무 처리권·잠금 재검사 →
  * 트랜잭션 밖 외부 조회/Batch 재시작/PDF 생성 → 결과 별도 커밋을 맡는다. 이 Controller는 입력 형식만 검사하고 결과를 고르지 않는다.
  *
  * <p>응답: 새 요청은 202, 같은 관리자·같은 요청 키 재전송은 재실행 없이 기존 기록을 200으로 돌려준다. 접수 이후 업무 결과(거절·실패·불명확)는

@@ -123,7 +123,7 @@ public class OrderEventPublisher {
     }
 
     /**
-     * 자동 구매 확정 사전 안내(E9)를 구매자에게 보낸다. 상태 변화가 아니므로 이력 없이 이벤트만 저장한다. 이벤트 ID를 타이머 ID로 정해 두어 event_id
+     * 자동 구매 확정 사전 안내를 구매자에게 보낸다. 상태 변화가 아니므로 이력 없이 이벤트만 저장한다. 이벤트 ID를 타이머 ID로 정해 두어 event_id
      * UNIQUE가 같은 타이머의 중복 안내를 막는다. 호출자가 주문 잠금 아래 타이머가 활성인지 확인한다.
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -167,7 +167,7 @@ public class OrderEventPublisher {
         var action = history.getAction();
         if (action == OrderHistoryAction.COMPLETED && "SYSTEM".equals(history.getActorType()))
             return "ORDER_AUTO_CONFIRMED";
-        // 운영 문의를 검토한 관리자의 거절(K4)은 판매자 거절과 문구가 달라 별도 유형으로 보낸다.
+        // 운영 문의를 검토한 관리자의 거절은 판매자 거절과 문구가 달라 별도 유형으로 보낸다.
         if (action == OrderHistoryAction.CANCELLATION_REJECTED
                 && history.getActorId() != null
                 && history.getActorId() != order.getBuyerId().longValue()

@@ -44,7 +44,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 비밀번호 변경 권고(U6): 로그인 뒤 회차별 1건 저장, 기준일 재확인, 로그인 실패 격리, MEMBER 집계 디스패치를 실제 DB로 검사한다.
+ * 비밀번호 변경 권고: 로그인 뒤 회차별 1건 저장, 기준일 재확인, 로그인 실패 격리, MEMBER 집계 디스패치를 실제 DB로 검사한다.
  * 컨텍스트를 늘리지 않도록 {@link NotificationIntegrationTests}와 같은 시계·스파이 구성을 쓴다.
  */
 @IntegrationTest

@@ -19,7 +19,7 @@ import { useMountedRef } from '../../../shared/lib/useMountedRef'
 
 const name = (party: { id: string; displayName: string | null }) => party.displayName ?? `회원 #${party.id}`
 
-/** /admin/review-timers. 진행 중인 검수 무응답 자동 구매 확정 타이머를 만료가 이른 순으로 보고, 사유를 남겨 해제한다(K5). */
+/** /admin/review-timers. 진행 중인 검수 무응답 자동 구매 확정 타이머를 만료가 이른 순으로 보고, 사유를 남겨 해제한다. */
 export function AdminReviewTimerPage() {
   const [page, setPage] = usePageSearchParam()
   const list = useActiveReviewTimers(page)

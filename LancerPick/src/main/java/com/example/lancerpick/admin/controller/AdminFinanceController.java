@@ -22,8 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 관리자 금융·계약 PDF 운영 조회(K3·K6 조회). 모두 읽기 전용 GET이며 no-store다. /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만
- * 통과하고, 각 서비스(황준범 #117·#125)가 현재 DB 역할·필터·대상을 다시 검사하며 결제 키·처리권·파일 경로 같은 민감정보를 빼고 돌려준다.
+ * 관리자 금융·계약 PDF 운영 조회. 모두 읽기 전용 GET이며 no-store다. /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만
+ * 통과하고, 각 서비스가 현재 DB 역할·필터·대상을 다시 검사하며 결제 키·처리권·파일 경로 같은 민감정보를 빼고 돌려준다.
  *
  * <p>응답의 후보 판단(eligible·reason)은 조회 순간의 조건일 뿐 실행 권한이 아니다. 재확인·재시작·재생성 실행 API는 관리자 감사 이력
  * 설계 뒤에 별도로 만든다.

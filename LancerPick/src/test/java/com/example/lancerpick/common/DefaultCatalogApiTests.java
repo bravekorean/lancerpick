@@ -60,7 +60,7 @@ class DefaultCatalogApiTests extends CommonApiTests {
 
     @MockitoBean
     com.example.lancerpick.admin.service.AdminActionEligibility adminActionEligibility;
-    // K6 감사 이력 목록도 DB를 읽는다. 실제 조회는 AdminReprocessingApiIntegrationTests(MySQL).
+    // 재처리 감사 이력 목록도 DB를 읽는다. 실제 조회는 AdminReprocessingApiIntegrationTests(MySQL).
     @MockitoBean
     com.example.lancerpick.admin.service.AdminActionLogService adminActionLogService;
 
@@ -117,7 +117,7 @@ class DefaultCatalogApiTests extends CommonApiTests {
 
     @MockitoBean
     com.example.lancerpick.order.service.AdminCancellationReviewService adminCancellationReviewService;
-    // 운영 문의(K4) 접수·관리자 조회도 DB를 사용하므로 대체한다. 실제 처리는 CancellationReviewInquiryIntegrationTests(MySQL).
+    // 운영 문의 접수·관리자 조회도 DB를 사용하므로 대체한다. 실제 처리는 CancellationReviewInquiryIntegrationTests(MySQL).
     @MockitoBean
     com.example.lancerpick.inquiry.service.InquiryService inquiryService;
 
@@ -129,11 +129,11 @@ class DefaultCatalogApiTests extends CommonApiTests {
 
     @MockitoBean
     com.example.lancerpick.admin.repository.AdminInquiryQueries adminInquiryQueries;
-    // 관리자 타이머 해제(K5) 목록도 DB를 사용하므로 대체한다. 실제 처리는 CancellationReviewInquiryIntegrationTests(MySQL).
-    // 관리자 알림 처리 실패 조회(K6)도 DB를 사용하므로 대체한다. 실제 조회는 AdminOutboxApiIntegrationTests(MySQL).
+    // 관리자 타이머 해제 목록도 DB를 사용하므로 대체한다. 실제 처리는 CancellationReviewInquiryIntegrationTests(MySQL).
+    // 관리자 알림 처리 실패 조회도 DB를 사용하므로 대체한다. 실제 조회는 AdminOutboxApiIntegrationTests(MySQL).
     @MockitoBean
     com.example.lancerpick.admin.service.AdminOutboxService adminOutboxService;
-    // 관리자 운영 현황(K3)도 DB 조회를 모으므로 대체한다. 실제 조회는 AdminDashboardApiIntegrationTests(MySQL).
+    // 관리자 운영 현황도 DB 조회를 모으므로 대체한다. 실제 조회는 AdminDashboardApiIntegrationTests(MySQL).
     @MockitoBean
     com.example.lancerpick.admin.service.AdminDashboardService adminDashboardService;
 

@@ -17,7 +17,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 아이디 안내(K1, 3인 설계 1절: 아이디 찾기는 "이메일이 아이디"라는 안내로 한정).
+ * 아이디 안내(별도 아이디 없이 가입 이메일로 로그인한다).
  * 입력한 주소가 가입한 이메일이면 그 주소로만 안내 메일을 보낸다. 다른 주소·화면에 가입 여부를 알려 주지 않는다.
  * 잊어버린 이메일을 찾아 주는 기능이 아니다(표시 이름으로 이메일 찾기·마스킹 목록 없음).
  *

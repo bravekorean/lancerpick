@@ -7,7 +7,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
- * 발급이 커밋된 계정 메일을 발송기(AccountMailSender, C3)에 넘긴다. 반드시 DB 트랜잭션 밖에서 호출한다.
+ * 발급이 커밋된 계정 메일을 발송기(AccountMailSender)에 넘긴다. 반드시 DB 트랜잭션 밖에서 호출한다.
  *
  * 어떤 경우에도 예외를 던지지 않는다. 메일을 받을 회원이 있을 때만 이 경로를 타므로,
  * 여기서 실패가 응답에 드러나면(500 등) 가입 여부가 드러난다. 결과는 delivery_status·안전한 로그로만 남긴다.

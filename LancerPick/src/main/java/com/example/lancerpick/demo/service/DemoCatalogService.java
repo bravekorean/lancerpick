@@ -40,7 +40,7 @@ public class DemoCatalogService {
                 || (categoryId != null && !categoryId.matches("[1-9][0-9]{0,18}"))) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED, "검색 조건과 페이지 범위를 확인해 주세요.");
         }
-        // 예제는 불변 메모리 데이터다. 실제 상품 담당자는 DB 조회·설명 검색·정규화를 구현한다.
+        // 예시 상품 목록은 DB 대신 불변 메모리 데이터를 검색한다.
         var filtered = products.stream()
                 .filter(p -> categoryId == null || p.category().id().equals(categoryId))
                 .filter(p -> p.title().toLowerCase(Locale.ROOT).contains(query))

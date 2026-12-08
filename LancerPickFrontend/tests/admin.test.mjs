@@ -374,7 +374,7 @@ test('header shows the admin link only for an ADMIN session', () => {
           ),
         ),
       )
-      // 관리자 링크는 운영 현황(/admin)으로 들어간다(K3).
+      // 관리자 링크는 운영 현황(/admin)으로 들어간다.
       assert.equal(/href="\/admin"/.test(html), shown, role)
       assert.match(html, /회원님/)
     } finally {

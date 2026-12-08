@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 구매자 운영 문의(K4): 관리자 취소 검토 요청과 내 문의 조회. 로그인 필수(SecurityConfig의 나머지 경로), 명령은 CSRF 필수. */
+/** 구매자 운영 문의: 관리자 취소 검토 요청과 내 문의 조회. 로그인 필수(SecurityConfig의 나머지 경로), 명령은 CSRF 필수. */
 @RestController
 @RequiredArgsConstructor
 public class InquiryController {

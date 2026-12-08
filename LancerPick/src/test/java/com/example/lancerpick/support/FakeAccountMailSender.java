@@ -10,7 +10,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
 /**
- * C3 SMTP 발송기 대신 쓰는 가짜 발송기. 받은 메일을 모아 두고, mode로 큐 가득 참·예외를 흉내 낸다.
+ * SMTP 발송기 대신 쓰는 가짜 발송기. 받은 메일을 모아 두고, mode로 큐 가득 참·예외를 흉내 낸다.
  * 사용: 테스트 클래스에 @Import(FakeAccountMailSender.Config.class). 같은 설정을 쓰는 테스트끼리 Spring 컨텍스트를 함께 쓴다.
  */
 public class FakeAccountMailSender implements AccountMailSender {

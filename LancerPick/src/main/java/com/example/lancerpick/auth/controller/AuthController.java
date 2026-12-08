@@ -29,7 +29,7 @@ public class AuthController {
     public ResponseEntity<MemberResponse> login(
             @Valid @RequestBody LoginRequest loginRequest, HttpServletRequest request, HttpServletResponse response) {
         MemberResponse member = authService.login(loginRequest, request, response);
-        // 로그인 트랜잭션·세션 저장이 끝난 뒤 별도 트랜잭션으로 비밀번호 변경 권고(U6). 실패해도 로그인은 성공으로 둔다.
+        // 로그인 트랜잭션·세션 저장이 끝난 뒤 별도 트랜잭션으로 비밀번호 변경 권고. 실패해도 로그인은 성공으로 둔다.
         passwordRecommendations.issueAfterLogin(Long.parseLong(member.id()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(member);
     }

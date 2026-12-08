@@ -48,9 +48,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * K3·K6 관리자 금융·계약 PDF 조회 API 연결. 조회 규칙·후보 판단 자체는 AdminFinanceQueryIntegrationTests·
- * AdminContractPdfQuery 테스트(황준범)가 검증하고, 여기서는 실제 Security 필터·MySQL로 HTTP 경로·권한·입력 변환·no-store·민감정보
- * 비노출을 본다.
+ * 관리자 금융·계약 PDF 조회 API 연결. 조회 규칙·후보 판단 자체는 AdminFinanceQueryIntegrationTests·
+ * AdminContractPdfQueryServiceTests가 검증한다. 여기서는 실제 Security 필터와 MySQL로 HTTP 경로·권한·입력 변환·no-store·민감정보 비노출을 확인한다.
  */
 @IntegrationTest
 @AutoConfigureMockMvc

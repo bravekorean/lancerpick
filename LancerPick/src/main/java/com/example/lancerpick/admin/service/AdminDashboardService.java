@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 관리자 운영 현황(K3). 각 관리자 화면이 쓰는 기존 조회(문의·타이머·알림·충전)의 건수만 재사용해 모은다.
+ * 관리자 운영 현황. 각 관리자 화면이 쓰는 기존 조회(문의·타이머·알림·충전)의 건수만 재사용해 모은다.
  * 조회만 하며 행 잠금을 걸지 않는다. 세션 역할만 믿지 않고 현재 DB 역할을 다시 확인한다.
  */
 @Service

@@ -3,7 +3,7 @@ package com.example.lancerpick.admin.dto;
 import java.time.OffsetDateTime;
 
 /**
- * 관리자 운영 현황(K3). 관리자가 지금 확인할 일의 건수만 모은다. 각 숫자는 조회 순간의 값이며
+ * 관리자 운영 현황. 관리자가 지금 확인할 일의 건수만 모은다. 각 숫자는 조회 순간의 값이며
  * 서로 다른 순간에 센 값일 수 있다(한 트랜잭션 스냅샷을 보장하지 않음). checkedAt은 UTC.
  */
 public record AdminDashboardResponse(

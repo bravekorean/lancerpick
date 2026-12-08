@@ -384,7 +384,7 @@ test('admin list restores filters from the URL and links to the detail', () => {
   }
 })
 
-// ---------- K5 타이머 해제 ----------
+// ---------- 관리자 타이머 해제 ----------
 
 test('timer stop is a single POST with CSRF and the reason only; invalid order IDs never reach the network', async () => {
   const sent = []

@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 아이디 안내 메일 내용(K1, 메일 내용은 김창재 담당). 랜서픽에는 별도 아이디가 없고 가입한 이메일이 아이디다.
- * 토큰이 없으므로 account_challenges 행 없이 {@link AccountMail#untracked}로 만든다(2026-11-06 정은찬 결정).
+ * 아이디 안내 메일 내용. 랜서픽에는 별도 아이디가 없고 가입한 이메일이 아이디다.
+ * 토큰이 없으므로 account_challenges 행 없이 {@link AccountMail#untracked}로 만든다.
  * 링크는 서버 설정의 고정 프런트 주소(FrontendLinks)만 쓴다. 비밀번호·표시 이름 등 다른 회원 정보는 넣지 않는다.
  */
 @Component

@@ -26,7 +26,7 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
-/** DB·SMTP 없이 확인: C3 발송기는 요청 스레드를 막지 않고, 발송 결과를 안전한 코드로만 기록한다. */
+/** DB·SMTP 없이 확인: SMTP 발송기는 요청 스레드를 막지 않고, 발송 결과를 안전한 코드로만 기록한다. */
 class SmtpAccountMailSenderTests {
     private static final String FROM = "LancerPick <no-reply@lancerpick.local>";
 

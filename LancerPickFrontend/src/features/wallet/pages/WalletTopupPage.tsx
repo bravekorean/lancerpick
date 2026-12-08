@@ -14,7 +14,7 @@ import { useTopupCheckout } from '../useTopupCheckout'
 import styles from './WalletTopupPage.module.css'
 
 export function WalletTopupPage() {
-  // 인증 공통 연결 전에는 본인 지갑 접근으로 확인한다. 인증 담당자의 상태 훅으로 교체 가능하다.
+  // 본인 지갑 접근 결과로 충전 화면 진입 여부를 판단한다.
   // 잔액을 화면/접근 캐시에 보관하지 않는다. 권한은 모든 업무 API에서 서버가 재검증한다.
   const access = useTopupAccess()
   if (access.isPending)

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * K6 관리자 작업 감사 이력 목록 조회. 사유에는 관리자가 쓴 내용이 들어 있으므로 현재 DB 역할이 ADMIN일 때만 돌려준다
+ * 관리자 작업 감사 이력 목록 조회. 사유에는 관리자가 쓴 내용이 들어 있으므로 현재 DB 역할이 ADMIN일 때만 돌려준다
  * (세션 역할만 믿지 않는다. 강등된 세션은 403).
  */
 @Service

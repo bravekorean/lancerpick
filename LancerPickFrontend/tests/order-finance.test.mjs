@@ -153,7 +153,7 @@ test('order history distinguishes state changes from events that leave state unc
       .transition,
     '상태: 수락 대기',
   )
-  // 운영 문의를 검토한 관리자의 거절(K4): 당사자가 아닌 실행자는 관리자로 표시한다.
+  // 운영 문의를 검토한 관리자의 거절: 당사자가 아닌 실행자는 관리자로 표시한다.
   assert.deepEqual(
     describeHistory(
       { ...event, actorId: '77', action: 'CANCELLATION_REJECTED', reason: '판매자 작업 진행 확인' },
