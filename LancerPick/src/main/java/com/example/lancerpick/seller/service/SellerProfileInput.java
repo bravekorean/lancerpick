@@ -1,11 +1,11 @@
 package com.example.lancerpick.seller.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.seller.dto.SellerProfileRequest;
 import java.net.URI;
 import java.net.URISyntaxException;
-import org.springframework.http.HttpStatus;
 
 public record SellerProfileInput(String introduction, String specialty, String portfolioUrl) {
 
@@ -66,10 +66,10 @@ public record SellerProfileInput(String introduction, String specialty, String p
     }
 
     private static BusinessException invalid(String message) {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message);
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, message);
     }
 
     private static BusinessException invalidUrl() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_URL", "포트폴리오는 사용자 정보가 없는 HTTPS 주소여야 합니다.");
+        return new BusinessException(ErrorCode.INVALID_URL, "포트폴리오는 사용자 정보가 없는 HTTPS 주소여야 합니다.");
     }
 }

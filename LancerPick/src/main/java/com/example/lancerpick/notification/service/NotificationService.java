@@ -1,6 +1,7 @@
 package com.example.lancerpick.notification.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.notification.dto.NotificationResponse;
@@ -11,7 +12,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +33,7 @@ public class NotificationService {
     /** unreadOnly면 읽지 않은 알림만 같은 순서로 보여 주고, 건수도 같은 조건으로 센다. */
     public PageResponse<NotificationResponse> list(long memberId, int page, int size, boolean unreadOnly) {
         if (!PageResponse.isValidRequest(page, size))
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "페이지 조건이 올바르지 않습니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "페이지 조건이 올바르지 않습니다.");
         long total = unreadOnly
                 ? notifications.countByRecipientIdAndReadAtIsNull(memberId)
                 : notifications.countByRecipientId(memberId);
@@ -61,7 +61,7 @@ public class NotificationService {
         }
         var notification = notifications
                 .findByIdAndRecipientId(notificationId, memberId)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "알림을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "알림을 찾을 수 없습니다."));
         // DB CHECK(read_at >= created_at)에 맞춰 생성 시각보다 이르게 기록하지 않는다.
         var at = now();
         if (at.isBefore(notification.getCreatedAt())) at = notification.getCreatedAt();
@@ -78,6 +78,6 @@ public class NotificationService {
     }
 
     private static BusinessException invalidId() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "알림 ID는 양의 정수 범위여야 합니다.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "알림 ID는 양의 정수 범위여야 합니다.");
     }
 }

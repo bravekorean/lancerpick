@@ -1,6 +1,7 @@
 package com.example.lancerpick.wallet.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.wallet.dto.WalletTopupResponse;
 import com.example.lancerpick.wallet.entity.WalletEntryType;
 import com.example.lancerpick.wallet.entity.WalletTopup;
@@ -13,7 +14,6 @@ import java.time.Clock;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,16 +47,16 @@ public class TopupApprovalTransactions {
     public Attempt prepare(long memberId, long id, String paymentKey, String orderId, long amount) {
         WalletTopup topup = owned(memberId, id);
         if (!topup.getTossOrderId().equals(orderId) || topup.getAmount() != amount) {
-            throw new BusinessException(HttpStatus.CONFLICT, "TOPUP_TERMS_MISMATCH", "저장된 충전 주문번호와 금액을 확인해 주세요.");
+            throw new BusinessException(ErrorCode.TOPUP_TERMS_MISMATCH, "저장된 충전 주문번호와 금액을 확인해 주세요.");
         }
         if (paymentKey == null || !paymentKey.matches("[\\x21-\\x7E]{1,200}")) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "결제 식별자를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "결제 식별자를 확인해 주세요.");
         }
         if (topup.getPaymentKey() != null && !topup.getPaymentKey().equals(paymentKey)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "TOPUP_PAYMENT_KEY_CONFLICT", "기존 충전 요청과 결제 정보가 다릅니다.");
+            throw new BusinessException(ErrorCode.TOPUP_PAYMENT_KEY_CONFLICT, "기존 충전 요청과 결제 정보가 다릅니다.");
         }
         if (topup.getStatus() == WalletTopupStatus.FAILED) {
-            throw new BusinessException(HttpStatus.CONFLICT, "TOPUP_STATE_CONFLICT", "종료된 충전 신청입니다.");
+            throw new BusinessException(ErrorCode.TOPUP_STATE_CONFLICT, "종료된 충전 신청입니다.");
         }
         if (topup.getStatus() == WalletTopupStatus.COMPLETED) verifyCompleted(topup);
         boolean execute = topup.getStatus() == WalletTopupStatus.READY;
@@ -85,7 +85,7 @@ public class TopupApprovalTransactions {
             return WalletTopupResponse.from(topup);
         }
         if (topup.getStatus() != WalletTopupStatus.PROCESSING && topup.getStatus() != WalletTopupStatus.UNKNOWN) {
-            throw new BusinessException(HttpStatus.CONFLICT, "TOPUP_STATE_CONFLICT", "충전 처리 상태를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.TOPUP_STATE_CONFLICT, "충전 처리 상태를 확인해 주세요.");
         }
         if (payment == null
                 || !Objects.equals(payment.paymentKey(), topup.getPaymentKey())
@@ -132,8 +132,7 @@ public class TopupApprovalTransactions {
 
     private WalletTopup owned(long memberId, long id) {
         return topups.findOwnedByIdForUpdate(id, memberId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "충전 신청을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "충전 신청을 찾을 수 없습니다."));
     }
 
     private static Attempt attempt(WalletTopup topup, boolean execute) {
@@ -148,10 +147,10 @@ public class TopupApprovalTransactions {
     }
 
     private static BusinessException mismatch() {
-        return new BusinessException(HttpStatus.BAD_GATEWAY, "TOPUP_PAYMENT_MISMATCH", "외부 결제 결과를 확인해야 합니다.");
+        return new BusinessException(ErrorCode.TOPUP_PAYMENT_MISMATCH, "외부 결제 결과를 확인해야 합니다.");
     }
 
     private static BusinessException integrity() {
-        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "충전 지급 기록을 확인해야 합니다.");
+        return new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "충전 지급 기록을 확인해야 합니다.");
     }
 }

@@ -8,6 +8,7 @@ import com.example.lancerpick.admin.dto.AdminInquiryResponses.Summary;
 import com.example.lancerpick.admin.repository.AdminInquiryQueries;
 import com.example.lancerpick.admin.repository.AdminInquiryQueries.InquiryFilter;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.inquiry.entity.SupportInquiry;
@@ -25,7 +26,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -104,8 +104,7 @@ public class AdminInquiryService {
         if (!inquiry.isOpen()) return detailOf(inquiry);
         var request = request(inquiry);
         if (request != null && request.getStatus() == CancellationRequestStatus.PENDING)
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "REQUEST_STILL_PENDING", "대기 중인 취소 요청은 승인 또는 거절로 처리해 주세요.");
+            throw new BusinessException(ErrorCode.REQUEST_STILL_PENDING, "대기 중인 취소 요청은 승인 또는 거절로 처리해 주세요.");
         LocalDateTime at = UtcTimes.nowMicros(clock);
         inquiry.close(adminId, at);
         inquiries.flush();
@@ -175,8 +174,7 @@ public class AdminInquiryService {
 
     private static String option(String raw, Set<String> allowed, String field) {
         if (raw == null) return null;
-        if (!allowed.contains(raw))
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", field + " 값이 올바르지 않습니다.");
+        if (!allowed.contains(raw)) throw new BusinessException(ErrorCode.VALIDATION_FAILED, field + " 값이 올바르지 않습니다.");
         return raw;
     }
 
@@ -185,14 +183,14 @@ public class AdminInquiryService {
     }
 
     private static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "문의를 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "문의를 찾을 수 없습니다.");
     }
 
     private static BusinessException unauthorized() {
-        return new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+        return new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
     }
 
     private static BusinessException forbidden() {
-        return new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", FORBIDDEN_MESSAGE);
+        return new BusinessException(ErrorCode.FORBIDDEN, FORBIDDEN_MESSAGE);
     }
 }

@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.repository;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.entity.QMember;
 import com.example.lancerpick.order.dto.OrderDetailResponse.Participant;
 import com.example.lancerpick.order.dto.OrderSide;
@@ -19,7 +20,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -107,8 +107,7 @@ public class OrderListQueries {
                     var other = tuple.get(m);
                     var revision = tuple.get(r);
                     if (snapshot == null)
-                        throw new BusinessException(
-                                HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "주문 조건 기록을 확인해야 합니다.");
+                        throw new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "주문 조건 기록을 확인해야 합니다.");
                     LocalDateTime due = order.getPaidAt() == null
                             ? null
                             : revision != null ? revision.getDueAt() : order.getDueAt();

@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.entity.MemberRole;
@@ -24,7 +25,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -108,28 +108,29 @@ public class ReviewTimerService {
         locks.lockActor(memberId);
         orders.buyerIdOf(orderId).filter(buyerId -> buyerId != memberId).ifPresent(orders::lockDecisionActor);
         var order = orders.findForDecision(orderId, memberId).orElseThrow(ReviewTimerService::notFound);
-        if (!order.isFullFunding()) throw conflict("ORDER_POLICY_NOT_READY", "결제 금액 보관 정책 주문이 아닙니다.");
-        if (order.getSellerId() != memberId)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "판매자만 타이머를 시작할 수 있습니다.");
+        if (!order.isFullFunding())
+            throw new BusinessException(ErrorCode.ORDER_POLICY_NOT_READY, "결제 금액 보관 정책 주문이 아닙니다.");
+        if (order.getSellerId() != memberId) throw new BusinessException(ErrorCode.FORBIDDEN, "판매자만 타이머를 시작할 수 있습니다.");
         // 보안 잠금 판매자의 거래 진전 명령은 회원 잠금 아래 재검사한다(인증 필터를 통과한 진행 중 요청 포함).
         locks.requireNotSecurityLocked(memberId);
         var at = now();
         // 재전송·동시 요청: 주문 잠금 아래 이미 활성 타이머가 있으면 새로 만들지 않고 현재 상태를 돌려준다.
         if (timers.existsByOrderIdAndStatus(orderId, OrderResponseTimer.ACTIVE)) return views.view(order, memberId, at);
         if (order.getStatus() != OrderStatus.AWAITING_CONFIRMATION)
-            throw conflict("ORDER_STATE_CONFLICT", "검수 대기 주문에서만 자동 구매 확정 타이머를 시작할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "검수 대기 주문에서만 자동 구매 확정 타이머를 시작할 수 있습니다.");
         if (!cancellations
                 .findByOrderIdAndStatus(orderId, CancellationRequestStatus.PENDING)
-                .isEmpty()) throw conflict("CANCELLATION_PENDING", "대기 중인 취소 요청을 먼저 처리해 주세요.");
+                .isEmpty()) throw new BusinessException(ErrorCode.CANCELLATION_PENDING, "대기 중인 취소 요청을 먼저 처리해 주세요.");
         if (sanctions.restriction(order.getBuyerId()).securityLocked())
-            throw conflict("BUYER_SECURITY_LOCKED", "구매자 계정 보호 조치 중에는 자동 구매 확정 타이머를 시작할 수 없습니다.");
+            throw new BusinessException(ErrorCode.BUYER_SECURITY_LOCKED, "구매자 계정 보호 조치 중에는 자동 구매 확정 타이머를 시작할 수 없습니다.");
         funding.requireHeldForWork(order);
         var delivery = views.currentDelivery(order);
         var basis = views.basisAt(order, delivery);
         if (at.isBefore(OrderResponseTimer.eligibleAt(basis)))
-            throw conflict("TIMER_NOT_ELIGIBLE", "납품 또는 취소 요청 처리 후 48시간이 지나야 타이머를 시작할 수 있습니다.");
+            throw new BusinessException(ErrorCode.TIMER_NOT_ELIGIBLE, "납품 또는 취소 요청 처리 후 48시간이 지나야 타이머를 시작할 수 있습니다.");
         if (views.adminStoppedSince(orderId, basis))
-            throw conflict("TIMER_ADMIN_STOPPED", "관리자가 해제한 타이머는 새 납품이나 취소 요청 처리 이후에 다시 시작할 수 있습니다.");
+            throw new BusinessException(
+                    ErrorCode.TIMER_ADMIN_STOPPED, "관리자가 해제한 타이머는 새 납품이나 취소 요청 처리 이후에 다시 시작할 수 있습니다.");
         int cycle = Math.toIntExact(timers.countByOrderIdAndTimerTypeAndDeliveryId(
                         orderId, OrderResponseTimer.AUTO_CONFIRM, delivery.getId()))
                 + 1;
@@ -147,15 +148,15 @@ public class ReviewTimerService {
     public ReviewTimerResponse adminStop(long adminId, long orderId, String rawReason) {
         var admin = orders.findActorForShare(adminId).orElseThrow(ReviewTimerService::unauthorized);
         if (admin.getRole() != MemberRole.ADMIN)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 타이머를 해제할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "관리자만 타이머를 해제할 수 있습니다.");
         String reason = rawReason == null ? "" : TextNormalizer.normalize(rawReason);
         if (reason.isEmpty() || reason.codePointCount(0, reason.length()) > 1000)
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "해제 사유는 공백 정리 후 1~1000자여야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "해제 사유는 공백 정리 후 1~1000자여야 합니다.");
         var order = orders.findForSystemUpdate(orderId)
                 .filter(Order::isFullFunding)
                 .orElseThrow(ReviewTimerService::notFound);
         var timer = timers.findByOrderIdAndStatus(orderId, OrderResponseTimer.ACTIVE)
-                .orElseThrow(() -> conflict("TIMER_NOT_ACTIVE", "진행 중인 자동 구매 확정 타이머가 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.TIMER_NOT_ACTIVE, "진행 중인 자동 구매 확정 타이머가 없습니다."));
         var at = now();
         if (timer.isDue(at)) throw ReviewTimers.autoConfirmDue();
         timer.adminStop(adminId, reason, at);
@@ -306,18 +307,14 @@ public class ReviewTimerService {
     }
 
     private static BusinessException unauthorized() {
-        return new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+        return new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
     }
 
     private static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문을 찾을 수 없습니다.");
-    }
-
-    private static BusinessException conflict(String code, String message) {
-        return new BusinessException(HttpStatus.CONFLICT, code, message);
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다.");
     }
 
     private static BusinessException integrity() {
-        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "검수 타이머 기록을 확인해야 합니다.");
+        return new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "검수 타이머 기록을 확인해야 합니다.");
     }
 }

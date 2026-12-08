@@ -4,12 +4,12 @@ import com.example.lancerpick.admin.dto.AdminActionReceipt;
 import com.example.lancerpick.admin.repository.AdminActionLogQueries;
 import com.example.lancerpick.admin.repository.AdminActionLogQueries.Filter;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,12 +31,11 @@ public class AdminActionLogService {
     @Transactional(readOnly = true)
     public PageResponse<AdminActionReceipt> list(long adminId, Filter filter, int page, int size) {
         var admin = members.findById(adminId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 작업 이력을 조회할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "관리자만 작업 이력을 조회할 수 있습니다.");
         if (filter.targetId() != null && filter.action() == null)
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "대상 번호는 작업 종류와 함께 조회해 주세요.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "대상 번호는 작업 종류와 함께 조회해 주세요.");
         long total = queries.count(filter);
         long offset = (long) page * size;
         List<AdminActionReceipt> items = offset >= total ? List.of() : queries.find(filter, size, offset);

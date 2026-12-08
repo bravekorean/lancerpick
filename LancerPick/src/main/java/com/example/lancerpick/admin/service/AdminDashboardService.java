@@ -8,6 +8,7 @@ import com.example.lancerpick.admin.repository.AdminOutboxQueries;
 import com.example.lancerpick.admin.repository.AdminOutboxQueries.Issue;
 import com.example.lancerpick.admin.repository.AdminReviewTimerQueries;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.inquiry.entity.SupportInquiry;
 import com.example.lancerpick.member.entity.MemberRole;
@@ -16,7 +17,6 @@ import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,10 +52,9 @@ public class AdminDashboardService {
     @Transactional(readOnly = true)
     public AdminDashboardResponse summary(long adminId) {
         var admin = members.findById(adminId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
         if (admin.getRole() != MemberRole.ADMIN)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "관리자만 운영 현황을 조회할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "관리자만 운영 현황을 조회할 수 있습니다.");
         var now = UtcTimes.nowMicros(clock);
         return new AdminDashboardResponse(
                 new AdminDashboardResponse.Inquiries(

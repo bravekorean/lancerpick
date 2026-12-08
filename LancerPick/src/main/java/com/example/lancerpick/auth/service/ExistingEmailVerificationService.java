@@ -6,6 +6,7 @@ import com.example.lancerpick.auth.mail.AccountMailDispatcher;
 import com.example.lancerpick.auth.mail.ExistingEmailMailContent;
 import com.example.lancerpick.auth.repository.AccountChallengeRepository;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
@@ -16,7 +17,6 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -130,14 +130,14 @@ public class ExistingEmailVerificationService {
     private static BusinessException invalid(String reason, Long challengeId) {
         log.info("existing email verification rejected reason={} challengeId={}", reason, challengeId);
         return new BusinessException(
-                HttpStatus.BAD_REQUEST, "EMAIL_VERIFICATION_INVALID", "이메일 인증 링크가 만료됐거나 유효하지 않습니다. 인증 메일을 다시 요청해 주세요.");
+                ErrorCode.EMAIL_VERIFICATION_INVALID, "이메일 인증 링크가 만료됐거나 유효하지 않습니다. 인증 메일을 다시 요청해 주세요.");
     }
 
     private static BusinessException alreadyVerified() {
-        return new BusinessException(HttpStatus.CONFLICT, "EMAIL_ALREADY_VERIFIED", "이미 인증된 이메일입니다.");
+        return new BusinessException(ErrorCode.EMAIL_ALREADY_VERIFIED, "이미 인증된 이메일입니다.");
     }
 
     private static BusinessException authenticationRequired() {
-        return new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+        return new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
     }
 }

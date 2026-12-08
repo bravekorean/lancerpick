@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.notification.service.OrderEventPublisher;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.order.entity.OrderHistory;
@@ -9,7 +10,6 @@ import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import com.example.lancerpick.order.repository.OrderResponseTimerRepository;
 import java.time.LocalDateTime;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,12 +52,10 @@ public class ReviewTimers {
     /** 활성 타이머가 남아 있으면 안 되는 금액 명령(결제·승인 환불)의 무결성 확인. */
     public void requireNoActive(Order order) {
         if (timers.existsByOrderIdAndStatus(order.getId(), OrderResponseTimer.ACTIVE))
-            throw new BusinessException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "검수 타이머 기록을 확인해야 합니다.");
+            throw new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "검수 타이머 기록을 확인해야 합니다.");
     }
 
     static BusinessException autoConfirmDue() {
-        return new BusinessException(
-                HttpStatus.CONFLICT, "AUTO_CONFIRM_DUE", "자동 구매 확정 시각이 지나 처리 중입니다. 잠시 후 주문 상태를 다시 확인해 주세요.");
+        return new BusinessException(ErrorCode.AUTO_CONFIRM_DUE, "자동 구매 확정 시각이 지나 처리 중입니다. 잠시 후 주문 상태를 다시 확인해 주세요.");
     }
 }

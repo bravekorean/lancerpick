@@ -16,6 +16,7 @@ import com.example.lancerpick.admin.repository.AdminFinanceQueries.PaymentFilter
 import com.example.lancerpick.admin.repository.AdminFinanceQueries.TopupFilter;
 import com.example.lancerpick.admin.repository.AdminFinanceQueries.TopupRow;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.payment.entity.PaymentStatus;
 import com.example.lancerpick.wallet.config.TopupRecoveryProperties;
@@ -30,7 +31,6 @@ import java.util.Set;
 import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -225,11 +225,11 @@ public class AdminFinanceQueryService {
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "조회 조건을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "조회 조건을 확인해 주세요.");
     }
 
     /** 금융 조회 공통 404. 같은 패키지의 Batch 실행 조회도 쓴다. */
     static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "금융 처리 기록을 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "금융 처리 기록을 찾을 수 없습니다.");
     }
 }

@@ -1,10 +1,10 @@
 package com.example.lancerpick.contract.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.contract.document.*;
 import com.example.lancerpick.contract.dto.ContractResponse;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
@@ -41,7 +41,7 @@ public class ContractDocumentService {
     public void generateForAdmin(long adminId, long logId, long contractId) {
         var claim = transactions.claimForAdmin(adminId, logId, contractId);
         if (claim.job() == null)
-            throw new BusinessException(HttpStatus.CONFLICT, "ADMIN_ACTION_NOT_ELIGIBLE", "현재 재생성할 수 없는 계약입니다.");
+            throw new BusinessException(ErrorCode.ADMIN_ACTION_NOT_ELIGIBLE, "현재 재생성할 수 없는 계약입니다.");
         generate(claim);
     }
 
@@ -59,7 +59,7 @@ public class ContractDocumentService {
                     "Contract generation failed contractId={} failureType={}",
                     job.contractId(),
                     e.getClass().getSimpleName());
-            throw unavailable("CONTRACT_GENERATION_FAILED", "계약서 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+            throw new BusinessException(ErrorCode.CONTRACT_GENERATION_FAILED, "계약서 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.");
         }
         // If the commit outcome is unknown, retain the file: it may already be referenced.
         var applied = transactions.complete(job, key, bytes.length, PrivateContractStorage.hash(bytes));
@@ -71,8 +71,7 @@ public class ContractDocumentService {
                     log.warn("Obsolete contract file retained contractId={}", job.contractId());
                 }
             }
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "CONTRACT_GENERATION_STALE", "주문 또는 계약이 변경되었습니다. 최신 계약을 확인해 주세요.");
+            throw new BusinessException(ErrorCode.CONTRACT_GENERATION_STALE, "주문 또는 계약이 변경되었습니다. 최신 계약을 확인해 주세요.");
         }
         return applied.response();
     }
@@ -86,11 +85,7 @@ public class ContractDocumentService {
         try {
             return storage.read(file.key(), file.size(), file.hash());
         } catch (java.io.IOException e) {
-            throw unavailable("CONTRACT_FILE_UNAVAILABLE", "계약서 파일을 확인할 수 없습니다. 관리자에게 문의해 주세요.");
+            throw new BusinessException(ErrorCode.CONTRACT_FILE_UNAVAILABLE, "계약서 파일을 확인할 수 없습니다. 관리자에게 문의해 주세요.");
         }
-    }
-
-    private static BusinessException unavailable(String code, String text) {
-        return new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, code, text);
     }
 }

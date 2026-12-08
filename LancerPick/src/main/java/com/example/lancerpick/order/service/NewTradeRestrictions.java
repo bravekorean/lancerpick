@@ -1,9 +1,9 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +40,6 @@ public class NewTradeRestrictions {
     }
 
     private static BusinessException restricted(String message) {
-        return new BusinessException(HttpStatus.FORBIDDEN, "MEMBER_RESTRICTED", message);
+        return new BusinessException(ErrorCode.MEMBER_RESTRICTED, message);
     }
 }

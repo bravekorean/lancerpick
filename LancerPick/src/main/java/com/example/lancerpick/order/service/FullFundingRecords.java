@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.contract.repository.ContractSignatureRepository;
 import com.example.lancerpick.contract.repository.OrderContractRepository;
@@ -24,7 +25,6 @@ import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
@@ -162,10 +162,10 @@ public class FullFundingRecords {
     }
 
     private static BusinessException contractNotSigned(String message) {
-        return new BusinessException(HttpStatus.CONFLICT, "CONTRACT_NOT_SIGNED", message);
+        return new BusinessException(ErrorCode.CONTRACT_NOT_SIGNED, message);
     }
 
     static BusinessException integrityError() {
-        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "거래 금액 기록을 확인해야 합니다.");
+        return new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "거래 금액 기록을 확인해야 합니다.");
     }
 }

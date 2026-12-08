@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
@@ -17,7 +18,6 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -122,6 +122,6 @@ public class OrderQueryService {
     }
 
     private static BusinessException invalidInput() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 조회 조건을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 조회 조건을 확인해 주세요.");
     }
 }

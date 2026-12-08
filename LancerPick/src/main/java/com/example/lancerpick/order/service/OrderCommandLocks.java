@@ -1,12 +1,12 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.order.repository.OrderRepository;
 import java.util.function.Supplier;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +31,7 @@ public class OrderCommandLocks {
     /** 실행 회원을 공유 잠금한다. 회원이 없으면 401. */
     public void lockActor(long memberId) {
         if (orders.lockDecisionActor(memberId).isEmpty()) {
-            throw new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
         }
     }
 
@@ -43,7 +43,7 @@ public class OrderCommandLocks {
      */
     public void requireNotSecurityLocked(long memberId) {
         if (sanctions.restriction(memberId).securityLocked()) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "MEMBER_LOCKED", "보안 잠금 중인 계정입니다.");
+            throw new BusinessException(ErrorCode.MEMBER_LOCKED, "보안 잠금 중인 계정입니다.");
         }
     }
 
@@ -76,6 +76,6 @@ public class OrderCommandLocks {
     }
 
     private static BusinessException orderNotFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문을 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다.");
     }
 }

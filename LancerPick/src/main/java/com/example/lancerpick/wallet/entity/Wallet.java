@@ -1,5 +1,7 @@
 package com.example.lancerpick.wallet.entity;
 
+import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -44,9 +46,7 @@ public class Wallet {
     public void debit(long amount, LocalDateTime at) {
         if (amount < 1 || amount > 1_000_000 || at == null || at.isBefore(updatedAt))
             throw new IllegalArgumentException("Invalid wallet debit");
-        if (balance < amount)
-            throw new com.example.lancerpick.common.exception.BusinessException(
-                    org.springframework.http.HttpStatus.CONFLICT, "INSUFFICIENT_BALANCE", "적립금 잔액이 부족합니다.");
+        if (balance < amount) throw new BusinessException(ErrorCode.INSUFFICIENT_BALANCE, "적립금 잔액이 부족합니다.");
         balance -= amount;
         updatedAt = at;
     }

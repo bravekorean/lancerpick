@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.entity;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,7 +14,6 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import org.springframework.http.HttpStatus;
 
 @lombok.Getter
 @Entity
@@ -125,35 +125,35 @@ public class Order {
             LocalDateTime now,
             com.example.lancerpick.common.policy.TradePolicyVersion policyVersion) {
         if (policyVersion == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 정책 버전이 필요합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 정책 버전이 필요합니다.");
         }
 
         if (buyerId == null || sellerId == null || buyerId <= 0 || sellerId <= 0) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "구매자와 판매자 ID는 양수여야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "구매자와 판매자 ID는 양수여야 합니다.");
         }
 
         if (buyerId.equals(sellerId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "SELF_PURCHASE_NOT_ALLOWED", "자신의 상품은 주문할 수 없습니다.");
+            throw new BusinessException(ErrorCode.SELF_PURCHASE_NOT_ALLOWED, "자신의 상품은 주문할 수 없습니다.");
         }
 
         if (priceAmount == null || priceAmount < 1 || priceAmount > 1_000_000) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 가격은 1~1,000,000원이어야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 가격은 1~1,000,000원이어야 합니다.");
         }
 
         if (durationDaysSnapshot == null || durationDaysSnapshot < 1 || durationDaysSnapshot > 30) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "소요일은 1~30일이어야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "소요일은 1~30일이어야 합니다.");
         }
 
         if (productId == null || productId <= 0) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "상품 ID는 양수여야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "상품 ID는 양수여야 합니다.");
         }
 
         if (requestKey == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 요청 키가 필요합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 요청 키가 필요합니다.");
         }
 
         if (now == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 생성 시각이 필요합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 생성 시각이 필요합니다.");
         }
 
         Order order = new Order();
@@ -187,7 +187,7 @@ public class Order {
     /** 현재 계약에 양측 서명이 모두 모이면 선금 대기(AWAITING_PAYMENT)로 전환한다. */
     public void contractSigned(LocalDateTime at) {
         if (!isContractPolicy() || status != OrderStatus.AWAITING_CONTRACT || paidAt != null) {
-            throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "계약 대기 주문만 계약을 성립할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "계약 대기 주문만 계약을 성립할 수 있습니다.");
         }
         requireValidClock(at, "Invalid contract signing clock");
         status = OrderStatus.AWAITING_PAYMENT;
@@ -211,7 +211,7 @@ public class Order {
 
     private void requireRequested(LocalDateTime now) {
         if (status != OrderStatus.REQUESTED) {
-            throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "수락·거절 가능한 주문 상태가 아닙니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "수락·거절 가능한 주문 상태가 아닙니다.");
         }
         requireValidClock(now, "Invalid order decision clock");
     }
@@ -226,7 +226,7 @@ public class Order {
 
     public void confirm(LocalDateTime at) {
         if (status != OrderStatus.AWAITING_CONFIRMATION)
-            throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "검수 대기 주문만 구매 확정할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "검수 대기 주문만 구매 확정할 수 있습니다.");
         requireValidClock(at, "Invalid confirmation clock");
         status = OrderStatus.COMPLETED;
         completedAt = at;
@@ -235,7 +235,7 @@ public class Order {
 
     public void cancel(LocalDateTime at) {
         if (status == OrderStatus.COMPLETED || status == OrderStatus.REJECTED || status == OrderStatus.CANCELLED)
-            throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "취소할 수 없는 주문입니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "취소할 수 없는 주문입니다.");
         requireValidClock(at, "Invalid cancellation clock");
         status = OrderStatus.CANCELLED;
         cancelledAt = at;
@@ -248,7 +248,7 @@ public class Order {
 
     public void pay(LocalDateTime at) {
         if (status != OrderStatus.AWAITING_PAYMENT)
-            throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "결제 대기 주문만 결제할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "결제 대기 주문만 결제할 수 있습니다.");
         requireValidClock(at, "Invalid payment clock");
         var due = at.plusDays(durationDaysSnapshot);
         if (due.getYear() > 9999) throw new IllegalStateException("Payment due date outside database range");
@@ -269,7 +269,7 @@ public class Order {
 
     public void requestRevision(LocalDateTime at) {
         if (status != OrderStatus.AWAITING_CONFIRMATION) {
-            throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "납품 확인 대기 주문만 수정 요청할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "납품 확인 대기 주문만 수정 요청할 수 있습니다.");
         }
         requireValidClock(at, "Invalid revision clock");
         status = OrderStatus.REVISION_IN_PROGRESS;
@@ -278,8 +278,7 @@ public class Order {
 
     public void deliver(LocalDateTime at) {
         if (status != OrderStatus.IN_PROGRESS && status != OrderStatus.REVISION_IN_PROGRESS) {
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "DELIVERY_SEQUENCE_CONFLICT", "현재 상태에서 제출할 수 없는 납품 회차입니다.");
+            throw new BusinessException(ErrorCode.DELIVERY_SEQUENCE_CONFLICT, "현재 상태에서 제출할 수 없는 납품 회차입니다.");
         }
         requireValidClock(at, "Invalid delivery clock");
         status = OrderStatus.AWAITING_CONFIRMATION;

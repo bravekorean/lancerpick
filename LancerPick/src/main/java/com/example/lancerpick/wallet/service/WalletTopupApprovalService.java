@@ -1,6 +1,7 @@
 package com.example.lancerpick.wallet.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.wallet.dto.WalletTopupResponse;
 import com.example.lancerpick.wallet.entity.WalletTopupStatus;
 import com.example.lancerpick.wallet.gateway.TossGatewayException;
@@ -10,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +39,7 @@ public class WalletTopupApprovalService {
         try {
             attempt = transactions.prepare(memberId, id, paymentKey, orderId, amount);
         } catch (DataIntegrityViolationException exception) {
-            throw new BusinessException(HttpStatus.CONFLICT, "TOPUP_PAYMENT_KEY_CONFLICT", "기존 결제 정보와 충돌합니다.");
+            throw new BusinessException(ErrorCode.TOPUP_PAYMENT_KEY_CONFLICT, "기존 결제 정보와 충돌합니다.");
         }
         if (!attempt.execute()) return topups.get(memberId, id);
         Payment payment;

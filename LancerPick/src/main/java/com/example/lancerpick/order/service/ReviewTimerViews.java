@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
 import com.example.lancerpick.order.dto.ReviewTimerResponse;
 import com.example.lancerpick.order.entity.CancellationRequestStatus;
@@ -16,7 +17,6 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
@@ -107,6 +107,6 @@ public class ReviewTimerViews {
     }
 
     private static BusinessException integrity() {
-        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "검수 타이머 기록을 확인해야 합니다.");
+        return new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "검수 타이머 기록을 확인해야 합니다.");
     }
 }

@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.entity;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,7 +11,6 @@ import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import org.springframework.data.domain.Persistable;
-import org.springframework.http.HttpStatus;
 
 /** 상품 변경과 관계없이 주문 당시 상품·거래 조건을 보존한다. */
 @lombok.Getter
@@ -76,11 +76,11 @@ public class OrderSnapshot implements Persistable<Long> {
             String termsSnapshot,
             String requirements) {
         if (orderId == null || orderId <= 0) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 ID는 양수여야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 ID는 양수여야 합니다.");
         }
 
         if (productVersionSnapshot == null || productVersionSnapshot < 0) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "상품 버전은 0 이상이어야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "상품 버전은 0 이상이어야 합니다.");
         }
         OrderSnapshot snapshot = new OrderSnapshot();
 
@@ -118,7 +118,7 @@ public class OrderSnapshot implements Persistable<Long> {
 
     private static BusinessException invalidText(String fieldName, int maxLength) {
         return new BusinessException(
-                HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", fieldName + "은(는) 공백 정리 후 1~" + maxLength + "자여야 합니다.");
+                ErrorCode.VALIDATION_FAILED, fieldName + "은(는) 공백 정리 후 1~" + maxLength + "자여야 합니다.");
     }
 
     public Long getOrderId() {

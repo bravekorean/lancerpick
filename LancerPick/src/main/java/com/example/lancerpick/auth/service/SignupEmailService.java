@@ -7,6 +7,7 @@ import com.example.lancerpick.auth.mail.AccountMailDispatcher;
 import com.example.lancerpick.auth.mail.SignupEmailMailContent;
 import com.example.lancerpick.auth.repository.AccountChallengeRepository;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.dto.EmailRules;
 import com.example.lancerpick.member.repository.MemberRepository;
@@ -18,7 +19,6 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -138,11 +138,10 @@ public class SignupEmailService {
     /** 내부 원인은 안전한 코드로 로그에만 남기고(토큰 X), 응답은 하나로 통일한다. */
     private static BusinessException rejected(String reason, Long challengeId) {
         log.info("signup email verification rejected reason={} challengeId={}", reason, challengeId);
-        return new BusinessException(
-                HttpStatus.BAD_REQUEST, "SIGNUP_EMAIL_TOKEN_INVALID", "유효하지 않거나 만료된 인증 링크입니다. 인증 메일을 다시 요청해 주세요.");
+        return new BusinessException(ErrorCode.SIGNUP_EMAIL_TOKEN_INVALID, "유효하지 않거나 만료된 인증 링크입니다. 인증 메일을 다시 요청해 주세요.");
     }
 
     private static BusinessException invalidEmail() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력값을 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "입력값을 확인해 주세요.");
     }
 }

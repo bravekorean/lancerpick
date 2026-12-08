@@ -1,6 +1,7 @@
 package com.example.lancerpick.product.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.order.service.NewOrderPolicy;
@@ -10,7 +11,6 @@ import com.example.lancerpick.product.dto.ProductSummaryResponse;
 import com.example.lancerpick.product.repository.ProductSearchQueries;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,7 +62,7 @@ public class ProductSearchService {
         }
         if (id <= 0) throw invalid("상품 번호는 양의 정수여야 합니다.");
         return queries.findPublicDetail(id, NewOrderPolicy.minimumAmount(newOrderPolicy.current()))
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "상품을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "상품을 찾을 수 없습니다."));
     }
 
     private static void validatePage(int page, int size) {
@@ -112,6 +112,6 @@ public class ProductSearchService {
     }
 
     private static BusinessException invalid(String message) {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message);
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, message);
     }
 }

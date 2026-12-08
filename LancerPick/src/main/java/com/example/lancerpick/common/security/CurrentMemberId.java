@@ -1,7 +1,7 @@
 package com.example.lancerpick.common.security;
 
 import com.example.lancerpick.common.exception.BusinessException;
-import org.springframework.http.HttpStatus;
+import com.example.lancerpick.common.exception.ErrorCode;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -22,6 +22,6 @@ public class CurrentMemberId {
     }
 
     private static BusinessException authenticationRequired() {
-        return new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다.");
+        return new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
     }
 }

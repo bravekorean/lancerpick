@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.entity.SanctionKind;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
 import com.example.lancerpick.order.entity.Order;
@@ -115,6 +116,6 @@ class OrderCommandLocksTests {
     }
 
     private static BusinessException custom() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "custom");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "custom");
     }
 }

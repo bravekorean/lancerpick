@@ -7,6 +7,7 @@ import com.example.lancerpick.admin.dto.UpdateProductVisibilityRequest;
 import com.example.lancerpick.admin.repository.AdminProductQueries;
 import com.example.lancerpick.admin.repository.AdminProductQueries.ProductFilter;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.common.web.PageResponse;
@@ -14,7 +15,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,10 +72,9 @@ public class AdminProductService {
         boolean hidden = request.hidden();
 
         String role = queries.findMemberRole(adminId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
         if (!"ADMIN".equals(role)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "접근 권한이 없습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "접근 권한이 없습니다.");
         }
 
         var current = queries.lockVisibility(productId).orElseThrow(AdminProductService::productNotFound);
@@ -151,15 +150,14 @@ public class AdminProductService {
     }
 
     private static BusinessException invalid(String message) {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message);
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, message);
     }
 
     private static BusinessException productNotFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "상품을 찾을 수 없습니다.");
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "상품을 찾을 수 없습니다.");
     }
 
     private static BusinessException versionConflict() {
-        return new BusinessException(
-                HttpStatus.CONFLICT, "PRODUCT_VERSION_CONFLICT", "상품 정보가 변경되었습니다. 최신 상태를 다시 확인해 주세요.");
+        return new BusinessException(ErrorCode.PRODUCT_VERSION_CONFLICT, "상품 정보가 변경되었습니다. 최신 상태를 다시 확인해 주세요.");
     }
 }

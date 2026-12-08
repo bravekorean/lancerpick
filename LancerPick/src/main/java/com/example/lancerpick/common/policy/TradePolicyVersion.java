@@ -1,7 +1,7 @@
 package com.example.lancerpick.common.policy;
 
 import com.example.lancerpick.common.exception.BusinessException;
-import org.springframework.http.HttpStatus;
+import com.example.lancerpick.common.exception.ErrorCode;
 
 /** Persisted identifiers are shared by orders, payments and API responses. */
 public enum TradePolicyVersion {
@@ -23,15 +23,13 @@ public enum TradePolicyVersion {
      */
     public static void requireFulfillmentCommand(String policy) {
         if (!LEGACY_V1.name().equals(policy) && !isFullFunding(policy)) {
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "ORDER_POLICY_NOT_READY", "계약 주문의 전용 처리 경로가 아직 준비되지 않았습니다.");
+            throw new BusinessException(ErrorCode.ORDER_POLICY_NOT_READY, "계약 주문의 전용 처리 경로가 아직 준비되지 않았습니다.");
         }
     }
 
     public static void requireLegacyCommand(String policy) {
         if (!LEGACY_V1.name().equals(policy)) {
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "ORDER_POLICY_NOT_READY", "계약 주문의 전용 처리 경로가 아직 준비되지 않았습니다.");
+            throw new BusinessException(ErrorCode.ORDER_POLICY_NOT_READY, "계약 주문의 전용 처리 경로가 아직 준비되지 않았습니다.");
         }
     }
 }

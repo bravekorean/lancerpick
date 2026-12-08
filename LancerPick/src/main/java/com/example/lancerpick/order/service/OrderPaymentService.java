@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.notification.service.OrderEventPublisher;
@@ -17,7 +18,6 @@ import com.example.lancerpick.wallet.repository.WalletEntryRepository;
 import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,17 +65,15 @@ public class OrderPaymentService {
         if (order.isFullFunding()) {
             return fullFunding.payLocked(memberId, order);
         }
-        if (!order.getBuyerId().equals(memberId))
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "구매자만 결제할 수 있습니다.");
+        if (!order.getBuyerId().equals(memberId)) throw new BusinessException(ErrorCode.FORBIDDEN, "구매자만 결제할 수 있습니다.");
         if (!TradePolicyVersion.LEGACY_V1.name().equals(order.getPolicyVersion())) {
-            throw new BusinessException(
-                    HttpStatus.CONFLICT, "CONTRACT_PAYMENT_NOT_READY", "계약 주문의 결제 기능이 아직 준비되지 않았습니다.");
+            throw new BusinessException(ErrorCode.CONTRACT_PAYMENT_NOT_READY, "계약 주문의 결제 기능이 아직 준비되지 않았습니다.");
         }
         var existing = payments.findByOrderId(orderId);
         if (existing.isPresent()) {
             var payment = existing.get();
             if (payment.status() == PaymentStatus.REFUNDED)
-                throw new BusinessException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_REFUNDED", "이미 환불된 결제입니다.");
+                throw new BusinessException(ErrorCode.PAYMENT_ALREADY_REFUNDED, "이미 환불된 결제입니다.");
             if (payment.status() != PaymentStatus.PAID
                     || payment.amount() != order.getPriceAmount()
                     || !(order.getStatus().isWorkOpen() || order.getStatus() == OrderStatus.COMPLETED))
@@ -91,7 +89,7 @@ public class OrderPaymentService {
         }
         if (order.getStatus().isWorkOpen() || order.getStatus() == OrderStatus.COMPLETED) throw integrity();
         if (order.getStatus() != OrderStatus.AWAITING_PAYMENT)
-            throw new BusinessException(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "결제 대기 주문만 결제할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "결제 대기 주문만 결제할 수 있습니다.");
         var wallet = wallets.findByMemberIdForUpdate(memberId).orElseThrow(OrderPaymentService::integrity);
         var at = UtcTimes.nowMicros(clock);
         order.pay(at);
@@ -108,10 +106,10 @@ public class OrderPaymentService {
     }
 
     private static BusinessException invalid() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "주문 ID와 조건 동의를 확인해 주세요.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "주문 ID와 조건 동의를 확인해 주세요.");
     }
 
     private static BusinessException integrity() {
-        return new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "DATA_INTEGRITY_ERROR", "결제 기록을 확인해야 합니다.");
+        return new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "결제 기록을 확인해야 합니다.");
     }
 }

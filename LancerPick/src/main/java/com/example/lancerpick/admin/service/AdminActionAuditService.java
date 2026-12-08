@@ -6,6 +6,7 @@ import com.example.lancerpick.admin.entity.AdminActionLog;
 import com.example.lancerpick.admin.entity.AdminActionStatus;
 import com.example.lancerpick.admin.repository.AdminActionLogRepository;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import java.time.Clock;
 import java.time.Duration;
@@ -14,7 +15,6 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -95,7 +95,7 @@ public class AdminActionAuditService {
                 || requestKey == null
                 || normalized.isBlank()
                 || normalized.codePointCount(0, normalized.length()) > 1000) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ADMIN_ACTION", "재처리 요청과 사유를 확인해 주세요.");
+            throw new BusinessException(ErrorCode.INVALID_ADMIN_ACTION, "재처리 요청과 사유를 확인해 주세요.");
         }
         try {
             return transaction.execute(ignored -> request(adminId, action, targetId, normalized, requestKey));
@@ -112,7 +112,7 @@ public class AdminActionAuditService {
         if (replay.isPresent()) {
             var log = replay.get();
             if (!log.matches(action, targetId, reason))
-                throw conflict("ADMIN_ACTION_REQUEST_CONFLICT", "같은 요청 키에 다른 재처리 조건을 사용할 수 없습니다.");
+                throw new BusinessException(ErrorCode.ADMIN_ACTION_REQUEST_CONFLICT, "같은 요청 키에 다른 재처리 조건을 사용할 수 없습니다.");
             return new BeginResult(AdminActionReceipt.from(log), false);
         }
         LocalDateTime now = now();
@@ -123,10 +123,12 @@ public class AdminActionAuditService {
             // 최초 replay 조회 이후 다른 요청이 커밋했을 수도 있다(READ_COMMITTED).
             if (log.getAdminId() == adminId && log.getRequestKey().equals(requestKey.toString())) {
                 if (!log.matches(action, targetId, reason))
-                    throw conflict("ADMIN_ACTION_REQUEST_CONFLICT", "같은 요청 키에 다른 재처리 조건을 사용할 수 없습니다.");
+                    throw new BusinessException(
+                            ErrorCode.ADMIN_ACTION_REQUEST_CONFLICT, "같은 요청 키에 다른 재처리 조건을 사용할 수 없습니다.");
                 return new BeginResult(AdminActionReceipt.from(log), false);
             }
-            if (log.getLeaseUntil().isAfter(now)) throw conflict("ADMIN_ACTION_IN_PROGRESS", "진행 중인 재처리 요청이 있습니다.");
+            if (log.getLeaseUntil().isAfter(now))
+                throw new BusinessException(ErrorCode.ADMIN_ACTION_IN_PROGRESS, "진행 중인 재처리 요청이 있습니다.");
             log.complete(AdminActionStatus.UNKNOWN, "LEASE_EXPIRED", now);
             logs.flush(); // 생성 열 UNIQUE를 먼저 해제한 뒤 새 요청을 삽입한다.
         }
@@ -141,8 +143,8 @@ public class AdminActionAuditService {
         if (outcome == null) throw new IllegalArgumentException("Outcome is required");
         return transaction.execute(ignored -> {
             var log = logs.findByIdForUpdate(logId)
-                    .orElseThrow(() -> new BusinessException(
-                            HttpStatus.NOT_FOUND, "ADMIN_ACTION_NOT_FOUND", "관리자 작업 이력을 찾을 수 없습니다."));
+                    .orElseThrow(
+                            () -> new BusinessException(ErrorCode.ADMIN_ACTION_NOT_FOUND, "관리자 작업 이력을 찾을 수 없습니다."));
             log.complete(outcome.status, outcome.name(), now());
             return AdminActionReceipt.from(log);
         });
@@ -152,16 +154,12 @@ public class AdminActionAuditService {
         return transaction.execute(ignored -> {
             authorization.lockAdmin(adminId);
             return AdminActionReceipt.from(logs.findById(logId)
-                    .orElseThrow(() -> new BusinessException(
-                            HttpStatus.NOT_FOUND, "ADMIN_ACTION_NOT_FOUND", "관리자 작업 이력을 찾을 수 없습니다.")));
+                    .orElseThrow(
+                            () -> new BusinessException(ErrorCode.ADMIN_ACTION_NOT_FOUND, "관리자 작업 이력을 찾을 수 없습니다.")));
         });
     }
 
     private LocalDateTime now() {
         return UtcTimes.nowMicros(clock);
-    }
-
-    private BusinessException conflict(String code, String message) {
-        return new BusinessException(HttpStatus.CONFLICT, code, message);
     }
 }

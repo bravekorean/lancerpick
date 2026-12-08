@@ -2,6 +2,7 @@ package com.example.lancerpick.auth.service;
 
 import com.example.lancerpick.auth.dto.LoginRequest;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.security.LoginMember;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.member.dto.MemberResponse;
@@ -13,7 +14,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -70,7 +70,7 @@ public class AuthService {
         }
 
         if (sanctions.restriction(member.getId()).securityLocked()) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "MEMBER_LOCKED", "보안 잠금 중인 계정입니다.");
+            throw new BusinessException(ErrorCode.MEMBER_LOCKED, "보안 잠금 중인 계정입니다.");
         }
 
         // 응답에 필요한 DB 조회는 세션을 바꾸기 전에 끝낸다.
@@ -110,6 +110,6 @@ public class AuthService {
 
     private static BusinessException invalidCredentials() {
         // 이메일 없음·비밀번호 불일치를 구분하지 않는다(가입 여부 노출 방지).
-        return new BusinessException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "이메일 또는 비밀번호가 올바르지 않습니다.");
+        return new BusinessException(ErrorCode.INVALID_CREDENTIALS, "이메일 또는 비밀번호가 올바르지 않습니다.");
     }
 }

@@ -1,6 +1,7 @@
 package com.example.lancerpick.inquiry.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.inquiry.dto.InquiryResponse;
@@ -14,7 +15,6 @@ import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.Clock;
 import java.util.Set;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,23 +62,23 @@ public class InquiryService {
         try {
             subject = SupportInquiry.subject(rawSubject);
         } catch (IllegalArgumentException e) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "문의 제목은 공백 정리 후 1~150자여야 합니다.");
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "문의 제목은 공백 정리 후 1~150자여야 합니다.");
         }
         var order = locks.lockParticipantOrder(memberId, orderId);
         if (order.getBuyerId() != memberId)
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "구매자만 관리자 취소 검토를 요청할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "구매자만 관리자 취소 검토를 요청할 수 있습니다.");
         var request = requests.findById(cancellationRequestId)
                 .filter(candidate -> candidate.getOrderId() == orderId)
-                .orElseThrow(
-                        () -> new BusinessException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "취소 요청을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "취소 요청을 찾을 수 없습니다."));
         // 재전송(버튼 두 번 누름·응답 유실): 이미 열린 문의가 있으면 새로 만들지 않고 그대로 돌려준다.
         var existing = queries.findOpenCancellationReview(cancellationRequestId);
         if (existing.isPresent()) return new Submitted(InquiryResponse.from(existing.get()), false);
         if (request.getStatus() != CancellationRequestStatus.PENDING)
-            throw conflict("REQUEST_ALREADY_RESOLVED", "이미 처리된 취소 요청입니다. 주문 상세를 다시 확인해 주세요.");
-        if (!order.isFullFunding()) throw conflict("ORDER_POLICY_NOT_READY", "결제 금액 보관 정책 주문만 관리자 취소 검토를 요청할 수 있습니다.");
+            throw new BusinessException(ErrorCode.REQUEST_ALREADY_RESOLVED, "이미 처리된 취소 요청입니다. 주문 상세를 다시 확인해 주세요.");
+        if (!order.isFullFunding())
+            throw new BusinessException(ErrorCode.ORDER_POLICY_NOT_READY, "결제 금액 보관 정책 주문만 관리자 취소 검토를 요청할 수 있습니다.");
         if (order.getPaidAt() == null || !PAID_OPEN.contains(order.getStatus()))
-            throw conflict("ORDER_STATE_CONFLICT", "결제 후 진행 중인 주문만 관리자 취소 검토를 요청할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "결제 후 진행 중인 주문만 관리자 취소 검토를 요청할 수 있습니다.");
         var saved = inquiries.saveAndFlush(SupportInquiry.cancellationReview(
                 memberId, orderId, cancellationRequestId, subject, UtcTimes.nowMicros(clock)));
         return new Submitted(InquiryResponse.from(saved), true);
@@ -94,9 +94,5 @@ public class InquiryService {
                         .map(InquiryResponse::from)
                         .toList();
         return new PageResponse<>(items, page, size, total, (int) ((total + size - 1) / size));
-    }
-
-    private static BusinessException conflict(String code, String message) {
-        return new BusinessException(HttpStatus.CONFLICT, code, message);
     }
 }

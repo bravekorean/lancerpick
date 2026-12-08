@@ -26,6 +26,7 @@ import com.example.lancerpick.admin.repository.AdminActionLogRepository;
 import com.example.lancerpick.admin.service.AdminContractPdfQueryService;
 import com.example.lancerpick.admin.service.AdminReprocessingService;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.security.AuthenticatedMember;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
@@ -258,7 +259,7 @@ class AdminReprocessingApiIntegrationTests {
     @Test
     void missingContractStopsBeforeAnyAuditRequest() throws Exception {
         when(pdfs.inspect(admin, 56L, null))
-                .thenThrow(new BusinessException(HttpStatus.NOT_FOUND, "CONTRACT_NOT_FOUND", "계약을 찾을 수 없습니다."));
+                .thenThrow(new BusinessException(ErrorCode.CONTRACT_NOT_FOUND, "계약을 찾을 수 없습니다."));
         mvc.perform(post("/api/admin/orders/56/contract-pdf/regenerate")
                         .with(csrf())
                         .with(authentication(auth(admin, "ADMIN")))

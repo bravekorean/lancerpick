@@ -1,6 +1,7 @@
 package com.example.lancerpick.order.dto;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.json.StrictJson;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.text.UuidText;
@@ -8,7 +9,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 public record CreateOrderRequest(
@@ -42,13 +42,12 @@ public record CreateOrderRequest(
     }
 
     private BusinessException invalidProductId() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "상품 ID는 양의 정수 범위여야 합니다.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "상품 ID는 양의 정수 범위여야 합니다.");
     }
 
     public UUID requestKeyAsUuid() {
         return UuidText.parse(requestKey)
-                .orElseThrow(() ->
-                        new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "요청 키는 UUID 형식이어야 합니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_FAILED, "요청 키는 UUID 형식이어야 합니다."));
     }
 
     public String normalizedRequirements() {
@@ -67,6 +66,6 @@ public record CreateOrderRequest(
     }
 
     private BusinessException invalidRequirements() {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "요구사항은 공백 정리 후 1~5,000자여야 합니다.");
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "요구사항은 공백 정리 후 1~5,000자여야 합니다.");
     }
 }

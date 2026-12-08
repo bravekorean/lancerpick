@@ -3,6 +3,7 @@ package com.example.lancerpick.admin.service;
 import com.example.lancerpick.admin.entity.AdminAction;
 import com.example.lancerpick.admin.service.AdminActionAuditService.Outcome;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.wallet.service.TopupRecoveryJobService;
 import org.springframework.batch.core.job.parameters.InvalidJobParametersException;
 import org.springframework.batch.core.launch.JobExecutionAlreadyRunningException;
@@ -10,7 +11,6 @@ import org.springframework.batch.core.launch.JobInstanceAlreadyCompleteException
 import org.springframework.batch.core.launch.JobRestartException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -48,7 +48,7 @@ public class AdminBatchRestartService {
         transaction.executeWithoutResult(ignored -> {
             guard.require(adminId, logId, AdminAction.TOPUP_RECOVERY_RESTART, executionId);
             if (!finance.recoveryJob(adminId, executionId).restart().eligible())
-                throw new BusinessException(HttpStatus.CONFLICT, "ADMIN_ACTION_NOT_ELIGIBLE", "현재 재시작할 수 없는 작업입니다.");
+                throw new BusinessException(ErrorCode.ADMIN_ACTION_NOT_ELIGIBLE, "현재 재시작할 수 없는 작업입니다.");
         });
         var service = jobs.getIfAvailable();
         if (service == null) return Outcome.BATCH_RESTART_REJECTED;
@@ -66,8 +66,7 @@ public class AdminBatchRestartService {
         transaction.executeWithoutResult(ignored -> {
             guard.require(adminId, logId, AdminAction.TOPUP_RECOVERY_RECOVER_RESTART, executionId);
             if (!finance.recoveryJob(adminId, executionId).recoverRestart().eligible())
-                throw new BusinessException(
-                        HttpStatus.CONFLICT, "ADMIN_ACTION_NOT_ELIGIBLE", "현재 정리할 수 있는 중단 실행이 아닙니다.");
+                throw new BusinessException(ErrorCode.ADMIN_ACTION_NOT_ELIGIBLE, "현재 정리할 수 있는 중단 실행이 아닙니다.");
         });
         try {
             service.recoverInterrupted(executionId, checked);

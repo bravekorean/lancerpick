@@ -1,6 +1,7 @@
 package com.example.lancerpick.review.service;
 
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.common.web.PageResponse;
@@ -14,7 +15,6 @@ import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,17 +44,17 @@ public class ReviewService {
         }
         // 기존 주문 명령과 같은 회원 공유 잠금 → 주문 배타 잠금 순서. 동시 후기 쓰기를 직렬화한다.
         var actor = orders.findActorForShare(memberId)
-                .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다."));
         var order = orders.findForDecision(orderId, memberId)
-                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "주문을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다."));
         if (!order.getBuyerId().equals(memberId)) {
-            throw error(HttpStatus.FORBIDDEN, "FORBIDDEN", "구매자만 후기를 작성할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "구매자만 후기를 작성할 수 있습니다.");
         }
         if (order.getStatus() != OrderStatus.COMPLETED) {
-            throw error(HttpStatus.CONFLICT, "ORDER_STATE_CONFLICT", "구매 확정된 주문에만 후기를 작성할 수 있습니다.");
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "구매 확정된 주문에만 후기를 작성할 수 있습니다.");
         }
         if (reviews.existsByOrderId(orderId)) {
-            throw error(HttpStatus.CONFLICT, "REVIEW_ALREADY_EXISTS", "이미 작성한 후기가 있습니다.");
+            throw new BusinessException(ErrorCode.REVIEW_ALREADY_EXISTS, "이미 작성한 후기가 있습니다.");
         }
         var now = UtcTimes.nowMicros(clock);
         var review = reviews.saveAndFlush(Review.create(orderId, request.rating(), content, now));
@@ -75,7 +75,7 @@ public class ReviewService {
         }
         Integer rating = ratingParam == null ? null : Integer.valueOf(ratingParam);
         if (!queries.isPublicProduct(productId)) {
-            throw error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "상품을 찾을 수 없습니다.");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "상품을 찾을 수 없습니다.");
         }
         var counts = queries.countByRating(productId);
         long reviewCount = counts.values().stream().mapToLong(Long::longValue).sum();
@@ -112,10 +112,6 @@ public class ReviewService {
     }
 
     private static BusinessException invalid() {
-        return error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "입력값을 확인해 주세요.");
-    }
-
-    private static BusinessException error(HttpStatus status, String code, String message) {
-        return new BusinessException(status, code, message);
+        return new BusinessException(ErrorCode.VALIDATION_FAILED, "입력값을 확인해 주세요.");
     }
 }
