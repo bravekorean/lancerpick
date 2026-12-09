@@ -21,14 +21,15 @@ export function useOrders(filters: OrderListFilters) {
   })
 }
 
-export function useOrder(id: string) {
+/** live가 false면(예: 최소화된 채팅 도크) 주기 조회를 하지 않는다. */
+export function useOrder(id: string, live = true) {
   return useQuery({
     queryKey: ['wallet', 'order', id],
     queryFn: ({ signal }) => getOrder(id, signal),
     retry: false,
     gcTime: 0,
     // 상대방의 수락·계약 서명·납품 등이 새로고침 없이 반영되도록 화면을 보는 동안 다시 조회한다.
-    refetchInterval: LIVE_REFRESH_MS,
+    refetchInterval: orderRefetchInterval(live),
     refetchIntervalInBackground: false,
   })
 }
@@ -65,4 +66,9 @@ export function useReviewTimer(id: string) {
     refetchInterval: (query) => reviewTimerRefetchInterval(query.state.data, !!query.state.error),
     refetchIntervalInBackground: false,
   })
+}
+
+/** 주문 상세 주기 조회 간격. 최소화된 채팅 도크처럼 보이지 않는 곳에서는 끈다. */
+export function orderRefetchInterval(live: boolean): number | false {
+  return live ? LIVE_REFRESH_MS : false
 }
