@@ -12,7 +12,7 @@ import com.example.lancerpick.auth.mail.AccountMailSender;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
-/** DB 없이 확인: C3 메일 발송기가 없는 기본 상태에서도 예외 없이 FAILED(MAIL_NOT_CONFIGURED)만 기록한다. */
+/** DB 없이 확인: 계정 메일 발송기가 없는 기본 상태에서도 예외 없이 FAILED(MAIL_NOT_CONFIGURED)만 기록한다. */
 class AccountMailDispatcherTests {
     private static final AccountMail MAIL = new AccountMail(7L, "a@example.com", "subject", "body");
 

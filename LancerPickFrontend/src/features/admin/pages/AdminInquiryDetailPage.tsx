@@ -200,7 +200,7 @@ function InquirySummary({ inquiry, refreshing }: { inquiry: AdminInquiryDetail; 
  * - 자동으로 다시 보내지 않는다(retry: false). 같은 결정을 다시 보내도 서버가 같은 결과를 돌려준다.
  * - 409(판매자가 먼저 처리·다른 관리자가 다른 결정 등): 서버 안내를 보여 주고 최신 문의를 다시 불러온다.
  * - 통신 오류·5xx: 서버가 처리했을 수 있어 실패로 단정하지 않고 다시 조회한다.
- * - 계정 경계: 클릭 때 계정을 잡아 두고, 전송 직전·응답 후에 같은 계정일 때만 보내고 반영한다(#131 공통 방식).
+ * - 계정 경계: 클릭 때 계정을 잡아 두고, 전송 직전·응답 후에 같은 계정일 때만 보내고 반영한다(captureAccountScope 공통 방식).
  */
 function DecisionForm({ inquiry }: { inquiry: AdminInquiryDetail }) {
   const client = useQueryClient()
