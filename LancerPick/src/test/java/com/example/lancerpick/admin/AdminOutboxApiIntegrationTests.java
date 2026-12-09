@@ -30,7 +30,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * K6 관리자 알림 처리 실패 조회. 실제 Security 필터·MySQL로 권한(현재 DB 역할)·조건(FAILED/RETRYING/주문 번호)·
+ * 관리자 알림 처리 실패 조회. 실제 Security 필터·MySQL로 권한(현재 DB 역할)·조건(FAILED/RETRYING/주문 번호)·
  * no-store·페이로드 비노출과 조회가 이벤트 상태를 바꾸지 않음을 본다. 테스트 프로필은 처리 스케줄러가 꺼져 있다.
  */
 @IntegrationTest

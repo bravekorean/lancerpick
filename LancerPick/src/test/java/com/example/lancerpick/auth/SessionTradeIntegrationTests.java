@@ -36,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * 회원가입·로그인·CSRF API가 발급한 실제 HttpSession으로 거래를 진행한다.
  * 테스트 principal·WithMockUser·csrf() 후처리기를 사용하지 않는다.
- * 상품 등록은 담당 범위 밖이므로 상품·카테고리·판매자 프로필만 SQL fixture로 준비한다.
+ * 상품 등록은 이 테스트의 범위 밖이므로 상품·카테고리·판매자 프로필만 SQL fixture로 준비한다.
  */
 @IntegrationTest
 @AutoConfigureMockMvc

@@ -54,7 +54,7 @@ class DefaultCatalogApiTests extends CommonApiTests {
 
     @MockitoBean
     com.example.lancerpick.admin.service.AdminReprocessingService adminReprocessingService;
-    // K6의 실제 감사 트랜잭션은 AdminActionAuditIntegrationTests에서 MySQL로 검사한다.
+    // 관리자 재처리의 실제 감사 트랜잭션은 AdminActionAuditIntegrationTests에서 MySQL로 검사한다.
     @MockitoBean
     com.example.lancerpick.admin.service.AdminActionAuditService adminActionAuditService;
 
