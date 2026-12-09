@@ -5,7 +5,7 @@ import com.example.lancerpick.common.json.StrictJson;
 import java.time.OffsetDateTime;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
-/** 관리자 타이머 해제(K5) 요청·조회 응답. ID는 JSON 문자열, 시각은 UTC다. */
+/** 관리자 타이머 해제 요청·조회 응답. ID는 JSON 문자열, 시각은 UTC다. */
 public final class AdminReviewTimerResponses {
     private AdminReviewTimerResponses() {}
 

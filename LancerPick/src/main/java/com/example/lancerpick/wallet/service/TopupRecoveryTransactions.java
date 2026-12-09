@@ -10,14 +10,12 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 충전 잠금 아래 처리권을 확인하고 기존 지급 트랜잭션을 재사용한다. 외부 통신은 하지 않는다. */
 @Service
-@Profile("!demo")
 @ConditionalOnProperty(name = "lancerpick.wallet.topup-recovery.enabled", havingValue = "true")
 @RequiredArgsConstructor
 @Transactional(isolation = Isolation.READ_COMMITTED)

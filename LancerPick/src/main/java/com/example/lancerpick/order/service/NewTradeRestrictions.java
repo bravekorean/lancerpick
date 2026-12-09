@@ -4,17 +4,15 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 일반 이용 제한·보안 잠금 회원의 새 거래 시작 차단(U7). 주문 생성과 판매자 수락만 막고, 이미 성립한 거래의 처리 명령은 막지 않는다.
+ * 일반 이용 제한·보안 잠금 회원의 새 거래 시작 차단. 주문 생성과 판매자 수락만 막고, 이미 성립한 거래의 처리 명령은 막지 않는다.
  * 호출자는 해당 회원을 이미 잠근 READ_COMMITTED 트랜잭션 안에서 부른다(제재 적용의 회원 배타 잠금과 직렬화).
  */
 @Component
-@Profile("!demo")
 @Transactional(propagation = Propagation.MANDATORY)
 @RequiredArgsConstructor
 public class NewTradeRestrictions {

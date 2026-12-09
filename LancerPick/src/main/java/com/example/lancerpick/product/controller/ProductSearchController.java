@@ -6,7 +6,6 @@ import com.example.lancerpick.product.dto.ProductSearchOptions;
 import com.example.lancerpick.product.dto.ProductSummaryResponse;
 import com.example.lancerpick.product.service.ProductSearchService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/products")
-@Profile("!demo")
 @RequiredArgsConstructor
 public class ProductSearchController {
 

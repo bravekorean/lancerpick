@@ -6,13 +6,11 @@ import com.example.lancerpick.contract.service.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/orders/{orderId}/contract")
 @RequiredArgsConstructor
 public class ContractCommandController {

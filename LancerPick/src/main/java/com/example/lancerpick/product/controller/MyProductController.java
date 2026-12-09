@@ -5,7 +5,6 @@ import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.product.dto.OwnedProductSummaryResponse;
 import com.example.lancerpick.product.service.MyProductService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -15,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/me/products")
 @RequiredArgsConstructor
 public class MyProductController {

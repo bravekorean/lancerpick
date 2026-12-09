@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -26,7 +25,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** Own short member transaction; called by admin HTTP without an enclosing order/wallet transaction. */
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 public class MemberSanctionCommandService {
     private final MemberRepository members;

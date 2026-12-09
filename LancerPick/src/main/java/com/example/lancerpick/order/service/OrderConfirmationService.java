@@ -18,13 +18,11 @@ import com.example.lancerpick.settlement.entity.Settlement;
 import com.example.lancerpick.settlement.repository.SettlementRepository;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class OrderConfirmationService {
     private final OrderCommandLocks locks;
@@ -35,7 +33,7 @@ public class OrderConfirmationService {
     private final SettlementRepository settlements;
     private final CancellationRequestRepository requests;
     private final Clock clock;
-    private final FullFundingService fullFunding;
+    private final FullFundingConfirmationService fullFunding;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderDetailResponse confirm(long memberId, String id) {
@@ -48,7 +46,7 @@ public class OrderConfirmationService {
         TradePolicyVersion.requireLegacyCommand(order.getPolicyVersion());
         if (!order.getBuyerId().equals(memberId))
             throw new BusinessException(ErrorCode.FORBIDDEN, "구매자만 구매 확정할 수 있습니다.");
-        // V3는 FullFundingService.confirm이 같은 검사를 한다(직접 호출도 보호).
+        // V3는 FullFundingConfirmationService.confirm이 같은 검사를 한다(직접 호출도 보호).
         locks.requireNotSecurityLocked(memberId);
         boolean completed = order.getStatus() == OrderStatus.COMPLETED;
         if (!completed && order.getStatus() != OrderStatus.AWAITING_CONFIRMATION)

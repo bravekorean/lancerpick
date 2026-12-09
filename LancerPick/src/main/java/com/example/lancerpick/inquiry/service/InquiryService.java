@@ -15,19 +15,17 @@ import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.Clock;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 구매자 운영 문의(K4). 판매자가 대기 중인 취소 요청에 응답하지 않을 때 구매자가 관리자 검토를 요청한다.
+ * 구매자 운영 문의. 판매자가 대기 중인 취소 요청에 응답하지 않을 때 구매자가 관리자 검토를 요청한다.
  *
  * <p>잠금 순서는 관리자 승인/거절(`AdminCancellationReviewService`)과 같다: 실행 회원 공유 잠금 → 주문 배타 잠금 → (문의 저장). 같은
  * 취소 요청의 열린 문의 확인과 저장을 주문 잠금 아래에서 하므로 DB UNIQUE 없이도 동시 요청이 문의를 두 개 만들지 않는다.
  */
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class InquiryService {
     /** 관리자 취소 검토 대상과 같은 범위: V3 결제 후 아직 끝나지 않은 주문. */

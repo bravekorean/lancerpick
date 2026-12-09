@@ -88,4 +88,36 @@ class OrderAllowedActionsTests {
         assertThat(OrderAllowedActions.actions("LEGACY_V1", "COMPLETED", true, null, List.of(), review))
                 .isEmpty();
     }
+
+    /** V3는 결제 뒤 V1과 같은 표를 쓰되 판매자의 직접 취소만 없다(구매자 취소 요청 승인으로만 환불). */
+    @ParameterizedTest
+    @CsvSource({
+        "AWAITING_PAYMENT,true,false,PAY CANCEL,PAY CANCEL",
+        "AWAITING_PAYMENT,false,false,CANCEL,CANCEL",
+        "REQUESTED,false,false,ACCEPT REJECT,ACCEPT REJECT",
+        "IN_PROGRESS,false,false,CANCEL DELIVER,DELIVER",
+        "IN_PROGRESS,false,true,CANCEL APPROVE_CANCELLATION REJECT_CANCELLATION,APPROVE_CANCELLATION REJECT_CANCELLATION",
+        "AWAITING_CONFIRMATION,false,false,CANCEL,''",
+        "REVISION_IN_PROGRESS,false,false,CANCEL DELIVER,DELIVER",
+        "IN_PROGRESS,true,false,REQUEST_CANCELLATION,REQUEST_CANCELLATION",
+        "IN_PROGRESS,true,true,WITHDRAW_CANCELLATION,WITHDRAW_CANCELLATION",
+        "AWAITING_CONFIRMATION,true,false,REQUEST_CANCELLATION CONFIRM REQUEST_REVISION,REQUEST_CANCELLATION CONFIRM REQUEST_REVISION",
+        "COMPLETED,true,false,WRITE_REVIEW,WRITE_REVIEW",
+        "COMPLETED,false,false,'',''",
+        "CANCELLED,true,false,'',''"
+    })
+    void v3UsesV1PaidActionsWithoutSellerDirectCancel(
+            String status, boolean buyer, boolean pending, String v1Expected, String v3Expected) {
+        var cancellations = pending
+                ? List.of(new CancellationRequest("1", "2", "k", "r", "PENDING", null, null, null, null))
+                : List.<CancellationRequest>of();
+        assertThat(OrderAllowedActions.actions("LEGACY_V1", status, buyer, null, cancellations, null))
+                .isEqualTo(split(v1Expected));
+        assertThat(OrderAllowedActions.actions("CONTRACT_V3", status, buyer, null, cancellations, null))
+                .isEqualTo(split(v3Expected));
+    }
+
+    private static List<String> split(String value) {
+        return value.isBlank() ? List.of() : List.of(value.split(" "));
+    }
 }

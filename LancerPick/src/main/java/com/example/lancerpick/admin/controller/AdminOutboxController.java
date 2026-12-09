@@ -7,7 +7,6 @@ import com.example.lancerpick.common.web.PageResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -15,9 +14,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 관리자 알림 처리 실패 조회(K6). /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과한다. 조회 전용. */
+/** 관리자 알림 처리 실패 조회. /api/admin/** 는 SecurityConfig에서 ROLE_ADMIN만 통과한다. 조회 전용. */
 @RestController
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AdminOutboxController {
     private final AdminOutboxService outbox;

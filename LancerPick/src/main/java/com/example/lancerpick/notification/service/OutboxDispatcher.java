@@ -15,7 +15,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -31,7 +30,6 @@ import tools.jackson.databind.json.JsonMapper;
  * 같은 이벤트를 여러 처리기가 동시에 고르더라도 행 잠금 후 상태를 다시 확인하므로 한 번만 완료된다.
  */
 @Service
-@Profile("!demo")
 public class OutboxDispatcher {
     static final int MAX_ATTEMPTS = 5;
     private static final Logger log = LoggerFactory.getLogger(OutboxDispatcher.class);

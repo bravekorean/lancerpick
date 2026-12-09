@@ -24,7 +24,7 @@ export const jobTones: ToneMap = {
 }
 
 /**
- * 관리자 재처리 요청(K6) 상태. "처리됨"(SUCCEEDED)은 복구 작업 재시작처럼 접수만 뜻할 수 있어 완료(ok)로 칠하지 않는다.
+ * 관리자 재처리 요청 상태. "처리됨"(SUCCEEDED)은 복구 작업 재시작처럼 접수만 뜻할 수 있어 완료(ok)로 칠하지 않는다.
  * 반영 안 됨(REJECTED)은 조건이 바뀌어 처리하지 않은 것이라 실패와 구분한다.
  */
 export const actionTones: ToneMap = { UNKNOWN: 'warn', FAILED: 'danger' }

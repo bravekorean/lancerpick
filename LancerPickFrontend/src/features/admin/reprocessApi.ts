@@ -5,7 +5,7 @@ import { captureAccountScope, isUnclearResult } from '../auth/session.ts'
 import { isValidProductId as isValidId } from './validation.ts'
 
 /**
- * K6 관리자 재처리 실행·감사 이력(API는 AdminReprocessingController).
+ * 관리자 재처리 실행·감사 이력(API는 AdminReprocessingController).
  * 서버가 감사 요청을 먼저 커밋하고 업무를 실행한 뒤 결과를 따로 커밋한다. 화면은 결과를 고르지 않고 receipt의 상태·결과 코드만 보여 준다.
  * 같은 requestKey·같은 사유로 다시 보내면 서버는 다시 실행하지 않고 기존 기록을 돌려준다(200).
  */

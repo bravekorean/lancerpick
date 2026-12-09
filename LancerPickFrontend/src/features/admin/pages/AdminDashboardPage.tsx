@@ -56,7 +56,7 @@ function cards(data: AdminDashboard): Card[] {
   ].sort((a, b) => Number(b.count > 0) - Number(a.count > 0))
 }
 
-/** /admin. 관리자 운영 현황(K3). 지금 확인할 일의 건수만 모아 보여 주고, 누르면 해당 관리자 화면으로 간다. 조회만 한다. */
+/** /admin. 관리자 운영 현황. 지금 확인할 일의 건수만 모아 보여 주고, 누르면 해당 관리자 화면으로 간다. 조회만 한다. */
 export function AdminDashboardPage() {
   const summary = useAdminDashboard()
   const problem = accessProblem(summary.error)

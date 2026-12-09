@@ -10,7 +10,6 @@ import com.example.lancerpick.wallet.gateway.TossPaymentGateway.Payment;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** 외부 호출을 조율한다. 상위 DB 트랜잭션 안에서 호출하지 못하게 NEVER를 적용한다. */
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 @RequiredArgsConstructor
 public class WalletTopupApprovalService {

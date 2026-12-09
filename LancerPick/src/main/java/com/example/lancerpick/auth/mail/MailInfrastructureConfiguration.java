@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.mail.javamail.JavaMailSender;
 
 /**
- * C3 메일 발송 인프라 연결. lancerpick.mail.enabled=true일 때만 SMTP 발송기를 등록한다.
+ * 메일 발송 인프라 연결. lancerpick.mail.enabled=true일 때만 SMTP 발송기를 등록한다.
  * 기본값은 false라 메일 서버 없이도 앱·테스트·CI가 지금처럼 켜지고, 계정 메일은 FAILED(MAIL_NOT_CONFIGURED)로 남는다.
  * 켜면 JavaMailSender(spring.mail.host 등)가 반드시 있어야 하며, 없으면 서버 시작이 실패한다.
  */

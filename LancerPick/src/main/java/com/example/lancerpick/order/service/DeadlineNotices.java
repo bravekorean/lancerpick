@@ -13,18 +13,16 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * V3 납기·재납품 기한 통지(E8). 결제·수정 요청과 같은 트랜잭션에서 SYSTEM 이력과 양측 알림 이벤트를 남긴다. 원천 키는 결제 ID·수정
+ * V3 납기·재납품 기한 통지. 결제·수정 요청과 같은 트랜잭션에서 SYSTEM 이력과 양측 알림 이벤트를 남긴다. 원천 키는 결제 ID·수정
  * 요청 ID로 정해져 UNIQUE 제약이 같은 사건의 중복 통지를 막는다. 최초 계약 PDF는 갱신하지 않는다.
  */
 @Component
-@Profile("!demo")
 @RequiredArgsConstructor
 public class DeadlineNotices {
     private final OrderContractRepository contracts;

@@ -603,7 +603,7 @@ class OrderCreationIntegrationTests {
         }
     }
 
-    // ---------- U7 일반 이용 제한·보안 잠금의 새 거래 차단 ----------
+    // ---------- 일반 이용 제한·보안 잠금의 새 거래 차단 ----------
 
     @Test
     void restrictedBuyerCannotOrderButSameKeyReplayReturnsExistingOrder() {

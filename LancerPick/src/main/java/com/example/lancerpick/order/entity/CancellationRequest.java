@@ -95,7 +95,7 @@ public class CancellationRequest {
         this.resolutionSource = status == WITHDRAWN ? "BUYER" : "SELLER";
     }
 
-    /** 운영 문의를 검토한 관리자의 승인/거절(K4). 관리자 사유를 응답 사유로 남긴다. */
+    /** 운영 문의를 검토한 관리자의 승인/거절. 관리자 사유를 응답 사유로 남긴다. */
     public void resolveByAdmin(CancellationRequestStatus status, long admin, String reason, LocalDateTime at) {
         if (this.status != PENDING
                 || !ADMIN_RESOLUTIONS.contains(status)

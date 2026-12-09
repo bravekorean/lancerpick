@@ -12,14 +12,12 @@ import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 관리자 단건 조회는 Batch 활성화와 무관하다. 처리권/지급은 기존 충전 행과 원장을 공유한다. */
 @Service
-@Profile("!demo")
 @Transactional(isolation = Isolation.READ_COMMITTED)
 @RequiredArgsConstructor
 public class AdminTopupRecheckTransactions {

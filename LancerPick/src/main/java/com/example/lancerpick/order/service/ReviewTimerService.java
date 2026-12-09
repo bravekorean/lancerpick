@@ -23,7 +23,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -33,12 +32,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * V3 검수 무응답 자동 구매 확정(E7). 판매자가 기산점+48시간 이후 7일 타이머를 시작하고, 만료되면 시스템이 정상 확정과 같은
+ * V3 검수 무응답 자동 구매 확정. 판매자가 기산점+48시간 이후 7일 타이머를 시작하고, 만료되면 시스템이 정상 확정과 같은
  * 수수료로 구매를 확정한다. 모든 판단은 주문 배타 잠금 아래 서버 시각으로 한다. 기산점은 마지막 납품 시각과 거절·철회된 취소
  * 요청의 처리 시각 중 늦은 값이다.
  */
 @Service
-@Profile("!demo")
 public class ReviewTimerService {
     private static final Logger log = LoggerFactory.getLogger(ReviewTimerService.class);
     // DATETIME 범위의 최소값. 첫 조회의 커서로 쓴다.
@@ -52,7 +50,7 @@ public class ReviewTimerService {
     private final OrderHistoryRepository histories;
     private final OrderEventPublisher events;
     private final OrderFundingGuard funding;
-    private final FullFundingService fullFunding;
+    private final FullFundingConfirmationService fullFunding;
     private final MemberRepository members;
     private final OutboxEventRepository outbox;
     private final TransactionTemplate expiryTransaction;
@@ -68,7 +66,7 @@ public class ReviewTimerService {
             OrderHistoryRepository histories,
             OrderEventPublisher events,
             OrderFundingGuard funding,
-            FullFundingService fullFunding,
+            FullFundingConfirmationService fullFunding,
             MemberRepository members,
             OutboxEventRepository outbox,
             PlatformTransactionManager transactionManager,
@@ -104,7 +102,7 @@ public class ReviewTimerService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReviewTimerResponse start(long memberId, long orderId) {
-        // U8: 구매자 보안 잠금(구매자 회원 배타 잠금)과 직렬화하도록 실행 회원 → 구매자 회원 공유 잠금 → 주문 잠금 순서로 얻는다.
+        // 구매자 보안 잠금(구매자 회원 배타 잠금)과 직렬화하도록 실행 회원 → 구매자 회원 공유 잠금 → 주문 잠금 순서로 얻는다.
         locks.lockActor(memberId);
         orders.buyerIdOf(orderId).filter(buyerId -> buyerId != memberId).ifPresent(orders::lockDecisionActor);
         var order = orders.findForDecision(orderId, memberId).orElseThrow(ReviewTimerService::notFound);
@@ -141,7 +139,7 @@ public class ReviewTimerService {
     }
 
     /**
-     * 관리자 타이머 해제(K5 화면·API가 호출할 내부 명령). 자동 확정과 같은 주문 잠금으로 직렬화하며, 만료 시각이 지난 타이머는
+     * 관리자 타이머 해제(관리자 화면·API에서 사용하는 내부 명령). 자동 확정과 같은 주문 잠금으로 직렬화하며, 만료 시각이 지난 타이머는
      * 자동 확정이 우선이라 해제하지 않는다. 이미 완료된 정산을 되돌리지 않는다.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -200,7 +198,7 @@ public class ReviewTimerService {
     }
 
     /**
-     * 만료 24시간 전 구간에 들어온 활성 타이머의 구매자에게 사전 안내를 한 번 보낸다(E9). 타이머마다 별도 트랜잭션에서 주문 잠금 후
+     * 만료 24시간 전 구간에 들어온 활성 타이머의 구매자에게 사전 안내를 한 번 보낸다. 타이머마다 별도 트랜잭션에서 주문 잠금 후
      * 활성·구간·안내 여부를 다시 확인한다. 이미 안내한 타이머는 잠금 없이 먼저 건너뛴다. 실패는 다음 실행에서 다시 시도한다.
      */
     public int noticeDue(int batchSize) {
@@ -231,7 +229,7 @@ public class ReviewTimerService {
     }
 
     /**
-     * 구매자 보안 잠금에 따른 타이머 중단(U8). {@link SecurityLockTimerStops}가 타이머마다 별도 트랜잭션으로 호출한다. 구매자 회원
+     * 구매자 보안 잠금에 따른 타이머 중단. {@link SecurityLockTimerStops}가 타이머마다 별도 트랜잭션으로 호출한다. 구매자 회원
      * 공유 잠금 → 주문 잠금 후 다시 확인하며, 이미 끝났거나 잠금 이후 시작된 타이머는 건너뛴다(멱등).
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)

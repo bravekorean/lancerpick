@@ -21,22 +21,20 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 운영 문의(CANCELLATION_REVIEW)에 연결된 대기 취소 요청을 관리자가 승인/거절한다(K4). 이 서비스가 트랜잭션을 소유하고 관리자
+ * 운영 문의(CANCELLATION_REVIEW)에 연결된 대기 취소 요청을 관리자가 승인/거절한다. 이 서비스가 트랜잭션을 소유하고 관리자
  * 공유 잠금 → 주문 배타 잠금 → 문의 잠금 → (승인 시) 구매자 지갑 잠금 순서로 잠근다. 승인은 보관금 전액 반환·종료 기록
  * ADMIN_CANCELLATION, 거절은 취소 요청 REJECTED(ADMIN)이며 거절 시각이 다음 검수 기산점이 된다. 두 경우 모두 같은 트랜잭션에서
  * 문의를 종료한다.
  *
- * <p>관리자 API·화면(김창재)은 이 서비스를 그대로 호출한다. 같은 결정을 다시 보내면 현재 결과를 돌려주고, 판매자 승인·구매자
+ * <p>관리자 API·화면은 이 서비스를 그대로 호출한다. 같은 결정을 다시 보내면 현재 결과를 돌려주고, 판매자 승인·구매자
  * 철회가 먼저 끝났으면 409로 알린다.
  */
 @Service
-@Profile("!demo")
 @Transactional(isolation = Isolation.READ_COMMITTED)
 @RequiredArgsConstructor
 public class AdminCancellationReviewService {
@@ -50,7 +48,7 @@ public class AdminCancellationReviewService {
     private final CancellationRequestRepository requests;
     private final OrderHistoryRepository histories;
     private final OrderEventPublisher events;
-    private final FullFundingService fullFunding;
+    private final FullFundingRefundService fullFunding;
     private final Clock clock;
 
     public AdminCancellationReviewResponse approve(long adminId, long inquiryId, String reason) {

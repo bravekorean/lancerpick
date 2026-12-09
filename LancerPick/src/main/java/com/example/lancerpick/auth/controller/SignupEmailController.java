@@ -6,7 +6,6 @@ import com.example.lancerpick.auth.dto.SignupEmailVerificationResponse;
 import com.example.lancerpick.auth.service.SignupEmailService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 최종 가입은 기존 POST /api/members에 emailVerificationProof를 담아 보낸다.
  */
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class SignupEmailController {

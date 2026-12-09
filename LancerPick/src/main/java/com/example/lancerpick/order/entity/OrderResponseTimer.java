@@ -26,7 +26,7 @@ public class OrderResponseTimer {
     public static final String CANCELLED = "CANCELLED";
     public static final long ELIGIBLE_AFTER_HOURS = 48;
     public static final long EXPIRES_AFTER_HOURS = 168;
-    /** 만료 몇 시간 전부터 구매자에게 자동 구매 확정 사전 안내를 보낼지(E9). */
+    /** 만료 몇 시간 전부터 구매자에게 자동 구매 확정 사전 안내를 보낼지. */
     public static final long NOTICE_BEFORE_HOURS = 24;
 
     @Id

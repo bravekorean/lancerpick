@@ -11,7 +11,6 @@ import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.ZoneOffset;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 이 인자를 클라이언트의 쿼리·본문·경로에서 받는 공개 API는 만들지 않는다.
  */
 @Service
-@Profile("!demo")
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class WalletQueryService {

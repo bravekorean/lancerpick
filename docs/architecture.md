@@ -1674,11 +1674,13 @@ CI는 성공·실패 시 JUnit XML과 HTML 테스트 보고서를 `backend-test-
 | --- | --- | --- |
 | 공통 | LancerPick/src/main/resources/application.properties | OSIV=false, ddl-auto=validate, JDBC UTC, Flyway 활성화 |
 | 일반 로컬 실행 | application-default.properties | 기존 local-application.properties를 선택적으로 import, DB_* 사용 |
-| demo 예시 실행 | application-demo.properties | DB·JPA·Flyway 자동 설정 제외, 개인 파일 import 없음, 로컬 127.0.0.1 수신 |
+| demo 예시 실행 | application-demo.properties, `DemoProfileComponentFilter` | DB·JPA·Flyway 자동 설정 제외, 기능 패키지 Bean 스캔 제외, 개인 파일 import 없음, 로컬 127.0.0.1 수신 |
 | 통합 테스트 | src/test/resources/application-test.properties | TEST_DB_* 사용, 일반 개인 파일 import 없음 |
 | CI | .github/workflows/ci.yml | 임시 lancerpick_ci와 TEST_DB_*, JPA 공통 설정 재사용 |
 
 `@IntegrationTest`는 `@SpringBootTest`, `@ActiveProfiles("test")`, DB 접속 전 검사 Initializer를 묶은 테스트 어노테이션이다. DB를 사용하는 새 Spring 통합 테스트에도 이를 사용한다. 순수 단위 테스트와 DB를 명시적으로 제외한 공통 HTTP 테스트에는 적용하지 않는다. DB를 사용하는 애플리케이션 실행 프로필을 별도로 지정하면 default 프로필의 개인 파일 import가 적용되지 않으므로 DB_* 환경변수를 제공한다. demo는 의도적으로 DB 자동 설정을 제외하므로 DB_*가 필요 없다. prod는 배포용 이름이며 현재 파일만으로 배포 환경·인증·쿠키 정책이 완성되지는 않는다. 예시 API는 prod에서 제외된다.
+
+demo 프로필의 Bean 범위는 클래스마다 `@Profile("!demo")`를 붙이지 않고 `common.config.DemoProfileComponentFilter`가 한 곳에서 정한다. `META-INF/spring.factories`에 등록한 `DemoProfileInitializer`가 demo 프로필일 때만 이 필터를 컴포넌트 스캔 제외 규칙으로 넣고, 필터는 `com.example.lancerpick` 아래에서 `common`·`demo` 패키지가 아닌 클래스를 모두 뺀다. 그래서 demo에는 공통 웹·보안 Bean과 예시 API만 등록되고, `DemoProfileComponentFilterTests`가 그 목록을 고정한다. default·prod·test 프로필은 필터가 등록되지 않으므로 기존과 같은 Bean이 등록된다. 새 기능 패키지 클래스에는 demo 제외 어노테이션을 따로 붙이지 않는다. 다만 스케줄러·메일·토스 결제·Batch·WebSocket 설정 11개 클래스는 테스트나 `@Import`로 직접 구성되어도 demo에서 켜지지 않도록 `@Profile("!demo")`를 그대로 둔다.
 
 #### PowerShell에서 실행
 

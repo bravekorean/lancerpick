@@ -31,7 +31,9 @@ import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.order.repository.OrderSnapshotRepository;
 import com.example.lancerpick.order.repository.OrderTradeTermsRepository;
 import com.example.lancerpick.order.service.DeadlineNotices;
-import com.example.lancerpick.order.service.FullFundingService;
+import com.example.lancerpick.order.service.FullFundingConfirmationService;
+import com.example.lancerpick.order.service.FullFundingPaymentService;
+import com.example.lancerpick.order.service.FullFundingRefundService;
 import com.example.lancerpick.order.service.OrderCancellationRequestService;
 import com.example.lancerpick.order.service.OrderConfirmationService;
 import com.example.lancerpick.order.service.OrderDeliveryService;
@@ -72,7 +74,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * E7 검수 무응답 자동 구매 확정과 E8 기한 통지·E9 V3 알림(보관·지급·반환·자동 확정 사전 안내). 실제 커밋·잠금으로 검사하며, 48시간·7일 경과는 DB의
+ * 검수 무응답 자동 구매 확정과 기한 통지·V3 알림(보관·지급·반환·자동 확정 사전 안내). 실제 커밋·잠금으로 검사하며, 48시간·7일 경과는 DB의
  * 납품·타이머 시각을 같은 폭으로 과거로 옮겨 재현한다(DB CHECK의 시각 관계는 유지된다).
  */
 @IntegrationTest
@@ -135,7 +137,13 @@ class ReviewTimerIntegrationTests {
     OrderCancellationRequestService requests;
 
     @Autowired
-    FullFundingService funding;
+    FullFundingPaymentService funding;
+
+    @Autowired
+    FullFundingConfirmationService fundingConfirmations;
+
+    @Autowired
+    FullFundingRefundService fundingRefunds;
 
     @Autowired
     ReviewTimerService timers;
@@ -624,7 +632,7 @@ class ReviewTimerIntegrationTests {
                 .andExpect(jsonPath("$.expiresAt").isNotEmpty());
     }
 
-    // ---------- E8 기한 통지 · E9 알림 ----------
+    // ---------- 기한 통지와 거래 알림 ----------
 
     Map<String, Object> deadlineHistory(String sourceKey) {
         return jdbc.queryForMap(
@@ -742,7 +750,7 @@ class ReviewTimerIntegrationTests {
                 buyer,
                 str(),
                 new CreateCancellationRequest("취소 요청", UUID.randomUUID().toString()));
-        funding.refund(seller, id, "취소 승인");
+        fundingRefunds.refund(seller, id, "취소 승인");
         assertThat(outbox("ORDER_FUNDS_REFUNDED")).isEqualTo(1);
         assertThat(outbox("ORDER_CANCELLED")).isZero();
         assertThat(dispatchedTypes(buyer)).contains("ORDER_FUNDS_REFUNDED");
@@ -807,7 +815,7 @@ class ReviewTimerIntegrationTests {
         assertThat(outbox(OrderEventPublisher.AUTO_CONFIRM_SOON)).isZero();
     }
 
-    // ---------- U8 구매자 보안 잠금 ----------
+    // ---------- 구매자 보안 잠금 ----------
 
     long lock(long member) {
         return sanctionCommands.apply(
@@ -879,7 +887,7 @@ class ReviewTimerIntegrationTests {
         paidAndDelivered();
         long sanction = lock(buyer);
         error(() -> confirmations.confirm(buyer, str()), "MEMBER_LOCKED");
-        error(() -> funding.confirm(buyer, id), "MEMBER_LOCKED");
+        error(() -> fundingConfirmations.confirm(buyer, id), "MEMBER_LOCKED");
         assertThat(orderStatus()).isEqualTo("AWAITING_CONFIRMATION");
         assertThat(balance(seller)).isEqualTo(1000000);
         assertThat(funding.summary(seller, id).status()).isEqualTo("HELD");

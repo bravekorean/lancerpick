@@ -10,7 +10,6 @@ import org.springframework.batch.core.launch.JobExecutionAlreadyRunningException
 import org.springframework.batch.core.launch.JobInstanceAlreadyCompleteException;
 import org.springframework.batch.core.launch.JobRestartException;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -24,7 +23,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 중단 상태일 때만 버전 펜스를 걸고 recover한 뒤 restart를 호출한다. 감사 이력의 대상별 진행 중 UNIQUE가 같은 실행에 대한 동시 정리 요청을 막는다.
  */
 @Service
-@Profile("!demo")
 @Transactional(propagation = Propagation.NEVER)
 public class AdminBatchRestartService {
     private final AdminActionExecutionGuard guard;

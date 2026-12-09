@@ -18,13 +18,11 @@ import com.example.lancerpick.wallet.repository.WalletEntryRepository;
 import com.example.lancerpick.wallet.repository.WalletRepository;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class OrderPaymentService {
     private final OrderCommandLocks locks;
@@ -35,7 +33,7 @@ public class OrderPaymentService {
     private final WalletRepository wallets;
     private final WalletEntryRepository entries;
     private final Clock clock;
-    private final FullFundingService fullFunding;
+    private final FullFundingPaymentService fullFunding;
 
     /** 회원 공유 잠금 → 주문 → 구매자 지갑. 외부 결제 통신은 하지 않는다. */
     @Transactional(isolation = Isolation.READ_COMMITTED)

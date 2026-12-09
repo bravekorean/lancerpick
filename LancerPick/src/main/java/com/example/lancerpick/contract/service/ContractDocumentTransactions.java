@@ -17,13 +17,11 @@ import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.*;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 /** Only short DB transactions. PDF rendering/storage must be outside this bean. */
 @Service
-@Profile("!demo")
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class ContractDocumentTransactions {
     private final OrderRepository orders;
@@ -198,7 +196,7 @@ public class ContractDocumentTransactions {
     }
 
     private Order owned(long memberId, long orderId, boolean lock) {
-        // 문서 경로는 회원 없음도 401이 아닌 404로 숨기는 기존 계약을 유지한다(R1, §14.1).
+        // 문서 경로는 회원 없음도 401이 아닌 404로 숨기는 기존 계약을 유지한다.
         var order = lock
                 ? locks.lockParticipantOrderHidingActor(memberId, orderId, ContractDocumentTransactions::missing)
                 : orders.findById(orderId).orElseThrow(ContractDocumentTransactions::missing);

@@ -2,16 +2,14 @@ package com.example.lancerpick.auth.mail;
 
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * 비밀번호 재설정 메일 내용(4인 설계 §4: 메일 내용은 김창재 담당).
+ * 비밀번호 재설정 메일 내용.
  * 링크 = 서버 설정의 고정 프런트 주소 + /password-reset#token=원문 (FrontendLinks).
  * 비밀번호는 메일에 넣지 않는다.
  */
 @Component
-@Profile("!demo")
 @RequiredArgsConstructor
 public class PasswordResetMailContent {
     static final String SUBJECT = "[랜서픽] 비밀번호 재설정 안내";

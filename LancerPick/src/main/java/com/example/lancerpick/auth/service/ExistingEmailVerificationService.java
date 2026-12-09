@@ -16,14 +16,13 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 기존 회원 이메일 인증 전환(K1, 3인 설계 §5.2). 이메일 인증 없이 가입한 회원이 로그인한 뒤 자기 주소를 인증한다.
+ * 기존 회원 이메일 인증 전환. 이메일 인증 없이 가입한 회원이 로그인한 뒤 자기 주소를 인증한다.
  * 검증 증거 없이 email_verified_at을 채우지 않으며, 다른 계정과 합치거나 회원·지갑을 새로 만들지 않는다.
  *
  * 요청(requestVerification) — 로그인한 회원 본인 주소로만 보낸다.
@@ -35,11 +34,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  *  다른 계정으로 로그인한 상태에서 연 링크는 그 계정을 인증하지 않고 거절한다.
  */
 @Service
-@Profile("!demo")
 public class ExistingEmailVerificationService {
     private static final Logger log = LoggerFactory.getLogger(ExistingEmailVerificationService.class);
 
-    /** 링크 유효 시간(3인 설계 7.1, 가입 인증·재설정과 같은 15분). */
+    /** 링크 유효 시간(가입 인증·재설정과 같은 15분). */
     static final Duration TOKEN_TTL = Duration.ofMinutes(15);
     /** 이메일별 최소 60초 간격, 1시간당 5회. scope는 30자 이하, 다른 메일 제한과 별도. */
     static final AuthRequestLimiter.Policy REQUEST_POLICY =

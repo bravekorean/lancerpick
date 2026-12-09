@@ -3,17 +3,15 @@ package com.example.lancerpick.auth.mail;
 import java.net.URI;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * 계정 메일 링크의 주소. 서버 설정의 고정 프런트 주소(lancerpick.frontend.base-url)만 쓴다(3인 설계 7.1).
+ * 계정 메일 링크의 주소. 서버 설정의 고정 프런트 주소(lancerpick.frontend.base-url)만 쓴다.
  * - 요청의 Host 헤더나 사용자가 보낸 returnUrl을 쓰지 않는다(남의 사이트로 토큰을 보내는 링크를 막는다).
  * - 토큰은 # 뒤(fragment)에 둔다. fragment는 브라우저가 서버로 보내지 않아 접속 로그·Referer에 남지 않는다.
  * 비밀번호 재설정·가입 인증 메일이 같은 규칙을 쓰도록 한 곳에 둔다.
  */
 @Component
-@Profile("!demo")
 public class FrontendLinks {
     private final String baseUrl;
 

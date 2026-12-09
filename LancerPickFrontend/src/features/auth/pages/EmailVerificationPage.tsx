@@ -14,7 +14,7 @@ import { useMountedRef } from '../../../shared/lib/useMountedRef'
 type Stage = 'ready' | 'done' | 'invalidLink' | 'unclear'
 
 /**
- * /mypage/email-verification#token=... — 기존 회원 이메일 인증 링크(K1, 3인 설계 §5.2).
+ * /mypage/email-verification#token=... — 기존 회원 이메일 인증 링크.
  * - 링크를 여는 것만으로는 인증하지 않는다. "이메일 인증하기"를 눌러야 POST가 한 번 나간다(메일 검사기의 자동 열람 대비).
  * - 요청한 계정으로 로그인한 상태여야 한다. 로그아웃 상태면 로그인 후 메일의 링크를 다시 열도록 안내한다
  *   (토큰은 주소에서 지워 메모리에만 두므로 로그인 화면을 거치면 사라진다. 저장소에 남기지 않는다).

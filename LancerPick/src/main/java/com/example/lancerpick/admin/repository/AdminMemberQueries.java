@@ -17,11 +17,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!demo")
 public class AdminMemberQueries {
     private static final QMember M = QMember.member;
     private static final QMemberSanction S = QMemberSanction.memberSanction;

@@ -10,7 +10,7 @@ import org.springframework.transaction.IllegalTransactionStateException;
 @IntegrationTest
 class FullFundingTransactionBoundaryIntegrationTests {
     @Autowired
-    FullFundingService funding;
+    FullFundingPaymentService funding;
 
     @Test
     void lockedEntryCannotStartItsOwnTransactionWithoutCallerLocks() {

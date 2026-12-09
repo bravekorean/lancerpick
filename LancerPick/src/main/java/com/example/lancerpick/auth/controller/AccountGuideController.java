@@ -5,7 +5,6 @@ import com.example.lancerpick.auth.dto.PasswordResetEmailRequest;
 import com.example.lancerpick.auth.service.AccountGuideService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,9 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 아이디 안내(K1). 로그인하지 않아도 부를 수 있고 CSRF는 적용된다. */
+/** 아이디 안내. 로그인하지 않아도 부를 수 있고 CSRF는 적용된다. */
 @RestController
-@Profile("!demo")
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AccountGuideController {

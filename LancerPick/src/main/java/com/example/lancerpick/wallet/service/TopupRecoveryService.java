@@ -8,13 +8,11 @@ import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo")
 @ConditionalOnProperty(name = "lancerpick.wallet.topup-recovery.enabled", havingValue = "true")
 @RequiredArgsConstructor
 @Slf4j

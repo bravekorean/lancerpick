@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiRequest } from '../../shared/api/client.ts'
 
 /**
- * 관리자 운영 현황(K3, 조회만). 각 숫자는 조회 순간의 건수이며 서로 다른 순간에 센 값일 수 있다. 시각은 UTC다.
+ * 관리자 운영 현황(조회만). 각 숫자는 조회 순간의 건수이며 서로 다른 순간에 센 값일 수 있다. 시각은 UTC다.
  * 자세한 내용은 각 관리자 화면(문의·타이머·알림 처리·금융 조회)에서 본다.
  */
 export interface AdminDashboard {

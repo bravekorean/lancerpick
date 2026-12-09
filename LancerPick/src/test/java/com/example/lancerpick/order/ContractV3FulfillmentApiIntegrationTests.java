@@ -49,7 +49,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * E6: 금액이 움직이지 않는 V3 납품·수정 요청·재납품의 규칙을 검사한다. 이 fixture는 결제/보관금만 만들며 실제 지갑/차감 원장은 만들지 않는다. 금융 성공 경로는
+ * 금액이 움직이지 않는 V3 납품·수정 요청·재납품의 규칙을 검사한다. 이 fixture는 결제/보관금만 만들며 실제 지갑/차감 원장은 만들지 않는다. 금융 성공 경로는
  * FullFundingTradeIntegrationTests에서 검사한다.
  */
 @IntegrationTest

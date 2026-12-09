@@ -10,7 +10,6 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -18,7 +17,6 @@ import org.springframework.stereotype.Repository;
  * 처리기(OutboxDispatcher)는 이벤트 행을 잠근 뒤 상태를 다시 확인하므로 이 조회가 처리와 경합하지 않는다.
  */
 @Repository
-@Profile("!demo")
 public class AdminOutboxQueries {
     /** 조회 조건. FAILED = 자동 재시도 멈춤, RETRYING = 실패 후 다음 시도 대기. */
     public enum Issue {

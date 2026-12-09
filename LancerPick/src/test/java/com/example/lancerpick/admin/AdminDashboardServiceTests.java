@@ -23,7 +23,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** K3 운영 현황 서비스 단위 검사: 어떤 조건으로 세는지(타이머 24시간 경계·충전 UNKNOWN·문의 상태·알림 구분). DB 없음. */
+/** 운영 현황 서비스 단위 검사: 어떤 조건으로 세는지(타이머 24시간 경계·충전 UNKNOWN·문의 상태·알림 구분). DB 없음. */
 class AdminDashboardServiceTests {
     final MemberRepository members = mock(MemberRepository.class);
     final AdminInquiryQueries inquiries = mock(AdminInquiryQueries.class);

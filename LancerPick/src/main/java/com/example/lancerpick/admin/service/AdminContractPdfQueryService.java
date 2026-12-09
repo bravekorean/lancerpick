@@ -18,14 +18,12 @@ import com.example.lancerpick.order.repository.OrderRepository;
 import java.time.*;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 관리자 PDF 운영 조회. DB만 읽으며 파일 확인·생성·재처리·감사 기록을 실행하지 않는다. */
 @Service
-@Profile("!demo")
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class AdminContractPdfQueryService {
     private final MemberRepository members;

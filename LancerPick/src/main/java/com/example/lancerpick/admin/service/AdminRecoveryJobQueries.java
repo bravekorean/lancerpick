@@ -31,7 +31,6 @@ import org.springframework.batch.core.launch.NoSuchJobException;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Component;
 
@@ -40,7 +39,6 @@ import org.springframework.stereotype.Component;
  * 호출한다. 판단은 화면 표시용이며, 실제 재시작은 AdminBatchRestartService가 실행 시점에 다시 검사한다.
  */
 @Component
-@Profile("!demo")
 public class AdminRecoveryJobQueries {
     private final JobRepository jobs;
     private final boolean recoveryEnabled;

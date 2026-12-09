@@ -1,6 +1,6 @@
 import type { InquiryStatus, InquiryType } from '../inquiries/types.ts'
 
-/** 관리자 운영 문의(K4) 응답. ID는 문자열, 시각은 UTC다. */
+/** 관리자 운영 문의 응답. ID는 문자열, 시각은 UTC다. */
 export interface Party {
   id: string
   displayName: string | null

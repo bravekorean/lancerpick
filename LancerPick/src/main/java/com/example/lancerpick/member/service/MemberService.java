@@ -24,14 +24,12 @@ import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@Profile("!demo") // demo 프로필은 DB를 쓰지 않으므로 회원 기능을 만들지 않는다 (지갑 서비스와 동일 기준)
 @RequiredArgsConstructor
 public class MemberService {
     /** V1__init.sql의 members 이메일 UNIQUE 제약 이름 */
@@ -46,7 +44,7 @@ public class MemberService {
     private final AccountChallengeRepository challengeRepository;
 
     /**
-     * POST /api/members — 이메일 인증을 마친 가입(3인 설계 §5.1).
+     * POST /api/members — 이메일 인증을 마친 가입.
      * 한 트랜잭션: 가입 증명 잠금·확인 → 회원 저장(email_verified_at 기록) → 증명 사용 처리 → 지갑·최초 지급.
      * 어느 단계든 실패하면 증명 사용 처리까지 함께 롤백되어, 같은 증명으로 다시 시도할 수 있다.
      * - 같은 증명 동시 가입: 증명 행 잠금에서 한 줄로 서고, 늦은 쪽은 "이미 사용됨"으로 400.
@@ -90,7 +88,7 @@ public class MemberService {
 
         proof.consume(now); // 트랜잭션 종료 시 consumed_at UPDATE. 아래 지갑이 실패하면 함께 롤백된다
 
-        // 지갑 생성 + 초기 적립금 100만원 (황준범 담당 서비스, 같은 트랜잭션).
+        // 지갑 생성과 초기 적립금 100만 원 지급을 같은 트랜잭션에서 처리한다.
         // try-catch로 감싸지 않는다: 지급이 실패하면 예외가 전파되어 회원 저장까지 함께 롤백된다.
         walletInitializationService.initializeForNewMember(member.getId());
 

@@ -11,13 +11,13 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** C1 이벤트 계약: 이벤트 ID·스키마 버전·고정 오류 코드. DB 없이 실행한다. */
+/** 아웃박스 이벤트 계약: 이벤트 ID·스키마 버전·고정 오류 코드. DB 없이 실행한다. */
 class OutboxEventContractTests {
     private static final LocalDateTime AT = LocalDateTime.of(2026, 11, 6, 0, 0);
 
     @Test
     void nameBasedIdKeepsTheIdsAlreadyStoredForAutoConfirmNotices() {
-        // #105에서 저장된 사전 안내 이벤트와 같은 값이어야 event_id UNIQUE가 중복을 계속 막는다.
+        // 기존에 저장된 사전 안내 이벤트와 같은 값이어야 event_id UNIQUE가 중복을 계속 막는다.
         var legacy = UUID.nameUUIDFromBytes("AUTO_CONFIRM_NOTICE:42".getBytes(StandardCharsets.UTF_8))
                 .toString();
         assertThat(OrderEventPublisher.autoConfirmNoticeEventId(42)).isEqualTo(legacy);

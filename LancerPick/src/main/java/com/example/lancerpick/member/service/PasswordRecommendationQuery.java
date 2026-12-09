@@ -4,13 +4,11 @@ import com.example.lancerpick.member.repository.MemberRepository;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Internal notification contract. The caller owns authorization and notification deduplication. */
 @Service
-@Profile("!demo")
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class PasswordRecommendationQuery {

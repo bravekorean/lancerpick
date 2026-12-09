@@ -13,7 +13,7 @@ import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * 비밀번호 변경 후 기존 세션 폐기(고도화 3인 설계 9절, 4인 설계 4절 "기존 세션 무효화").
+ * 비밀번호 변경 후 기존 세션 폐기.
  *
  * 세션 principal의 authVersion(로그인 당시 값)과 DB의 현재 members.auth_version을 매 요청 비교한다.
  * 다르거나 회원이 없으면 그 세션을 무효화하고 인증 정보를 지운다. 요청은 막지 않고 "비로그인"으로 계속 진행한다.

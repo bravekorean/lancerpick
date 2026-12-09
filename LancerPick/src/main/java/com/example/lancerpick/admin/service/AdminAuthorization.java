@@ -5,7 +5,6 @@ import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 조회 경로를 공유 잠금으로 바꾸거나 잠금 경로에서 잠금을 빼지 않는다(잠금 순서가 달라진다).
  */
 @Component
-@Profile("!demo")
 @RequiredArgsConstructor
 public class AdminAuthorization {
     private static final String DEFAULT_FORBIDDEN_MESSAGE = "관리자 권한이 필요합니다.";

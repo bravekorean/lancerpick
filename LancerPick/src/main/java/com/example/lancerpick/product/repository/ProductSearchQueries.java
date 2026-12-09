@@ -13,12 +13,10 @@ import jakarta.persistence.EntityManager;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 공개 목록에 필요한 열만 기존 공유 Entity에서 조회한다. */
 @Repository
-@Profile("!demo")
 public class ProductSearchQueries {
     private static final QProduct p = QProduct.product;
     private static final QCategory c = QCategory.category;

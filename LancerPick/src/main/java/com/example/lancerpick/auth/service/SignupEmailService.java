@@ -18,33 +18,31 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 가입 이메일 인증(3인 설계 §5.1, 4인 설계 §4 1번). 회원·지갑 생성은 MemberService.signup이 증명을 소비하며 한다.
+ * 가입 이메일 인증. 회원·지갑 생성은 MemberService.signup이 증명을 소비하며 한다.
  *
  * 요청(requestVerification) — 가입 여부와 상관없이 같은 결과(202)로 끝난다.
  *  이메일 정규화 → 요청 제한 행 준비(별도 커밋) → 업무 트랜잭션: 요청 제한 확인 → 메일 토큰 해시 저장 → 커밋 뒤 메일.
- *  이미 가입된 주소에도 같은 메일을 보낸다. 가입 여부는 메일을 받은 본인이 인증한 뒤에만 알려 준다(3인 설계 §5.2).
+ *  이미 가입된 주소에도 같은 메일을 보낸다. 가입 여부는 메일을 받은 본인이 인증한 뒤에만 알려 준다.
  *  비밀번호는 이 단계에서 받지도 저장하지도 않고, 회원·지갑·적립금도 만들지 않는다.
  *
  * 인증(verify) — 메일 링크 토큰을 잠그고 확인한 뒤, 같은 행을 가입 증명(proof)으로 바꾼다.
  *  링크 토큰은 그 순간 쓸 수 없게 되고, 증명 원문은 응답에만 담긴다(DB에는 해시만).
  */
 @Service
-@Profile("!demo")
 public class SignupEmailService {
     private static final Logger log = LoggerFactory.getLogger(SignupEmailService.class);
 
-    /** 메일 링크 유효 시간(3인 설계 7.1: 가입 인증 15분). */
+    /** 메일 링크 유효 시간(15분). */
     static final Duration LINK_TTL = Duration.ofMinutes(15);
     /** 인증한 뒤 비밀번호·표시 이름을 입력할 시간. 증명 만료는 인증 시점부터 센다(2026-11-06 결정). */
     static final Duration PROOF_TTL = Duration.ofMinutes(30);
-    /** 이메일+목적별 최소 60초 간격, 1시간당 5회(3인 설계 7.1). 재설정과 따로 센다. scope는 30자 이하. */
+    /** 이메일+목적별 최소 60초 간격, 1시간당 5회. 재설정과 따로 센다. scope는 30자 이하. */
     static final AuthRequestLimiter.Policy REQUEST_POLICY =
             new AuthRequestLimiter.Policy("SIGNUP_EMAIL_INTERVAL", Duration.ofSeconds(60), "SIGNUP_EMAIL_HOUR", 5);
 
@@ -125,7 +123,7 @@ public class SignupEmailService {
         OneTimeTokens.Issued proof = OneTimeTokens.issue();
         LocalDateTime proofExpiresAt = now.plus(PROOF_TTL);
         challenge.verifyForSignup(proof.hash(), now, proofExpiresAt);
-        // 메일을 받은 본인임이 확인됐으므로 여기서만 가입 여부를 알려 준다(3인 설계 §5.2). 가입 API도 409로 한 번 더 막는다.
+        // 메일을 받은 본인임이 확인됐으므로 여기서만 가입 여부를 알려 준다. 가입 API도 409로 한 번 더 막는다.
         boolean alreadyRegistered = members.existsByEmail(challenge.getEmail());
         return new SignupEmailVerificationResponse(
                 challenge.getEmail(), proof.value(), proofExpiresAt.atOffset(ZoneOffset.UTC), alreadyRegistered);

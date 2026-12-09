@@ -1,4 +1,4 @@
-/** 운영 문의(K4). ID는 큰 숫자 정밀도 손실을 막기 위해 문자열, 시각은 UTC ISO 8601이다. */
+/** 운영 문의. ID는 큰 숫자 정밀도 손실을 막기 위해 문자열, 시각은 UTC ISO 8601이다. */
 export type InquiryType = 'CANCELLATION_REVIEW' | 'GENERAL'
 export type InquiryStatus = 'OPEN' | 'IN_REVIEW' | 'CLOSED'
 

@@ -3,7 +3,7 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
 
 /**
  * 메일 링크의 주소 뒤쪽(#token=...)에서 토큰을 꺼낸다. 없거나 형식이 틀리면 null.
- * 토큰을 # 뒤(fragment)에 두는 이유: 브라우저가 서버로 보내지 않아 접속 로그·Referer에 남지 않는다(3인 설계 7.1).
+ * 토큰을 # 뒤(fragment)에 두는 이유: 브라우저가 서버로 보내지 않아 접속 로그·Referer에 남지 않는다.
  * 꺼낸 토큰은 화면 상태(메모리)에만 두고 localStorage·주소·로그에 남기지 않는다.
  * 비밀번호 재설정(/password-reset)과 가입 인증(/signup/verify) 링크가 함께 쓴다.
  */

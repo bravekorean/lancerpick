@@ -6,7 +6,7 @@ import { AuthLayout } from './AuthLayout'
 import styles from './AuthPage.module.css'
 
 /**
- * /signup — 이메일 인증 가입 1단계: 인증 메일 요청(3인 설계 §5.1).
+ * /signup — 이메일 인증 가입 1단계: 인증 메일 요청.
  * 이 단계에서는 비밀번호를 받지 않고 회원·지갑도 만들지 않는다. 메일 링크(/signup/verify)에서 인증한 뒤 나머지를 입력한다.
  * 가입 여부와 상관없이 같은 안내를 보여준다(이미 가입된 주소인지는 메일을 받은 본인이 인증한 뒤에만 알려 준다).
  * 동작 규칙(1회 전송·60초 잠금·불명확한 결과 처리)은 EmailLinkRequestForm을 따른다.

@@ -12,11 +12,9 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!demo")
 public class OrderChatThreadQueries {
     private static final QOrder o = QOrder.order;
     private static final QOrderSnapshot s = QOrderSnapshot.orderSnapshot;

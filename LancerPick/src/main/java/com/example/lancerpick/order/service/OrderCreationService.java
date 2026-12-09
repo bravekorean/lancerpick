@@ -18,7 +18,6 @@ import com.example.lancerpick.order.repository.OrderTradeTermsRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Isolation;
@@ -26,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
-@Profile("!demo")
 @RequiredArgsConstructor
 public class OrderCreationService {
     private final OrderCreationQueries source;
@@ -72,7 +70,7 @@ public class OrderCreationService {
             }
             return new Result(order.getId(), false);
         }
-        // U7: 같은 요청 키 재전송은 이미 만든 주문을 돌려준다(위). 새 주문만 회원 잠금 뒤 제재를 검사한다.
+        // 같은 요청 키 재전송은 이미 만든 주문을 돌려준다(위). 새 주문만 회원 잠금 뒤 제재를 검사한다.
         restrictions.requireBuyerCanOrder(buyerId);
         if (sellerIdForLock != null) restrictions.requireSellerCanReceiveOrder(sellerIdForLock);
 

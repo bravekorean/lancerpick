@@ -14,13 +14,11 @@ import java.time.Clock;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 외부 호출 없이 짧은 DB 트랜잭션만 실행한다. 잠금 순서는 충전 행→지갑이다. */
 @Service
-@Profile("!demo")
 @Transactional
 @RequiredArgsConstructor
 public class TopupApprovalTransactions {

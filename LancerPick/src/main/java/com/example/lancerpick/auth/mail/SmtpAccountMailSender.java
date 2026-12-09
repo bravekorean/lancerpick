@@ -14,7 +14,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 /**
- * C3 메일 발송 인프라: AccountMailSender의 SMTP 구현(개발에서는 Mailpit).
+ * 메일 발송 인프라: AccountMailSender의 SMTP 구현(개발에서는 Mailpit).
  * MailInfrastructureConfiguration이 lancerpick.mail.enabled=true일 때만 Bean으로 등록한다.
  *
  * - enqueue는 크기가 정해진 큐에 넣고 바로 돌아온다. SMTP 통신은 전용 발송 스레드 하나에서만 한다.
