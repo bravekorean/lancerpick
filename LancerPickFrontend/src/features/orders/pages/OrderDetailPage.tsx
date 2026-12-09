@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { BackLink } from '../../../shared/components/BackLink'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
-import { isUnauthorized } from '../../../shared/api/client'
+import { ApiError, isUnauthorized } from '../../../shared/api/client'
 import { Button } from '../../../shared/components/Button'
 import { Icon } from '../../../shared/components/Icon'
 import { formatDateTime } from '../../../shared/lib/format'
@@ -54,9 +54,11 @@ function OrderDetail({ id }: { id: string }) {
   // 기존 입력 초기화 경계를 유지하고 탭 전환으로 폼을 폐기하지 않는다.
   const [resets, setResets] = useState({ success: 0, failure: 0, refresh: 0 })
   const lock = useRef(false)
+  // 사용자가 누른 재확인만 폼을 잠근다. 3초 주기 조회는 입력·포커스를 건드리지 않는다.
+  const [refreshing, setRefreshing] = useState(false)
 
   async function run(command: () => Promise<OrderDetailData>): Promise<boolean> {
-    if (lock.current || failure || query.isFetching) return false
+    if (lock.current || failure || refreshing) return false
     lock.current = true
     setBusy(true)
     setMessage('')
@@ -79,7 +81,8 @@ function OrderDetail({ id }: { id: string }) {
   }
 
   async function refresh() {
-    const result = await query.refetch()
+    setRefreshing(true)
+    const result = await query.refetch().finally(() => setRefreshing(false))
     if (!result.error) {
       setFailure(null)
       setResets((value) => ({ ...value, refresh: value.refresh + 1 }))
@@ -95,7 +98,9 @@ function OrderDetail({ id }: { id: string }) {
         <Link to={loginPath(location.pathname + location.search)}>로그인</Link>
       </section>
     )
-  if (query.isError)
+  // 이미 받은 주문이 있으면 일시 조회 실패(서버 오류·통신 실패)에서만 화면과 작성 중인 입력을 유지한다.
+  // 권한·존재 확인 실패 등 그 밖의 오류는 기존처럼 캐시를 숨기고 오류 화면으로 바꾼다.
+  if (query.isError && !(query.data && isTransientFailure(query.error)))
     return (
       <section className={styles.page}>
         <BackLink to={`/orders${location.search}`}>거래 내역</BackLink>
@@ -119,7 +124,8 @@ function OrderDetail({ id }: { id: string }) {
   const isSeller = member.isSuccess && member.data?.id === order.seller.id
   const view = orderDetailPresentation(order, isSeller)
   const deadlines = orderDeadlineView(order)
-  const disabled = busy || !!failure || query.isFetching
+  const disabled = busy || !!failure || refreshing
+  const staleWarning = query.isError
   const forms = { orderId: id, order, disabled, run }
   const hasContract = order.policyVersion !== 'LEGACY_V1'
   const hasPrimaryAction = ['DELIVER', 'REQUEST_REVISION', 'ACCEPT', 'PAY', 'CONFIRM'].some((action) =>
@@ -160,10 +166,15 @@ function OrderDetail({ id }: { id: string }) {
           {message}
         </p>
       )}
+      {staleWarning && (
+        <p className={styles.feedback} role="status">
+          최신 주문 상태를 불러오지 못했어요. 작성 중인 내용은 그대로 두고 자동으로 다시 확인해요.
+        </p>
+      )}
       {failure && (
         <div className={styles.feedback} role="alert">
           <p>{failure}</p>
-          <Button variant="secondary" disabled={busy || query.isFetching} onClick={() => void refresh()}>
+          <Button variant="secondary" disabled={busy || refreshing} onClick={() => void refresh()}>
             상태 다시 확인
           </Button>
         </div>
@@ -331,7 +342,7 @@ function OrderDetail({ id }: { id: string }) {
             <OrderRecords order={order} />
           </div>
           <div className={styles.refreshRow}>
-            <Button variant="secondary" disabled={busy || query.isFetching} onClick={() => void refresh()}>
+            <Button variant="secondary" disabled={busy || refreshing} onClick={() => void refresh()}>
               현재 상태 다시 조회
             </Button>
           </div>
@@ -340,4 +351,9 @@ function OrderDetail({ id }: { id: string }) {
       </div>
     </section>
   )
+}
+
+/** 통신 실패(0)와 서버 오류(5xx)만 일시 오류로 본다. 이때는 이전 주문 화면을 유지하고 다음 주기 조회를 기다린다. */
+function isTransientFailure(error: unknown) {
+  return error instanceof ApiError && (error.status === 0 || error.status >= 500)
 }

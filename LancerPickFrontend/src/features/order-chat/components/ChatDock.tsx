@@ -230,7 +230,8 @@ function Conversation({
   onBack: () => void
   onMinimize: () => void
 }) {
-  const query = useOrder(orderId)
+  // 도크가 최소화된 동안에는 주문 정보를 주기 조회하지 않는다.
+  const query = useOrder(orderId, active)
   const other = query.data?.buyer.id === memberId ? query.data.seller : query.data?.buyer
   return (
     <>

@@ -1,5 +1,6 @@
 import { skipToken, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getMemberSession } from '../auth/api'
+import { LIST_REFRESH_MS } from '../../shared/lib/liveRefresh'
 import { getChatMessages, getChatThreads } from './api'
 import { pendingChatKey, type PendingChatSend } from './pending'
 
@@ -31,7 +32,7 @@ export function useChatThreads(memberId: string, q: string, page: number, enable
     retry: false,
     gcTime: 0,
     staleTime: 0,
-    refetchInterval: enabled ? 30_000 : false,
+    refetchInterval: enabled ? LIST_REFRESH_MS : false,
     refetchIntervalInBackground: false,
   })
 }

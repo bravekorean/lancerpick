@@ -14,6 +14,9 @@ const server = await createServer({
   appType: 'custom',
 })
 const { OrderDetailPage } = await server.ssrLoadModule('/src/features/orders/pages/OrderDetailPage.tsx')
+const { ApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
+const { orderRefetchInterval } = await server.ssrLoadModule('/src/features/orders/queries.ts')
+const { contractRefetchInterval } = await server.ssrLoadModule('/src/features/contracts/queries.ts')
 after(() => server.close())
 
 const order = {
@@ -53,7 +56,7 @@ const order = {
   },
 }
 
-function render({ memberId = '2', memberError = false, orderError = false, change = {} } = {}) {
+function render({ memberId = '2', memberError = false, orderError = false, fetching = false, change = {} } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
   client.setQueryData(['auth', 'me'], { id: memberId, displayName: '회원', role: 'USER', hasSellerProfile: true })
   client.setQueryData(['wallet', 'order', order.id], { ...order, ...change })
@@ -77,7 +80,12 @@ function render({ memberId = '2', memberError = false, orderError = false, chang
     client
       .getQueryCache()
       .find({ queryKey: ['wallet', 'order', order.id] })
-      .setState({ status: 'error', error: new Error('주문 접근 거절') })
+      .setState({ status: 'error', error: orderError === true ? new Error('주문 접근 거절') : orderError })
+  if (fetching)
+    client
+      .getQueryCache()
+      .find({ queryKey: ['wallet', 'order', order.id] })
+      .setState({ fetchStatus: 'fetching' })
   try {
     const route = h(Route, { path: '/orders/:id', element: h(OrderDetailPage) })
     const tree = h(
@@ -111,6 +119,50 @@ test('failed order recheck hides cached product and financial data', () => {
   const html = render({ orderError: true })
   assert.match(html, /주문을 확인할 수 없어요/)
   assert.doesNotMatch(html, /보관된 상품명|100,001|90,001|mypage\/settlements/)
+})
+
+const apiError = (status) => new ApiError(status, { code: 'HTTP_ERROR', message: '오류', fieldErrors: [] })
+const deliverable = {
+  status: 'IN_PROGRESS',
+  allowedActions: ['DELIVER'],
+  deliveries: [],
+}
+
+test('background order polling keeps command inputs editable', () => {
+  const html = render({ fetching: true, change: deliverable })
+  assert.match(html, /<textarea/)
+  assert.doesNotMatch(html, /<fieldset disabled/)
+})
+
+test('transient order refetch failure keeps the page and drafts mounted with a warning', () => {
+  for (const status of [0, 500, 502]) {
+    const html = render({ orderError: apiError(status), change: deliverable })
+    assert.match(html, /<textarea/)
+    assert.match(html, /최신 주문 상태를 불러오지 못했어요/)
+    assert.doesNotMatch(html, /주문을 확인할 수 없어요/)
+  }
+})
+
+test('access failures still hide cached order data', () => {
+  for (const status of [403, 404]) {
+    const html = render({ orderError: apiError(status), change: deliverable })
+    assert.match(html, /주문을 확인할 수 없어요/)
+    assert.doesNotMatch(html, /보관된 상품명|100,001|<textarea/)
+  }
+  assert.match(render({ orderError: apiError(401) }), /로그인이 필요해요/)
+})
+
+test('contract polling continues while the contract is not created and stops on auth failures', () => {
+  assert.equal(contractRefetchInterval(null), 3000)
+  assert.equal(contractRefetchInterval(apiError(404)), 3000)
+  assert.equal(contractRefetchInterval(apiError(502)), 3000)
+  assert.equal(contractRefetchInterval(apiError(401)), false)
+  assert.equal(contractRefetchInterval(apiError(403)), false)
+})
+
+test('order polling is off while the chat dock is minimized', () => {
+  assert.equal(orderRefetchInterval(true), 3000)
+  assert.equal(orderRefetchInterval(false), false)
 })
 
 test('terminal rejection, cancellation and unknown states never appear as a completed progress bar', () => {
