@@ -3,6 +3,7 @@ import { getOrder, getOrders, getOrderFunds, getReviewTimer } from './api'
 import { reviewTimerRefetchInterval } from './reviewTimer'
 import type { OrderListFilters } from './listFilters'
 import { useQuery } from '@tanstack/react-query'
+import { LIST_REFRESH_MS, LIVE_REFRESH_MS } from '../../shared/lib/liveRefresh'
 
 function orderListKey(filters: OrderListFilters) {
   const { side, status, page, q, from, to, sort } = filters
@@ -15,6 +16,8 @@ export function useOrders(filters: OrderListFilters) {
     queryFn: ({ signal }) => getOrders(filters, signal),
     retry: false,
     gcTime: 0,
+    refetchInterval: LIST_REFRESH_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -24,6 +27,9 @@ export function useOrder(id: string) {
     queryFn: ({ signal }) => getOrder(id, signal),
     retry: false,
     gcTime: 0,
+    // 상대방의 수락·계약 서명·납품 등이 새로고침 없이 반영되도록 화면을 보는 동안 다시 조회한다.
+    refetchInterval: LIVE_REFRESH_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -43,6 +49,9 @@ export function useOrderFunds(id: string) {
     queryFn: ({ signal }) => getOrderFunds(id, signal),
     retry: false,
     gcTime: 0,
+    // 상대방의 수락·계약 서명·납품 등이 새로고침 없이 반영되도록 화면을 보는 동안 다시 조회한다.
+    refetchInterval: LIVE_REFRESH_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
