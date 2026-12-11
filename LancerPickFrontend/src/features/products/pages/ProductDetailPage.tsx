@@ -1,4 +1,5 @@
-import { useMyProductsSession, useProductDetail } from '../queries'
+import { useProductDetail } from '../queries'
+import { useCurrentMember } from '../../auth/queries'
 import { BackLink } from '../../../shared/components/BackLink'
 import { orderMinimumNotice } from '../orderMinimum'
 import { Link, useLocation, useParams } from 'react-router'
@@ -105,8 +106,8 @@ export function ProductDetailPage() {
 
 /** 로그인한 회원이 판매자 본인일 때만 기존 상품 수정 화면으로 가는 링크를 보여 준다. 권한 판단은 수정 API가 다시 한다. */
 function OwnerEditLink({ productId, sellerId }: { productId: string; sellerId: string }) {
-  const session = useMyProductsSession()
-  if (session.data?.id !== sellerId) return null
+  const member = useCurrentMember()
+  if (!member.isSuccess || member.data?.id !== sellerId) return null
   return (
     <Link className={styles.editAction} to={`/mypage/products/${productId}/edit`}>
       상품 수정
