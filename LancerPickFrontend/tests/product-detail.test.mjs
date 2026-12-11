@@ -14,6 +14,7 @@ const server = await createServer({
 })
 const { ProductDetailPage } = await server.ssrLoadModule('/src/features/products/pages/ProductDetailPage.tsx')
 const { PublicSellerPage } = await server.ssrLoadModule('/src/features/seller/pages/PublicSellerPage.tsx')
+const { memberQueryKey } = await server.ssrLoadModule('/src/features/auth/session.ts')
 const { ApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
 after(async () => {
   await server.close()
@@ -155,6 +156,64 @@ test('public product detail replaces the order link with the active contract min
   } finally {
     client.clear()
   }
+})
+
+test('product detail shows the edit link only to the signed-in seller of the product', () => {
+  const id = '9007199254740993'
+  const owner = { id: '9007199254740995', displayName: '판매자' }
+  const render = (session, cachedSession = session, expired = false) => {
+    const client = new QueryClient()
+    client.setQueryData(['products', 'detail', id], {
+      id,
+      title: '내 상품',
+      priceAmount: 50000,
+      durationDays: 3,
+      category: { name: '개발' },
+      seller: { id: '9007199254740995', displayName: '판매자' },
+      createdAt: '2026-11-04T00:00:00Z',
+      updatedAt: '2026-11-04T00:00:00Z',
+    })
+    if (cachedSession) client.setQueryData(['my-products-session'], cachedSession)
+    if (session !== undefined) client.setQueryData(memberQueryKey, session)
+    if (expired) {
+      const error = new ApiError(401, {
+        code: 'UNAUTHORIZED',
+        message: '세션 만료',
+        fieldErrors: [],
+        traceId: 'test',
+      })
+      for (const queryKey of [memberQueryKey, ['my-products-session']]) {
+        client.getQueryCache().find({ queryKey }).setState({ status: 'error', error })
+      }
+    }
+    try {
+      return renderToStaticMarkup(
+        createElement(
+          MemoryRouter,
+          { initialEntries: [`/products/${id}`] },
+          createElement(
+            QueryClientProvider,
+            { client },
+            createElement(
+              Routes,
+              null,
+              createElement(Route, { path: '/products/:id', element: createElement(ProductDetailPage) }),
+            ),
+          ),
+        ),
+      )
+    } finally {
+      client.clear()
+    }
+  }
+  const editLink = `href="/mypage/products/${id}/edit"`
+  assert.ok(render(owner).includes(editLink))
+  // 큰 ID의 마지막 자리만 다른 회원에게도 보이지 않아야 한다(문자열 비교).
+  assert.ok(!render({ id: '9007199254740994', displayName: '다른 회원' }).includes(editLink))
+  assert.ok(!render(undefined).includes(editLink))
+  assert.ok(!render(null, owner).includes(editLink), '로그아웃 후 이전 작성자 정보가 남아 있는 경우')
+  assert.ok(!render({ id: '9007199254740994' }, owner).includes(editLink), '다른 계정으로 전환한 경우')
+  assert.ok(!render(owner, owner, true).includes(editLink), '세션 재조회가 401이고 작성자 정보가 남아 있는 경우')
 })
 
 test('missing detail hides cached content and server failure offers retry with a safe back link', () => {
