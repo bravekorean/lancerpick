@@ -157,6 +157,48 @@ test('public product detail replaces the order link with the active contract min
   }
 })
 
+test('product detail shows the edit link only to the signed-in seller of the product', () => {
+  const id = '9007199254740993'
+  const render = (session) => {
+    const client = new QueryClient()
+    client.setQueryData(['products', 'detail', id], {
+      id,
+      title: '내 상품',
+      priceAmount: 50000,
+      durationDays: 3,
+      category: { name: '개발' },
+      seller: { id: '9007199254740995', displayName: '판매자' },
+      createdAt: '2026-11-04T00:00:00Z',
+      updatedAt: '2026-11-04T00:00:00Z',
+    })
+    if (session) client.setQueryData(['my-products-session'], session)
+    try {
+      return renderToStaticMarkup(
+        createElement(
+          MemoryRouter,
+          { initialEntries: [`/products/${id}`] },
+          createElement(
+            QueryClientProvider,
+            { client },
+            createElement(
+              Routes,
+              null,
+              createElement(Route, { path: '/products/:id', element: createElement(ProductDetailPage) }),
+            ),
+          ),
+        ),
+      )
+    } finally {
+      client.clear()
+    }
+  }
+  const editLink = `href="/mypage/products/${id}/edit"`
+  assert.ok(render({ id: '9007199254740995', displayName: '판매자' }).includes(editLink))
+  // 큰 ID의 마지막 자리만 다른 회원에게도 보이지 않아야 한다(문자열 비교).
+  assert.ok(!render({ id: '9007199254740994', displayName: '다른 회원' }).includes(editLink))
+  assert.ok(!render(undefined).includes(editLink))
+})
+
 test('missing detail hides cached content and server failure offers retry with a safe back link', () => {
   for (const status of [404, 500]) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
