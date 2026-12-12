@@ -398,6 +398,58 @@ class ProductMediaIntegrationTests {
                 .andExpect(status().isBadRequest());
     }
 
+    // ---- 저장소 실패 구분 ----
+
+    /** 첫 put만 지정한 예외로 실패시키는 저장소. 나머지는 실제 로컬 저장소에 위임한다. */
+    ProductMediaUploadService uploadsFailingWith(java.io.IOException failure) {
+        var failing = new FileStorage() {
+            @Override
+            public void put(String key, java.nio.file.Path source, long size, String contentType, String cacheControl)
+                    throws java.io.IOException {
+                throw failure;
+            }
+
+            @Override
+            public void delete(String key) throws java.io.IOException {
+                storage.delete(key);
+            }
+
+            @Override
+            public java.io.InputStream open(String key) throws java.io.IOException {
+                return storage.open(key);
+            }
+
+            @Override
+            public java.util.Optional<java.net.URI> presignedGet(String key, java.time.Duration ttl) {
+                return java.util.Optional.empty();
+            }
+        };
+        return new ProductMediaUploadService(transactions, failing);
+    }
+
+    @Autowired
+    ProductMediaTransactions transactions;
+
+    @Test
+    void unknownStoreOutcomeStaysUploadingButRejectedStoreIsDeleting() throws Exception {
+        var file = new MockMultipartFile("file", "a.png", "image/png", MediaInspectorTests.png(4, 4));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> uploadsFailingWith(
+                                new com.example.lancerpick.common.file.StorageOutcomeUnknownException("reset", null))
+                        .upload(seller, "IMAGE", file))
+                .isInstanceOf(com.example.lancerpick.common.exception.BusinessException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> uploadsFailingWith(new java.io.IOException("403")).upload(seller, "IMAGE", file))
+                .isInstanceOf(com.example.lancerpick.common.exception.BusinessException.class);
+        var statuses = jdbc.queryForList(
+                "SELECT status FROM product_media WHERE owner_member_id=? ORDER BY id", String.class, seller);
+        assertThat(statuses).containsExactly("UPLOADING", "DELETING");
+
+        // 결과 불명 행은 1시간 안에는 청소하지 않는다(늦게 끝난 저장을 지우지 않게). 확정 실패 행만 지운다.
+        cleanup.cleanup(50);
+        assertThat(jdbc.queryForList("SELECT status FROM product_media WHERE owner_member_id=?", String.class, seller))
+                .containsExactly("UPLOADING");
+    }
+
     // ---- 청소 ----
 
     @Test

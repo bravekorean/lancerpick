@@ -613,7 +613,7 @@ Service와 Queries는 demo에서 제외한다. 실제 DB가 없는 공통 HTTP �
 
 - PATCH 계약: `attachmentIds` 생략 = 기존 첨부 유지, `[]` = 모두 제거, 배열 = 최종 목록. 본문 사진 연결은 `description`을 보낼 때만 다시 계산한다. 첨부만 바뀌어도 상품 버전이 오른다.
 - 조회 권한: 공개 글(숨김 아님·판매 중)에 연결된 파일은 누구나, 그 밖(미연결·분리·숨김·판매 중지 글)은 올린 회원과 관리자만. 그 외는 모두 404로 존재를 드러내지 않는다.
-- 캐시·접근 유예: 1년 공개 캐시는 쓰지 않는다. 운영 사진 리다이렉트는 no-store이고 서명 URL은 10분, S3 객체와 로컬 응답은 `private, max-age=300`이다. 숨김·제거 뒤 새 URL 발급은 즉시 멈추며, 이미 발급된 URL은 최대 10분, 브라우저 캐시는 최대 5분 더 보일 수 있다. 이미 내려받은 사본은 회수할 수 없다.
+- 캐시·접근 유예: 1년 공개 캐시는 쓰지 않는다. 운영은 리다이렉트·S3 객체 메타데이터·서명 URL 응답(`response-cache-control`) 모두 `no-store`이고 서명 URL은 10분이다. 숨김·제거 뒤 새 URL 발급은 즉시 멈추며, 이미 발급된 URL로 최대 10분까지 볼 수 있는 것이 총상한이다(브라우저 캐시로 더 늘어나지 않음). 로컬 사진은 매 요청 서버가 권한을 확인하는 우리 출처 응답이라 `private, max-age=300`(최대 5분)이다. 이미 내려받은 사본은 회수할 수 없다.
 - 응답 헤더: 첨부는 `application/octet-stream`, `Content-Disposition: attachment`(RFC 5987 이름), `nosniff`, `Content-Security-Policy: sandbox`, `private, no-store`. 로컬 사진도 `nosniff`·`sandbox`를 붙인다. 운영 사진은 S3라는 다른 출처에서 열리고 업로드 때 서버가 형식을 확인해 Content-Type을 정하므로 두 헤더를 필수로 두지 않는다.
 - 오류: 400 VALIDATION_FAILED(형식·크기·개수), 409 MEDIA_UNAVAILABLE(남의 파일·다른 글에 붙은 파일·삭제 확정 파일 연결), 409 MEDIA_QUOTA_EXCEEDED, 409 RESOURCE_BUSY + `Retry-After: 1`(동시 처리 한도), 411 CONTENT_LENGTH_REQUIRED, 413 PAYLOAD_TOO_LARGE, 503 FILE_STORAGE_UNAVAILABLE.
 - 동시성·부하: 처리 순서와 슬롯, 청소 규칙은 [저장소 구조](architecture.md#product-media), 테이블은 [product_media](database-design.md#product-media)를 따른다.

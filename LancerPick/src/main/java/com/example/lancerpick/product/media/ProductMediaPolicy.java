@@ -18,8 +18,13 @@ public final class ProductMediaPolicy {
 
     /** 운영 사진 서명 URL 유효 시간. 숨김·제거 뒤 접근 유예의 상한이다. */
     public static final Duration IMAGE_URL_TTL = Duration.ofMinutes(10);
-    /** 사진 객체·로컬 응답의 브라우저 캐시 상한. */
+    /**
+     * 로컬 사진 응답의 브라우저 캐시 상한. 로컬은 매 요청 서버가 권한을 확인하는 우리 출처 응답이다. 운영 S3 객체와 서명 URL 응답은
+     * {@link #STORED_CACHE_CONTROL}(no-store)이라 접근 유예의 총상한이 서명 유효 시간 10분이다.
+     */
     public static final String IMAGE_CACHE_CONTROL = "private, max-age=300";
+    /** 저장소 객체 메타데이터. 사진·첨부 모두 캐시하지 않는다. */
+    public static final String STORED_CACHE_CONTROL = "no-store";
 
     public static final Duration TEMP_RETENTION = Duration.ofHours(24);
     public static final Duration UPLOADING_RETENTION = Duration.ofHours(1);

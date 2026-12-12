@@ -64,22 +64,46 @@ class S3DeliveryTests {
         var location = response.getHeaders().getLocation().toString();
         assertThat(location)
                 .startsWith("https://lancerpick-media.s3.ap-northeast-2.amazonaws.com/product-media/" + ID)
-                .contains("X-Amz-Expires=600");
+                .contains("X-Amz-Expires=600")
+                // S3 응답도 캐시하지 않아 만료 직전에 받은 사진이 10분 뒤까지 남지 않는다.
+                .contains("response-cache-control=no-store");
     }
 
     @Test
-    void imageObjectsAreStoredPrivateEncryptedWithFiveMinuteCacheAndNoOverwrite() throws Exception {
+    void imageObjectsAreStoredPrivateEncryptedUncachedAndNoOverwrite() throws Exception {
         var client = mock(S3Client.class);
         var storage = new S3FileStorage(client, presigner(), "lancerpick-media");
         var file = Files.createTempFile("s3-put", ".webp");
         Files.write(file, new byte[] {1, 2, 3});
-        storage.put("product-media/" + ID, file, 3, "image/webp", ProductMediaPolicy.IMAGE_CACHE_CONTROL);
+        storage.put("product-media/" + ID, file, 3, "image/webp", ProductMediaPolicy.STORED_CACHE_CONTROL);
         var request = ArgumentCaptor.forClass(PutObjectRequest.class);
         verify(client).putObject(request.capture(), any(RequestBody.class));
-        assertThat(request.getValue().cacheControl()).isEqualTo("private, max-age=300");
+        assertThat(request.getValue().cacheControl()).isEqualTo("no-store");
         assertThat(request.getValue().contentType()).isEqualTo("image/webp");
         assertThat(request.getValue().serverSideEncryption()).isEqualTo(ServerSideEncryption.AES256);
         assertThat(request.getValue().ifNoneMatch()).isEqualTo("*");
+        Files.deleteIfExists(file);
+    }
+
+    @Test
+    void putFailuresAreSplitIntoRejectedAndUnknown() throws Exception {
+        var client = mock(S3Client.class);
+        var storage = new S3FileStorage(client, presigner(), "lancerpick-media");
+        var file = Files.createTempFile("s3-put", ".webp");
+        Files.write(file, new byte[] {1});
+        when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenThrow(software.amazon.awssdk.services.s3.model.S3Exception.builder()
+                        .statusCode(503)
+                        .message("Slow Down")
+                        .build());
+        assertThatThrownBy(() -> storage.put("product-media/" + ID, file, 1, "image/webp", "no-store"))
+                .isInstanceOf(java.io.IOException.class)
+                .isNotInstanceOf(com.example.lancerpick.common.file.StorageOutcomeUnknownException.class);
+        reset(client);
+        when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenThrow(software.amazon.awssdk.core.exception.SdkClientException.create("Connection reset"));
+        assertThatThrownBy(() -> storage.put("product-media/" + ID, file, 1, "image/webp", "no-store"))
+                .isInstanceOf(com.example.lancerpick.common.file.StorageOutcomeUnknownException.class);
         Files.deleteIfExists(file);
     }
 

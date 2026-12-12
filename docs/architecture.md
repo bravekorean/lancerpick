@@ -1840,14 +1840,14 @@ TOSS_SECRET_KEY=CHANGE_ME
 
 - `common/file/FileStorage` 인터페이스에 `LocalFileStorage`(개발)와 `S3FileStorage`(운영)를 둔다. `lancerpick.file.storage=local|s3`(환경 변수 `FILE_STORAGE`)로 고른다. 기본은 local이고 실행 디렉터리의 `file/`(백엔드 폴더에서 실행하면 `LancerPick/file/`, Git 제외, compose는 `product-media` 볼륨)을 쓴다.
 - 키는 서버가 만든 `product-media/{UUID}`만 받는다. 모든 구현은 덮어쓰지 않고(S3 `If-None-Match: *`), 없는 키 삭제를 성공으로 본다.
-- S3: 비공개 버킷(퍼블릭 액세스 전부 차단), SSE-S3. 자격 증명은 SDK 기본 공급자, 즉 EC2 IAM 역할에서 얻고 액세스 키를 설정에 두지 않는다. 서명 URL은 로컬 계산이라 S3 호출이 없다.
+- S3: 비공개 버킷(퍼블릭 액세스 전부 차단), SSE-S3, 객체 `Cache-Control: no-store`, 서명 URL 응답도 `no-store`. 자격 증명은 SDK 기본 공급자, 즉 EC2 IAM 역할에서 얻고 액세스 키를 설정에 두지 않는다. 서명 URL은 로컬 계산이라 S3 호출이 없다.
 
 ### 처리 순서·동시성 (메시지 큐 없음)
 
 1. 업로드 슬롯(서버 전체 4개, `PRODUCT_MEDIA_UPLOAD_SLOTS`): `ProductMediaUploadLimitFilter`가 Spring Security 체인 바로 뒤, DispatcherServlet(멀티파트 파싱) 앞에서 잡는다. 범위는 멀티파트 수신(임시 디스크)부터 검사·저장소 업로드·DB 기록까지 전체다. 본문을 읽기 전에 Content-Length 없음 411, 21MB 초과 413, 슬롯 없음 409 RESOURCE_BUSY(대기 없음). 로그인·CSRF 실패는 보안 체인에서 끝나 슬롯을 쓰지 않는다. 멀티파트 요청의 CSRF 토큰은 헤더에서만 읽는다(`HeaderOnlyMultipartCsrfTokenRequestHandler`, 본문 파라미터를 찾느라 슬롯 밖에서 파싱하지 않게).
 2. 검사: 임시 파일로 옮겨 매직 바이트·사진 헤더 크기(전체 디코딩 없음)·SHA-256을 확인한다.
 3. 짧은 트랜잭션: 회원 행 잠금, 미연결 한도 확인, `UPLOADING` 행 저장.
-4. 트랜잭션 밖: 저장소 업로드. 확실히 실패하면 행을 DELETING으로 바꾸고 503. 결과가 불명확하면 UPLOADING으로 남긴다.
+4. 트랜잭션 밖: 저장소 업로드. 저장소가 오류 응답을 준 확정 실패(S3 4xx·5xx, 로컬 이동 실패)만 행을 DELETING으로 바꾸고 503. 응답을 받지 못한 결과 불명(연결 끊김·타임아웃, `StorageOutcomeUnknownException`)은 UPLOADING으로 남겨 1시간 뒤 청소한다. S3 클라이언트는 호출 하나(재시도 포함)를 2분(`apiCallTimeout`) 안에 끝내므로 청소 시점에 늦게 끝나는 PUT이 남지 않는다.
 5. 짧은 트랜잭션: `UPLOADING → TEMP`.
 
 행을 먼저 만들므로 저장소에 행 없는 파일이 남지 않고, 저장소 목록을 뒤지는 고아 파일 검사가 필요 없다.

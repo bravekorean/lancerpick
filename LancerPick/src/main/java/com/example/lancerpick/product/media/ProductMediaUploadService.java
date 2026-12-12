@@ -3,6 +3,7 @@ package com.example.lancerpick.product.media;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.file.FileStorage;
+import com.example.lancerpick.common.file.StorageOutcomeUnknownException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -19,7 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 사진·첨부 업로드. 순서: (요청 수신은 {@link ProductMediaUploadLimitFilter}의 슬롯 안) → 임시 파일로 옮겨 형식·크기·해시 검사 → 짧은
- * 트랜잭션으로 UPLOADING 행 저장 → 트랜잭션 밖에서 저장소 업로드 → 짧은 트랜잭션으로 TEMP. 행을 먼저 만들므로 저장소에 행 없는 고아 파일이
+ * 트랜잭션으로 UPLOADING 행 저장 → 트랜잭션 밖에서 저장소 업로드 → 짧은 트랜잭션으로 TEMP. 확정 실패만 DELETING으로 바꾸고 결과 불명은 UPLOADING으로 둔다. 행을 먼저 만들므로 저장소에 행 없는 고아 파일이
  * 생기지 않고, 결과가 불명확한 업로드는 UPLOADING으로 남아 청소 작업이 지운다.
  */
 @Service
@@ -60,11 +61,18 @@ public class ProductMediaUploadService {
                         temporary,
                         size,
                         detected.servedType(),
-                        kind == ProductMediaKind.IMAGE ? ProductMediaPolicy.IMAGE_CACHE_CONTROL : "private, no-store");
-            } catch (IOException | RuntimeException failure) {
+                        ProductMediaPolicy.STORED_CACHE_CONTROL);
+            } catch (StorageOutcomeUnknownException | RuntimeException unknown) {
+                // 저장됐는지 알 수 없다. 늦게 저장될 수 있으므로 UPLOADING으로 남기고 청소 작업(1시간 뒤)에 맡긴다.
+                log.warn(
+                        "Product media store outcome unknown code=FILE_STORAGE_UNAVAILABLE type={}",
+                        unknown.getClass().getSimpleName());
+                throw new BusinessException(ErrorCode.FILE_STORAGE_UNAVAILABLE, "파일 저장 결과를 확인하지 못했어요. 다시 올려 주세요.");
+            } catch (IOException rejected) {
+                // 저장되지 않은 것이 확실하다. 바로 삭제 대상으로 확정한다.
                 log.warn(
                         "Product media store failed code=FILE_STORAGE_UNAVAILABLE type={}",
-                        failure.getClass().getSimpleName());
+                        rejected.getClass().getSimpleName());
                 try {
                     transactions.markUploadFailed(publicId);
                 } catch (RuntimeException ignored) {

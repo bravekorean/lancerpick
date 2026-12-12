@@ -18,7 +18,10 @@ import java.util.regex.Pattern;
 public interface FileStorage {
     Pattern KEY = Pattern.compile("product-media/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
-    /** 검사를 마친 로컬 임시 파일을 저장한다. 같은 키가 이미 있으면 실패한다. */
+    /**
+     * 검사를 마친 로컬 임시 파일을 저장한다. 같은 키가 이미 있으면 실패한다. 저장되지 않은 것이 확실하면 {@link IOException}, 결과를 알 수
+     * 없으면 {@link StorageOutcomeUnknownException}을 던진다.
+     */
     void put(String key, Path source, long size, String contentType, String cacheControl) throws IOException;
 
     /** 없는 키도 성공으로 본다. */
