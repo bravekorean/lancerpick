@@ -60,7 +60,9 @@ HTTP 공통 형식과 기본 MVP API를 정리한다. LEGACY_V1·V3 금액/취�
 
 #### 랜서픽 MVP API 명세서
 
-채팅 후속 로컬: 당사자 GET/POST `/api/orders/{orderId}/chat/messages`의 UUID 멱등·순번 커서를 유지하고 `/ws` WebSocket/STOMP를 연결했다. `/app/orders/{orderId}/chat/messages` SEND, `/user/queue/chat`·`/user/queue/chat-errors` SUBSCRIBE만 허용한다. 종료 후 조회 전용. [HTTP 요청·응답](features.md#communication-chat), [소켓 계약·CSRF·세션 폐기·복구](features.md#communication-chat). 원격 병합·배포 활성화 여부와 구분한다.
+로그인한 탭마다 STOMP 연결 하나를 공유한다. 채팅 본문과 오류는 각각 전용 큐로 받고, [주문·알림·대화 배지 갱신](features.md#member-live-updates)은 별도 큐에서 신호를 받은 뒤 REST로 다시 조회한다. 연결이 끊겨도 화면이 보이는 동안 주기적으로 조회한다.
+
+당사자 GET/POST `/api/orders/{orderId}/chat/messages`의 UUID 멱등·순번 커서를 유지하고 `/ws` WebSocket/STOMP를 연결했다. `/app/orders/{orderId}/chat/messages` SEND, `/user/queue/chat`·`/user/queue/chat-errors`·`/user/queue/live-updates` SUBSCRIBE만 허용한다. 종료 후 조회 전용. [HTTP 요청·응답](features.md#communication-chat), [소켓 계약·CSRF·세션 폐기·복구](features.md#communication-chat).
 
 #### 공통 계약
 

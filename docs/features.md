@@ -2133,7 +2133,7 @@ V5에 이미 있는 `wallet_topups`의 재시도 수·다음 시각·처리권·
 알림 배지는 기존 서버 미확인 수를 사용한다. 메시지 배지는 아래 [안 읽은 대화방 수](#communication-chat-unread)의 서버 읽음 위치를 사용한다(2026-12-12부터, 이전의 페이지 세션 기준 점 표시를 대체).
 
 <a id="communication-chat-unread"></a>
-#### 안 읽은 대화방 수 배지 — 2026-12-12, 작업 브랜치
+#### 안 읽은 대화방 수 배지 — 서버 집계(#25)와 실시간 갱신(#29)
 
 헤더 메시지 아이콘에 상대방의 안 읽은 메시지가 있는 **대화방 수**(메시지 수 아님)를 숫자 배지(99 초과 시 99+)로 표시하고, 대화 목록의 "새 메시지" 표시도 서버 값(`hasUnread`)을 쓴다. 새로고침·다른 기기에서도 같은 값이다.
 
@@ -2141,7 +2141,7 @@ V5에 이미 있는 `wallet_topups`의 재시도 수·다음 시각·처리권·
 - 읽음 처리: `PUT /api/orders/{orderId}/chat/read` `{"sequence":"순번"}`(JSON 문자열만, 숫자는 400, CSRF 필요, 204). 당사자가 아니면 404, 형식 오류는 400 `VALIDATION_FAILED`. 주문의 마지막 순번보다 큰 값은 마지막 순번까지만 반영하고, 메시지가 없으면 저장하지 않는다.
 - 개수: `GET /api/me/order-chats/unread-count` → `{"count":N}`(`no-store`). 구매자·판매자 인덱스로 나눠 세는 잠금 없는 조회다.
 - 전송: 메시지를 저장한 트랜잭션에서 보낸 사람의 읽음 위치도 그 순번까지 올린다. 내 메시지로 내 방이 안 읽음이 되지 않는다.
-- 동시성(메시지 큐 없음): 읽음 행은 메시지 전송 트랜잭션이 주문 배타 잠금 아래에서 양측 몫을 만든다(같은 주문의 전송은 직렬화되어 생성이 겹치지 않음). 값은 JPQL 조건부 UPDATE(`… where last_read_sequence < :sequence`) 한 문장으로만 올리므로 여러 탭·기기의 동시 요청이나 늦게 도착한 요청이 위치를 되돌리지 않는다. 읽음 처리 API는 행을 만들지 않고 회원·주문 잠금도 잡지 않는다. 운영 코드의 네이티브 SQL 금지 규칙(`ProductionPersistenceBoundaryTests`)을 따른다. 개수는 전송과 엇갈려 한 조회 주기만큼 늦을 수 있다.
+- 동시성(메시지 큐 없음): 읽음 행은 메시지 전송 트랜잭션이 주문 배타 잠금 아래에서 양측 몫을 만든다(같은 주문의 전송은 직렬화되어 생성이 겹치지 않음). 값은 JPQL 조건부 UPDATE(`… where last_read_sequence < :sequence`) 한 문장으로만 올리므로 여러 탭·기기의 동시 요청이나 늦게 도착한 요청이 위치를 되돌리지 않는다. 읽음 행이 이미 있으면 읽음 처리 API는 행을 만들지 않고 회원·주문 잠금도 잡지 않는다. 운영 코드의 네이티브 SQL 금지 규칙(`ProductionPersistenceBoundaryTests`)을 따른다. 개수는 전송과 엇갈려 한 조회 주기만큼 늦을 수 있다.
 - 읽음 행 누락 복구(롤링 배포): 구버전 서버가 V16 이후 행 없이 메시지를 저장한 방은 읽음 처리의 조건부 UPDATE가 0건이고 행도 없을 때만 전송과 같은 잠금(회원 공유 → 주문 배타)을 잡고 양측 행을 만든 뒤 다시 반영한다(`OrderChatReadRows`, 전송과 같은 생성 로직). 새 행의 시작 위치는 그 사람이 마지막으로 보낸 메시지 순번이다. 평소 경로는 잠금 없이 그대로다.
 - 화면: 대화창이 보이는 동안 실제로 불러온 마지막 순번이 이미 보낸 순번보다 클 때 읽음 처리한다. 보낸 사람과 관계없이 보낸다. 롤링 배포 중 구버전 서버로 보낸 내 메시지는 서버가 읽음 위치를 올리지 않기 때문이며, 평소에는 이미 반영된 위치라 조건부 UPDATE가 0건으로 끝난다. 통신 오류·5xx는 같은 순번으로 5초 간격 최대 3회 다시 보내고, 그래도 실패하면 다음 표시 때 다시 보낸다. 성공하면 배지와 목록을 다시 조회한다. 헤더는 대화 목록 20개 대신 숫자 하나만 조회한다(백그라운드 탭 제외).
 - 실시간 갱신: 메시지 저장 커밋 뒤 두 참여자에게, 읽음 위치가 실제로 앞으로 간 읽음 처리 커밋 뒤 본인에게 [회원별 실시간 갱신](#member-live-updates) 프레임(`"chats":true`)을 보낸다. 같은 순번 재요청처럼 위치가 그대로면 보내지 않는다. 브라우저는 이 신호로 배지·대화 목록을 다시 조회하고(`invalidateChatUnread`와 같은 쿼리), 배지·목록 주기 조회는 다른 실시간 화면과 같은 간격(연결 중 60~65초, 끊기면 15~20초)으로 늘렸다. 소켓 브로커가 서버 메모리 방식이라 서버 여러 대에서는 신호가 누락될 수 있으며 이때도 주기 조회·재접속 확인으로 DB 값에 맞춘다.
@@ -2225,7 +2225,7 @@ V5에 이미 있는 `wallet_topups`의 재시도 수·다음 시각·처리권·
 | --- | --- | --- |
 | WebSocket handshake | 같은 출처 `/ws` | 기존 HTTP 로그인 세션 필요. Origin 기본 동일 출처 검사. SockJS·쿠키/토큰 URL 전달 없음 |
 | STOMP CONNECT | 새 `GET /api/auth/csrf`의 `headerName: token`, `X-Chat-Member-Id: 현재 회원 ID` | Spring `XorCsrfChannelInterceptor`로 마스킹 CSRF 검증. 회원 ID 헤더는 계정 전환 경쟁 검출용이며 인증 주체는 서버 세션 |
-| SUBSCRIBE | `/user/queue/chat`, `/user/queue/chat-errors` | 연결별로 두 종류만, 중복/임의 destination 거부. 회원 ID를 넣는 공개 topic은 제공하지 않음 |
+| SUBSCRIBE | `/user/queue/chat`, `/user/queue/chat-errors`, [`/user/queue/live-updates`](#member-live-updates) | 연결별로 세 종류만, 중복/임의 destination 거부. 회원 ID를 넣는 공개 topic은 제공하지 않음 |
 | SEND | `/app/orders/{orderId}/chat/messages` | JSON `{clientMessageId, content}`. 발신자는 서버 연결에서 결정. HTTP와 같은 저장 서비스의 권한·상태·멱등 검증 |
 | 저장 메시지/재확인 응답 | `/user/queue/chat` | 기존 `ChatMessage` JSON. 문자열 BIGINT ID/순번. 새 메시지는 커밋 이후 양측 회원의 유효한 연결에 전달. 동일 키 재확인은 요청 연결에 응답 |
 | 업무 오류 | `/user/queue/chat-errors` | `{orderId, clientMessageId, status, code, message, fieldErrors, traceId}`(C1, [공통 계약](architecture.md#b-425-0)). `CHAT_CLOSED`, `RESOURCE_NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED` 등 저장 서비스 오류는 그 HTTP 상태, 형식 오류(본문 변환·검증 실패, 숫자가 아닌 주문 번호)만 400 `INVALID_REQUEST`·로그 `Chat frame malformed`, 인증 DB 장애는 503 `CHAT_SEND_FAILED`·로그 `Chat send unavailable`(이 오류 프레임도 인증 확인을 거치므로 장애가 풀리기 전에는 전달되지 않고, 클라이언트는 8초 결과 불명확 규칙으로 처리), 그 밖의 예상치 못한 실패는 503 `CHAT_SEND_FAILED`·로그 `Chat send failed`로 원문 숨김. 인증 거절은 연결 종료(4401)로만 알림 |
