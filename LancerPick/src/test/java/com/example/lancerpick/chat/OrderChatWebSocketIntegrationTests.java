@@ -150,6 +150,7 @@ class OrderChatWebSocketIntegrationTests {
         jdbc.update("DELETE FROM orders WHERE id=?", orderId);
         jdbc.update("DELETE FROM products WHERE id=?", productId);
         jdbc.update("DELETE FROM categories WHERE id=?", categoryId);
+        jdbc.update("DELETE FROM member_sanctions WHERE member_id IN (?,?,?)", buyerId, sellerId, outsiderId);
         jdbc.update("DELETE FROM members WHERE id IN (?,?,?)", buyerId, sellerId, outsiderId);
     }
 
@@ -362,6 +363,60 @@ class OrderChatWebSocketIntegrationTests {
         retained.send(orderId, key, "다른 회원은 계속 사용");
         assertMessage(retained, key, "1");
         assertThat(old.frames.poll(200, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    /** 관리자 경로를 거치지 않고 보안 잠금 행만 만든다. 소켓 점검이 DB의 현재 잠금만으로 닫는지 확인하기 위해서다. */
+    void securityLock(long memberId, LocalDateTime startsAt, LocalDateTime endsAt) {
+        jdbc.update(
+                "INSERT INTO member_sanctions(member_id,kind,reason,applied_by,request_key,starts_at,ends_at)"
+                        + " VALUES (?,'SECURITY_LOCK','소켓 회귀 테스트',?,?,?,?)",
+                memberId,
+                outsiderId,
+                UUID.randomUUID().toString(),
+                startsAt,
+                endsAt);
+    }
+
+    @Test
+    void securityLockClosesOnlyTheLockedMembersSocketOnTheNextCheck() throws Exception {
+        SocketClient buyer = connect(login(buyerEmail), buyerId);
+        SocketClient seller = connect(login(sellerEmail), sellerId);
+        var now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        securityLock(buyerId, now.minusMinutes(1), now.plusDays(1));
+
+        // 여러 회원의 인증 버전을 한 번에 조회하는 배치 점검에서 잠긴 회원만 걸러낸다.
+        sessions.reapExpired();
+        assertThat(buyer.closed.get(5, TimeUnit.SECONDS)).isEqualTo(4401);
+        assertThat(seller.closed).isNotDone();
+        String key = UUID.randomUUID().toString();
+        seller.send(orderId, key, "잠기지 않은 회원은 계속 사용");
+        assertMessage(seller, key, "1");
+        assertThat(buyer.frames.poll(200, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    @Test
+    void lockedMembersSendIsRejectedBeforeThePeriodicCheck() throws Exception {
+        SocketClient buyer = connect(login(buyerEmail), buyerId);
+        var now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        securityLock(buyerId, now.minusMinutes(1), now.plusDays(1));
+
+        buyer.send(orderId, UUID.randomUUID().toString(), "잠긴 뒤 전송");
+        assertThat(buyer.closed.get(5, TimeUnit.SECONDS)).isEqualTo(4401);
+        assertThat(count()).isZero();
+    }
+
+    @Test
+    void expiredOrFutureSecurityLockDoesNotCloseTheSocket() throws Exception {
+        var now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        securityLock(buyerId, now.minusDays(2), now.minusDays(1));
+        securityLock(buyerId, now.plusDays(1), now.plusDays(2));
+        SocketClient buyer = connect(login(buyerEmail), buyerId);
+
+        sessions.reapExpired();
+        assertThat(buyer.closed).isNotDone();
+        String key = UUID.randomUUID().toString();
+        buyer.send(orderId, key, "지난 잠금·예정된 잠금은 막지 않음");
+        assertMessage(buyer, key, "1");
     }
 
     long count() {

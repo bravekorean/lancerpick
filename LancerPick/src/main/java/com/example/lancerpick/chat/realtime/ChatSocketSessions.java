@@ -36,7 +36,7 @@ public class ChatSocketSessions {
     static final String HTTP_SESSION = ChatSocketSessions.class.getName() + ".httpSession";
     static final String HTTP_SESSION_ID = ChatSocketSessions.class.getName() + ".httpSessionId";
     private final AuthVersionLookup authVersionLookup;
-    static final String AUTH_UNAVAILABLE = "SOCKET_AUTH_UNAVAILABLE";
+    public static final String AUTH_UNAVAILABLE = "SOCKET_AUTH_UNAVAILABLE";
 
     private final Clock clock;
     private final ApplicationEventPublisher events;
