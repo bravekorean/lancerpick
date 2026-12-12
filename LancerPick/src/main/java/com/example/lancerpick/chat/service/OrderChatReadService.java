@@ -7,6 +7,7 @@ import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.order.repository.OrderRepository;
+import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,12 +24,16 @@ public class OrderChatReadService {
     private final OrderRepository orders;
     private final OrderChatReadRepository reads;
     private final OrderChatThreadQueries threads;
+    private final OrderCommandLocks locks;
+    private final OrderChatReadRows readRows;
     private final Clock clock;
 
     /**
      * 화면에 표시한 순번까지 읽음 처리한다. 주문의 마지막 순번은 잠금 없이 확인한다. 순번은 줄지 않으므로 그보다 큰 값은
-     * 마지막 순번까지만 반영하고, 0(메시지 없음)은 저장하지 않는다. 행을 만들지 않고 조건부 UPDATE 한 문장만 실행한다.
-     * 메시지가 있는 주문의 읽음 행은 전송 트랜잭션(또는 V16 이관)이 이미 만들었다.
+     * 마지막 순번까지만 반영하고, 0(메시지 없음)은 저장하지 않는다.
+     *
+     * <p>평소에는 잠금 없는 조건부 UPDATE 한 문장으로 끝난다. 바뀐 행이 없고 읽음 행 자체가 없을 때만(구버전 서버가 V16 이후
+     * 행 없이 메시지를 저장한 경우) 전송과 같은 잠금 순서로 행을 만든 뒤 다시 반영한다.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void markRead(long memberId, long orderId, String sequenceText) {
@@ -36,10 +41,20 @@ public class OrderChatReadService {
         if (orderId < 1) throw invalid();
         var order = orders.findById(orderId)
                 .filter(value -> value.getBuyerId() == memberId || value.getSellerId() == memberId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문 대화를 찾을 수 없습니다."));
+                .orElseThrow(OrderChatReadService::notFound);
         long effective = Math.min(sequence, order.getChatSequence());
         if (effective < 1) return;
-        reads.advance(memberId, orderId, effective, UtcTimes.nowMicros(clock));
+        var at = UtcTimes.nowMicros(clock);
+        if (reads.advance(memberId, orderId, effective, at) > 0) return;
+        var position = reads.findPosition(memberId, orderId);
+        if (position.isPresent()) {
+            // 이미 같거나 앞에 있으면 끝. 첫 UPDATE와 이 조회 사이에 전송이 행을 만들었다면 한 번 더 올린다.
+            if (position.get() < effective) reads.advance(memberId, orderId, effective, at);
+            return;
+        }
+        var locked = locks.lockParticipantOrder(memberId, orderId, OrderChatReadService::notFound);
+        readRows.ensure(locked, at);
+        reads.advance(memberId, orderId, effective, at);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
@@ -54,6 +69,10 @@ public class OrderChatReadService {
         } catch (NumberFormatException overflow) {
             throw invalid();
         }
+    }
+
+    private static BusinessException notFound() {
+        return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문 대화를 찾을 수 없습니다.");
     }
 
     private static BusinessException invalid() {

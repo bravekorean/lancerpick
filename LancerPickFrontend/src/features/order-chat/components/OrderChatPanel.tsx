@@ -77,19 +77,20 @@ function ChatConversation({ orderId, orderStatus, memberId, floating = false, ac
   const realtime = useChatRealtime(orderId, memberId, query.data?.pages[0]?.lastSequence)
   const messages = mergeChatMessages(query.data?.pages ?? [])
   const workspace = useChatWorkspace()
-  // 화면에 표시한 마지막 메시지 순번. 보이는 동안에만 읽음 처리한다.
-  // 마지막이 내 메시지면 서버가 전송 트랜잭션에서 이미 읽음 위치를 올렸으므로 요청하지 않는다.
+  // 실제로 불러와 화면에 표시한 마지막 메시지 순번. 보이는 동안에만 읽음 처리한다.
+  // 내 메시지면 서버가 전송 때 읽음 위치를 올렸으므로, 이번 화면에서 그 방에 처음 보낼 때만 요청한다(markRead가 판단).
   const last = messages.at(-1)
-  const latest = last && last.senderId !== memberId ? last.sequence : undefined
+  const latest = last?.sequence
+  const own = last?.senderId === memberId
   const markRead = workspace?.markRead
   useEffect(() => {
     const viewed = () => {
-      if (active && latest && !query.isError && document.visibilityState === 'visible') markRead?.(orderId, latest)
+      if (active && latest && !query.isError && document.visibilityState === 'visible') markRead?.(orderId, latest, own)
     }
     viewed()
     document.addEventListener('visibilitychange', viewed)
     return () => document.removeEventListener('visibilitychange', viewed)
-  }, [active, latest, orderId, markRead, query.isError])
+  }, [active, latest, own, orderId, markRead, query.isError])
   const canSend = Boolean(query.data?.pages[0]?.canSend) && chatStatusAllowsSend(orderStatus)
   const { content, setDraft, busy, uncertain, failure, length, send, refresh } = useChatSend({
     orderId,

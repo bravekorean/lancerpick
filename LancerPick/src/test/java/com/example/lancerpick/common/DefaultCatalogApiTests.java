@@ -83,6 +83,9 @@ class DefaultCatalogApiTests extends CommonApiTests {
     com.example.lancerpick.chat.service.OrderChatReadService orderChatReadService;
 
     @MockitoBean
+    com.example.lancerpick.chat.service.OrderChatReadRows orderChatReadRows;
+
+    @MockitoBean
     com.example.lancerpick.member.service.MemberSanctionCommandService memberSanctionCommandService;
 
     @MockitoBean

@@ -221,7 +221,14 @@ class OrderChatReadIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"sequence\":\"1\"}"))
                 .andExpect(status().isForbidden());
-        for (String body : List.of("{\"sequence\":\"-1\"}", "{\"sequence\":\"abc\"}", "{}", "{\"sequence\":\"1e3\"}")) {
+        for (String body : List.of(
+                "{\"sequence\":\"-1\"}",
+                "{\"sequence\":\"abc\"}",
+                "{}",
+                "{\"sequence\":\"1e3\"}",
+                "{\"sequence\":1}",
+                "{\"sequence\":1.0}",
+                "{\"sequence\":true}")) {
             mvc.perform(put(path)
                             .with(authentication(auth(seller)))
                             .with(csrf())
@@ -246,5 +253,79 @@ class OrderChatReadIntegrationTests {
                 .andExpect(jsonPath("$.count").value(0));
         mvc.perform(get("/api/me/order-chats").with(authentication(auth(seller))))
                 .andExpect(jsonPath("$.items[0].hasUnread").value(false));
+    }
+
+    /** V16 이후 구버전 서버가 읽음 행 없이 첫 메시지를 저장한 상황. */
+    void dropReadRows(long order) {
+        jdbc.update("DELETE FROM order_chat_reads WHERE order_id=?", order);
+    }
+
+    @Test
+    void missingRowsFromOldServerAreRecoveredOnReadForBothSides() {
+        send(buyer, first);
+        send(buyer, first);
+        dropReadRows(first);
+        assertThat(reads.unreadCount(seller).count()).isEqualTo(1);
+        assertThat(reads.unreadCount(buyer).count())
+                .as("행이 없으면 보낸 사람도 안 읽음으로 보인다")
+                .isEqualTo(1);
+
+        reads.markRead(seller, first, "2");
+        assertThat(readPosition(seller, first)).isEqualTo(2L);
+        assertThat(readPosition(buyer, first)).as("보낸 사람의 시작 위치는 자기 마지막 메시지").isEqualTo(2L);
+        assertThat(reads.unreadCount(seller).count()).isZero();
+        assertThat(reads.unreadCount(buyer).count()).isZero();
+
+        send(seller, second);
+        dropReadRows(second);
+        reads.markRead(seller, second, "1");
+        assertThat(readPosition(seller, second)).isEqualTo(1L);
+        assertThat(readPosition(buyer, second)).as("보낸 적 없는 상대방은 0부터").isZero();
+        assertThat(reads.unreadCount(buyer).count()).isEqualTo(1);
+    }
+
+    @Test
+    void recoveryOverlappingANewMessageLeavesTheUndisplayedMessageUnread() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            long order = round == 0
+                    ? first
+                    : order(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1).truncatedTo(ChronoUnit.MICROS));
+            send(buyer, order);
+            dropReadRows(order);
+            var gate = new CountDownLatch(1);
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var futures = new ArrayList<Future<?>>();
+                futures.add(pool.submit(() -> {
+                    gate.await();
+                    reads.markRead(seller, order, "1");
+                    return null;
+                }));
+                futures.add(pool.submit(() -> {
+                    gate.await();
+                    send(buyer, order);
+                    return null;
+                }));
+                gate.countDown();
+                for (var future : futures) future.get(30, TimeUnit.SECONDS);
+            }
+            assertThat(readPosition(seller, order)).as("화면에 표시한 순번까지만").isEqualTo(1L);
+            assertThat(readPosition(buyer, order)).isEqualTo(2L);
+            assertThat(jdbc.queryForObject(
+                            "SELECT COUNT(*) FROM order_chat_reads WHERE order_id=?", Integer.class, order))
+                    .isEqualTo(2);
+            assertThat(hasUnread(seller, order)).as("아직 표시하지 않은 2번 메시지는 안 읽음").isTrue();
+        }
+    }
+
+    @Test
+    void stringSequenceIsAcceptedOverHttp() throws Exception {
+        send(buyer, first);
+        mvc.perform(put("/api/orders/" + first + "/chat/read")
+                        .with(authentication(auth(seller)))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sequence\":\"1\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(readPosition(seller, first)).isEqualTo(1L);
     }
 }

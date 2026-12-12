@@ -2,6 +2,7 @@ package com.example.lancerpick.chat.repository;
 
 import com.example.lancerpick.chat.entity.OrderChatRead;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -27,4 +28,7 @@ public interface OrderChatReadRepository extends JpaRepository<OrderChatRead, Or
             @Param("orderId") long orderId,
             @Param("sequence") long sequence,
             @Param("at") LocalDateTime at);
+
+    @Query("select r.lastReadSequence from OrderChatRead r where r.memberId = :memberId and r.orderId = :orderId")
+    Optional<Long> findPosition(@Param("memberId") long memberId, @Param("orderId") long orderId);
 }

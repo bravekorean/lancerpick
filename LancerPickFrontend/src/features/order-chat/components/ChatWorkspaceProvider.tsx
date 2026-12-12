@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type PropsWithChildren } from 'react'
+import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCurrentMember } from '../../auth/queries'
 import { captureAccountScope } from '../../auth/session'
@@ -6,7 +6,7 @@ import { ChatWorkspaceContext } from '../workspace'
 import { validChatSequence } from '../validation'
 import { markChatRead } from '../api'
 import { invalidateChatUnread, useChatUnreadCount } from '../queries'
-import { shouldSendRead } from '../unread'
+import { READ_RETRY_DELAY_MS, READ_RETRY_LIMIT, readToSend, retryableReadFailure } from '../unread'
 import { ChatDock } from './ChatDock'
 
 export interface ChatWorkspaceState {
@@ -28,25 +28,44 @@ export function ChatWorkspaceProvider({ children }: PropsWithChildren) {
   const unreadCount = unread.isError ? undefined : unread.data?.count
   // 계정·주문별로 마지막으로 보낸 읽음 순번. 같은 방을 계속 보고 있어도 순번이 커질 때만 요청한다.
   const sentReads = useRef(new Map<string, string>())
+  const retryTimers = useRef(new Set<ReturnType<typeof setTimeout>>())
+  useEffect(() => {
+    const timers = retryTimers.current
+    return () => {
+      for (const timer of timers) clearTimeout(timer)
+      timers.clear()
+    }
+  }, [])
   const markRead = useCallback(
-    (orderId: string, sequence: string) => {
+    (orderId: string, sequence: string, own: boolean) => {
       if (!memberId) return
       const key = `${memberId}:${orderId}`
       const previous = sentReads.current.get(key)
-      if (!shouldSendRead(sequence, previous)) return
+      if (!readToSend(sequence, own, previous)) return
       sentReads.current.set(key, sequence)
       const scope = captureAccountScope(client)
-      markChatRead(orderId, sequence, scope)
-        .then(() => {
-          if (scope()) void invalidateChatUnread(client)
-        })
-        .catch(() => {
-          // 실패하면 다음 표시 때 다시 보낼 수 있게 되돌린다. 배지는 다음 조회에서 서버 값으로 맞춰진다.
-          if (sentReads.current.get(key) === sequence) {
+      const attempt = (count: number) => {
+        markChatRead(orderId, sequence, scope)
+          .then(() => {
+            if (scope()) void invalidateChatUnread(client)
+          })
+          .catch((error: unknown) => {
+            // 다른 순번이 이미 나갔으면 그 요청에 맡긴다. 통신 오류·5xx는 같은 순번으로 다시 보낸다.
+            if (sentReads.current.get(key) !== sequence) return
+            if (scope() && count < READ_RETRY_LIMIT && retryableReadFailure(error)) {
+              const timer = setTimeout(() => {
+                retryTimers.current.delete(timer)
+                if (scope() && sentReads.current.get(key) === sequence) attempt(count + 1)
+              }, READ_RETRY_DELAY_MS)
+              retryTimers.current.add(timer)
+              return
+            }
+            // 재시도하지 않거나 한도를 넘으면 되돌려서 다음 표시 때 같은 순번을 다시 보낼 수 있게 한다.
             if (previous === undefined) sentReads.current.delete(key)
             else sentReads.current.set(key, previous)
-          }
-        })
+          })
+      }
+      attempt(1)
     },
     [client, memberId],
   )
