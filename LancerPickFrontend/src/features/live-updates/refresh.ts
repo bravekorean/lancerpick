@@ -106,17 +106,20 @@ export function createLiveRefresh(client: QueryClient, isCurrent: () => boolean,
     schedule()
   }
 
+  // 재접속·화면 복귀·지연 복구가 모두 같은 범위를 맞추도록 한 곳에서 정한다.
+  function reconcile() {
+    enqueue({ orderIds: [], allOrders: true, notifications: true })
+  }
+
   return {
     enqueue,
-    reconcile() {
-      enqueue({ orderIds: [], allOrders: true, notifications: true })
-    },
+    reconcile,
     /** ms 뒤 전체 재조회한다. 이미 예약돼 있으면 새로 잡지 않는다. 그 사이 신호는 기존 합치기 규칙으로 처리한다. */
     reconcileLater(ms: number) {
       if (stopped || laterTimer !== undefined) return
       laterTimer = globalThis.setTimeout(() => {
         laterTimer = undefined
-        enqueue({ orderIds: [], allOrders: true, notifications: true })
+        reconcile()
       }, ms)
     },
     stop() {
