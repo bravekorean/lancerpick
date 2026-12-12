@@ -214,6 +214,51 @@ class OrderChatWebSocketIntegrationTests {
         assertThat(buyer.await("MESSAGE")).contains("RESOURCE_NOT_FOUND");
     }
 
+    @Test
+    void newMessagesAndOtherDeviceReadsRefreshTheBadgeOnlyWhenTheReadPositionMoves() throws Exception {
+        HttpClient buyerTab = login(buyerEmail), buyerPhone = login(buyerEmail), seller = login(sellerEmail);
+        SocketClient tab = subscribeLive(connect(buyerTab, buyerId));
+        SocketClient phone = subscribeLive(connect(buyerPhone, buyerId));
+        SocketClient sellerSocket = subscribeLive(connect(seller, sellerId));
+        SocketClient outsider = subscribeLive(connect(login(outsiderEmail), outsiderId));
+
+        assertThat(post(
+                                seller,
+                                messagesPath(),
+                                Map.of("clientMessageId", UUID.randomUUID().toString(), "content", "새 메시지"))
+                        .statusCode())
+                .isEqualTo(201);
+        // 새 메시지는 두 참여자의 모든 소켓에 배지 갱신 신호를 남긴다. 주문·알림 갱신은 섞지 않는다.
+        for (SocketClient socket : List.of(tab, phone, sellerSocket))
+            assertThat(nextLive(socket, 8_000))
+                    .contains("\"chats\":true", "\"notifications\":false", "\"orderIds\":[]");
+        assertThat(nextLive(outsider, 400)).isNull();
+
+        assertThat(put(buyerTab, readPath(), Map.of("sequence", "1")).statusCode())
+                .isEqualTo(204);
+        // 같은 회원의 다른 기기만 받는다. 상대방의 배지는 내 읽음 처리로 바뀌지 않는다.
+        assertThat(nextLive(phone, 8_000)).contains("\"chats\":true");
+        assertThat(nextLive(sellerSocket, 400)).isNull();
+
+        // 위치가 그대로인 재요청은 행을 바꾸지 않으므로 신호도 만들지 않는다.
+        assertThat(put(buyerPhone, readPath(), Map.of("sequence", "1")).statusCode())
+                .isEqualTo(204);
+        assertThat(nextLive(tab, 400)).isNull();
+        assertThat(nextLive(phone, 100)).isNull();
+    }
+
+    /** 채팅 구독 프레임은 건너뛰고 실시간 갱신 프레임만 기다린다. 시간 안에 없으면 null. */
+    private String nextLive(SocketClient socket, long timeoutMs) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+        while (true) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) return null;
+            String frame = socket.frames.poll(remaining, TimeUnit.NANOSECONDS);
+            if (frame == null) return null;
+            if (frame.contains("destination:/user/queue/live-updates")) return frame;
+        }
+    }
+
     private void publishOrderChange() {
         var order = orders.findById(orderId).orElseThrow();
         var at = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
@@ -368,6 +413,10 @@ class OrderChatWebSocketIntegrationTests {
         return jdbc.queryForObject("SELECT COUNT(*) FROM order_chat_messages WHERE order_id=?", Long.class, orderId);
     }
 
+    String readPath() {
+        return "/api/orders/" + orderId + "/chat/read";
+    }
+
     String messagesPath() {
         return "/api/orders/" + orderId + "/chat/messages";
     }
@@ -403,6 +452,14 @@ class OrderChatWebSocketIntegrationTests {
     }
 
     HttpResponse<String> post(HttpClient client, String path, Object body) throws Exception {
+        return write(client, "POST", path, body);
+    }
+
+    HttpResponse<String> put(HttpClient client, String path, Object body) throws Exception {
+        return write(client, "PUT", path, body);
+    }
+
+    HttpResponse<String> write(HttpClient client, String method, String path, Object body) throws Exception {
         JsonNode token = csrf(client);
         return client.send(
                 HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
@@ -411,7 +468,7 @@ class OrderChatWebSocketIntegrationTests {
                         .header(
                                 token.path("headerName").asText(),
                                 token.path("token").asText())
-                        .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+                        .method(method, HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
     }

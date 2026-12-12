@@ -1,6 +1,6 @@
 import { skipToken, useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query'
 import { getMemberSession } from '../auth/api'
-import { LIST_REFRESH_MS } from '../../shared/lib/liveRefresh'
+import { useLiveRefreshInterval } from '../live-updates/context'
 import { getChatMessages, getChatThreads, getChatUnreadCount } from './api'
 import { pendingChatKey, type PendingChatSend } from './pending'
 
@@ -26,6 +26,7 @@ export const chatKeys = {
 }
 
 export function useChatThreads(memberId: string, q: string, page: number, enabled: boolean) {
+  const interval = useLiveRefreshInterval()
   return useQuery({
     queryKey: [...chatKeys.threads, memberId, q, page],
     queryFn: ({ signal }) => getChatThreads(q, page, signal),
@@ -33,7 +34,7 @@ export function useChatThreads(memberId: string, q: string, page: number, enable
     retry: false,
     gcTime: 0,
     staleTime: 0,
-    refetchInterval: enabled ? LIST_REFRESH_MS : false,
+    refetchInterval: enabled ? interval : false,
     refetchIntervalInBackground: false,
   })
 }
@@ -62,22 +63,23 @@ export function useChatMessages(orderId: string, memberId: string) {
 
 /**
  * 헤더 배지용 안 읽은 대화방 수. 숫자 하나만 받는 가벼운 조회이며 백그라운드 탭에서는 조회하지 않는다.
- * 앱 전체 실시간 푸시가 생기면 푸시 수신 때 {@link invalidateChatUnread}를 부르고 주기를 늘리면 된다.
+ * 새 메시지·다른 기기의 읽음은 회원별 실시간 갱신(`chats`)으로 다시 조회하고, 주기 조회는 누락 확인용이다.
  */
 export function useChatUnreadCount(memberId: string, enabled: boolean) {
+  const interval = useLiveRefreshInterval()
   return useQuery({
     queryKey: [...chatKeys.unread, memberId],
     queryFn: ({ signal }) => getChatUnreadCount(signal),
     enabled,
     retry: false,
-    refetchInterval: enabled ? LIST_REFRESH_MS : false,
+    refetchInterval: enabled ? interval : false,
     refetchIntervalInBackground: false,
   })
 }
 
 /**
- * 안 읽음 표시(헤더 배지·대화 목록)를 서버 값으로 다시 맞춘다. 읽음 처리 성공 후와
- * 실시간 푸시(새 메시지·다른 기기의 읽음) 수신 시 부르는 단일 갱신 지점이다.
+ * 안 읽음 표시(헤더 배지·대화 목록)를 서버 값으로 다시 맞춘다. 이 탭의 읽음 처리 성공 후 부른다.
+ * 실시간 갱신 신호(`chats`)는 live-updates/refresh.ts가 같은 쿼리를 묶어서 무효화한다.
  */
 export function invalidateChatUnread(client: QueryClient) {
   return Promise.all([
