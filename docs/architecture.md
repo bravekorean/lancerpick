@@ -1876,7 +1876,7 @@ TOSS_SECRET_KEY=CHANGE_ME
 }
 ```
 
-3. `.env.prod`(또는 compose 환경)에 `FILE_STORAGE=s3`, `FILE_S3_BUCKET=<버킷 이름>`, `FILE_S3_REGION=ap-northeast-2`.
+3. `.env.prod`(또는 compose 환경)에 `FILE_STORAGE=s3`, `FILE_S3_BUCKET=<버킷 이름>`, `FILE_S3_REGION=ap-northeast-2`. compose.yaml의 backend 환경이 이 세 값을 컨테이너로 넘긴다(없으면 local). 컨테이너 안에서 EC2 역할 자격 증명을 받으려면 인스턴스 메타데이터 옵션의 홉 제한을 2로 둔다.
 4. Caddy를 쓰면 업로드 경로의 요청 본문 한도를 21MB 이상으로 둔다(`request_body { max_size 21MB }`).
 5. 배포 후 확인: 사진 업로드 → 상세에서 302 서명 URL로 표시, 숨김 후 새 요청 404, 첨부 내려받기, 청소 후 객체 삭제.
 
