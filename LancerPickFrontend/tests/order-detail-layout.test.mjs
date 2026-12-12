@@ -193,3 +193,9 @@ test('completed banner copy depends on the verified viewer role', () => {
   assert.doesNotMatch(buyer, /판매 수익/)
   assert.equal(unknown, buyer)
 })
+
+test('completed order hides current due date in banner and summary', () => {
+  const dueAt = '2027-01-11T17:48:00Z'
+  assert.doesNotMatch(render({ change: { currentDueAt: dueAt } }), /현재 납기/)
+  assert.match(render({ change: { status: 'IN_PROGRESS', currentDueAt: dueAt } }), /현재 납기/)
+})
