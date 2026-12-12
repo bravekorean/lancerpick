@@ -12,8 +12,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -26,7 +28,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
-/** 연결·발신·수신마다 HTTP 세션과 현재 인증 버전을 확인한다. 세션을 연장하지 않는다. */
+/** 하트비트는 HTTP 세션만, 업무 프레임은 현재 인증 버전까지 확인한다. 세션을 연장하지 않는다. */
 @Component
 @Profile("!demo")
 @RequiredArgsConstructor
@@ -34,7 +36,11 @@ public class ChatSocketSessions {
     static final String HTTP_SESSION = ChatSocketSessions.class.getName() + ".httpSession";
     static final String HTTP_SESSION_ID = ChatSocketSessions.class.getName() + ".httpSessionId";
     private final AuthVersionLookup authVersionLookup;
+    static final String AUTH_UNAVAILABLE = "SOCKET_AUTH_UNAVAILABLE";
+
     private final Clock clock;
+    private final ApplicationEventPublisher events;
+    private final AtomicBoolean authUnavailable = new AtomicBoolean();
     private final Map<String, Connection> connections = new ConcurrentHashMap<>();
 
     static final class Connection {
@@ -72,23 +78,42 @@ public class ChatSocketSessions {
         }
         var connection = new Connection(socket, session, sessionId, identity);
         connections.put(socket.getId(), connection);
-        if (!valid(connection)) close(socket.getId());
+        if (!validSession(connection)) close(socket.getId());
     }
 
     public ChatSocketIdentity requireValid(String socketId) {
-        var connection = socketId == null ? null : connections.get(socketId);
-        if (connection == null || !valid(connection)) {
+        var identity = requireLocalIdentity(socketId);
+        if (authUnavailable.get()) throw new AccessDeniedException(AUTH_UNAVAILABLE);
+        Map<Long, Long> versions;
+        try {
+            versions = authVersionLookup.currentAuthVersions(Set.of(identity.memberId()));
+        } catch (RuntimeException unavailable) {
+            authUnavailable.set(true);
+            throw new AccessDeniedException(AUTH_UNAVAILABLE);
+        }
+        if (!Long.valueOf(identity.authVersion()).equals(versions.get(identity.memberId()))) {
             close(socketId);
             throw new AccessDeniedException("AUTHENTICATION_REQUIRED");
         }
-        return connection.identity;
+        if (authUnavailable.get()) throw new AccessDeniedException(AUTH_UNAVAILABLE);
+        return requireLocalIdentity(socketId);
     }
 
-    public boolean allowOutbound(String socketId) {
+    public ChatSocketIdentity requireLocalIdentity(String socketId) {
         var connection = socketId == null ? null : connections.get(socketId);
-        if (connection != null && valid(connection)) return true;
-        if (socketId != null) close(socketId);
-        return false;
+        if (connection != null && validSession(connection)) return connection.identity;
+        close(socketId);
+        throw new AccessDeniedException("AUTHENTICATION_REQUIRED");
+    }
+
+    public boolean allowOutbound(String socketId, boolean applicationMessage) {
+        try {
+            if (applicationMessage) requireValid(socketId);
+            else requireLocalIdentity(socketId);
+            return true;
+        } catch (AccessDeniedException rejected) {
+            return false;
+        }
     }
 
     public void connected(String socketId) {
@@ -150,15 +175,8 @@ public class ChatSocketSessions {
         return false;
     }
 
-    public void forMembers(Set<Long> memberIds, Consumer<ChatSocketIdentity> action) {
-        for (var connection : List.copyOf(connections.values())) {
-            if (memberIds.contains(connection.identity.memberId()) && allowOutbound(connection.socket.getId()))
-                action.accept(connection.identity);
-        }
-    }
-
-    /** 발송 경로의 outbound 인터셉터가 세션을 검증하므로 그 전에 같은 DB 검사를 반복하지 않는다. */
-    void forSubscribers(Set<Long> memberIds, String destination, Consumer<ChatSocketIdentity> action) {
+    /** 실제 발송 시 outbound 인터셉터에서 인증을 확인한다. */
+    public void forSubscribers(Set<Long> memberIds, String destination, Consumer<ChatSocketIdentity> action) {
         for (var connection : connections.values()) {
             if (memberIds.contains(connection.identity.memberId())
                     && connection.subscriptions.containsValue(destination)) action.accept(connection.identity);
@@ -181,6 +199,7 @@ public class ChatSocketSessions {
             int status = switch (code) {
                 case "AUTHENTICATION_REQUIRED" -> 4401;
                 case "CHAT_RATE_LIMITED" -> 4429;
+                case AUTH_UNAVAILABLE -> 1013;
                 default -> 4403;
             };
             connection.socket.close(new CloseStatus(status, code));
@@ -195,42 +214,41 @@ public class ChatSocketSessions {
             if (connection.sessionId.equals(event.getId())) close(connection.socket.getId());
     }
 
-    @Scheduled(fixedDelayString = "${lancerpick.chat.session-check-ms:5000}")
+    @Scheduled(fixedDelayString = "${lancerpick.chat.session-check-ms:5000}", scheduler = "chatSessionCheckScheduler")
     public void reapExpired() {
         var snapshot = List.copyOf(connections.values());
-        if (snapshot.isEmpty()) return;
         var memberIds = new HashSet<Long>();
-        for (var connection : snapshot) memberIds.add(connection.identity.memberId());
+        for (var connection : snapshot) {
+            if (validSession(connection)) memberIds.add(connection.identity.memberId());
+            else close(connection.socket.getId());
+        }
+        if (memberIds.isEmpty()) {
+            authUnavailable.set(false);
+            return;
+        }
         Map<Long, Long> versions;
         try {
             versions = authVersionLookup.currentAuthVersions(memberIds);
         } catch (RuntimeException unavailable) {
-            versions = Map.of();
+            authUnavailable.set(true);
+            return;
         }
+        var verified = new HashSet<Long>();
         for (var connection : snapshot) {
             var identity = connection.identity;
-            if (!validSession(connection)
-                    || !Long.valueOf(identity.authVersion()).equals(versions.get(identity.memberId())))
-                close(connection.socket.getId());
+            if (Long.valueOf(identity.authVersion()).equals(versions.get(identity.memberId())))
+                verified.add(identity.memberId());
+            else close(connection.socket.getId());
         }
+        if (authUnavailable.getAndSet(false) && !verified.isEmpty())
+            events.publishEvent(new AuthorizationRestored(Set.copyOf(verified)));
     }
+
+    record AuthorizationRestored(Set<Long> memberIds) {}
 
     @PreDestroy
     public void shutdown() {
         for (String socketId : List.copyOf(connections.keySet())) close(socketId);
-    }
-
-    private boolean valid(Connection connection) {
-        if (!validSession(connection)) return false;
-        var identity = connection.identity;
-        try {
-            return authVersionLookup
-                    .currentAuthVersion(identity.memberId())
-                    .filter(version -> version == identity.authVersion())
-                    .isPresent();
-        } catch (RuntimeException unavailable) {
-            return false;
-        }
     }
 
     private boolean validSession(Connection connection) {

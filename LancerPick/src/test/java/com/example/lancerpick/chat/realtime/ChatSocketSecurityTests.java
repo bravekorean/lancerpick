@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.example.lancerpick.common.security.AuthVersionLookup;
@@ -15,10 +17,10 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
@@ -31,6 +33,7 @@ import org.springframework.web.socket.WebSocketSession;
 
 class ChatSocketSecurityTests {
     AuthVersionLookup versions = mock(AuthVersionLookup.class);
+    ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     HttpSession http = mock(HttpSession.class);
     WebSocketSession socket = mock(WebSocketSession.class);
     ChatSocketSessions sessions;
@@ -39,7 +42,7 @@ class ChatSocketSecurityTests {
 
     @BeforeEach
     void fixture() throws Exception {
-        sessions = new ChatSocketSessions(versions, Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC));
+        sessions = new ChatSocketSessions(versions, Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC), events);
         guard = new ChatInboundGuard(sessions);
         var identity = new ChatSocketIdentity(7L, 0L, "opaque-route");
         when(socket.getId()).thenReturn("socket");
@@ -57,7 +60,7 @@ class ChatSocketSecurityTests {
                 UsernamePasswordAuthenticationToken.authenticated(new LoginMember(7L, "USER", 0L), null, List.of()));
         when(http.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY))
                 .thenReturn(context);
-        when(versions.currentAuthVersion(7L)).thenReturn(Optional.of(0L));
+        when(versions.currentAuthVersions(Set.of(7L))).thenReturn(Map.of(7L, 0L));
         sessions.register(socket);
     }
 
@@ -66,13 +69,13 @@ class ChatSocketSecurityTests {
         when(http.getLastAccessedTime()).thenReturn(NOW - 1800000);
         assertThatThrownBy(() -> sessions.requireValid("socket")).isInstanceOf(AccessDeniedException.class);
         verify(socket).close(any());
-        assertThat(sessions.allowOutbound("socket")).isFalse();
+        assertThat(sessions.allowOutbound("socket", true)).isFalse();
     }
 
     @Test
     void rotatedSessionAndAuthVersionInvalidateEvenBeforeScheduledSweep() throws Exception {
         when(http.getId()).thenReturn("rotated-session");
-        assertThat(sessions.allowOutbound("socket")).isFalse();
+        assertThat(sessions.allowOutbound("socket", true)).isFalse();
         verify(socket).close(any());
     }
 
@@ -82,14 +85,45 @@ class ChatSocketSecurityTests {
         sessions.reapExpired();
         verify(versions).currentAuthVersions(Set.of(7L));
         verify(socket).close(any());
-        assertThat(sessions.allowOutbound("socket")).isFalse();
+        assertThat(sessions.allowOutbound("socket", true)).isFalse();
     }
 
     @Test
-    void dbUnavailableFailsClosedWithoutExposingContent() {
-        when(versions.currentAuthVersion(7L)).thenThrow(new IllegalStateException("database unavailable"));
-        assertThat(sessions.allowOutbound("socket")).isFalse();
-        assertThatThrownBy(() -> sessions.requireValid("socket")).hasMessage("AUTHENTICATION_REQUIRED");
+    void dbUnavailableKeepsTransportAndPausesPrivateMessagesUntilSweepSucceeds() throws Exception {
+        when(versions.currentAuthVersions(Set.of(7L)))
+                .thenThrow(new IllegalStateException("database unavailable"))
+                .thenReturn(Map.of(7L, 0L));
+        assertThat(sessions.allowOutbound("socket", true)).isFalse();
+        assertThatThrownBy(() -> sessions.requireValid("socket")).hasMessage(ChatSocketSessions.AUTH_UNAVAILABLE);
+        assertThat(sessions.allowOutbound("socket", false)).isTrue();
+        verify(versions).currentAuthVersions(Set.of(7L));
+        verify(socket, never()).close(any());
+        verifyNoInteractions(events);
+
+        sessions.reapExpired();
+        assertThat(sessions.allowOutbound("socket", true)).isTrue();
+        verify(events).publishEvent(new ChatSocketSessions.AuthorizationRestored(Set.of(7L)));
+        sessions.reapExpired();
+        verify(events).publishEvent(new ChatSocketSessions.AuthorizationRestored(Set.of(7L)));
+    }
+
+    @Test
+    void heartbeatInBothDirectionsUsesNoDatabase() {
+        sessions.connected("socket");
+        var headers = StompHeaderAccessor.createForHeartbeat();
+        headers.setSessionId("socket");
+        var heartbeat = MessageBuilder.createMessage(new byte[0], headers.getMessageHeaders());
+
+        assertThat(guard.preSend(heartbeat, null)).isSameAs(heartbeat);
+        assertThat(sessions.allowOutbound("socket", false)).isTrue();
+        verifyNoInteractions(versions);
+    }
+
+    @Test
+    void privateFrameRechecksDatabaseVersionImmediately() throws Exception {
+        when(versions.currentAuthVersions(Set.of(7L))).thenReturn(Map.of(7L, 1L));
+        assertThat(sessions.allowOutbound("socket", true)).isFalse();
+        verify(socket).close(any());
     }
 
     @Test
@@ -136,8 +170,8 @@ class ChatSocketSecurityTests {
             if (index == 8)
                 verify(additional).close(new org.springframework.web.socket.CloseStatus(4429, "CONNECTION_LIMIT"));
         }
-        assertThat(sessions.allowOutbound("socket")).isTrue();
-        assertThat(sessions.allowOutbound("socket-8")).isFalse();
+        assertThat(sessions.allowOutbound("socket", true)).isTrue();
+        assertThat(sessions.allowOutbound("socket-8", true)).isFalse();
     }
 
     @Test

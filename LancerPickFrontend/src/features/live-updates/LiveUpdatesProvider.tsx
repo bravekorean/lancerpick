@@ -26,6 +26,7 @@ export function LiveUpdatesProvider({ children }: PropsWithChildren) {
     const refresh = createLiveRefresh(client, isCurrent, () => document.visibilityState === 'visible')
     socket.listen('/user/queue/live-updates', (frame) => {
       const update = readLiveUpdate(frame.body)
+      if (update?.authorizationRestored) socket.notifyAuthorizationRestored()
       if (update) refresh.enqueue(update)
     })
     socket.observe((state) => {
@@ -41,14 +42,14 @@ export function LiveUpdatesProvider({ children }: PropsWithChildren) {
       if (document.visibilityState === 'visible') refresh.reconcile()
     }
     document.addEventListener('visibilitychange', visible)
-    window.addEventListener('online', socket.reconnect)
+    window.addEventListener('online', socket.retryWhenOnline)
     socket.start()
     return () => {
       active = false
       refresh.stop()
       socket.stop()
       document.removeEventListener('visibilitychange', visible)
-      window.removeEventListener('online', socket.reconnect)
+      window.removeEventListener('online', socket.retryWhenOnline)
     }
   }, [client, memberId])
 

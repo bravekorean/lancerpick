@@ -1,7 +1,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { validChatSequence } from '../order-chat/validation.ts'
 
-type Update = { orderIds: string[]; allOrders: boolean; notifications: boolean }
+type Update = { orderIds: string[]; allOrders: boolean; notifications: boolean; authorizationRestored?: boolean }
 
 export function readLiveUpdate(body: string): Update | undefined {
   try {
@@ -16,10 +16,14 @@ export function readLiveUpdate(body: string): Update | undefined {
       data.orderIds.length > 16 ||
       !data.orderIds.every((id) => typeof id === 'string' && validChatSequence(id)) ||
       typeof data.allOrders !== 'boolean' ||
-      typeof data.notifications !== 'boolean'
+      typeof data.notifications !== 'boolean' ||
+      ('authorizationRestored' in data && typeof data.authorizationRestored !== 'boolean')
     )
       return
-    return { orderIds: data.orderIds, allOrders: data.allOrders, notifications: data.notifications }
+    const update = { orderIds: data.orderIds, allOrders: data.allOrders, notifications: data.notifications }
+    return 'authorizationRestored' in data && data.authorizationRestored
+      ? { ...update, authorizationRestored: true }
+      : update
   } catch {
     return
   }

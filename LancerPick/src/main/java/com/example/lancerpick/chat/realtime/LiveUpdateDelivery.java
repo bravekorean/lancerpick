@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
+import org.springframework.context.event.EventListener;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -45,6 +46,14 @@ public class LiveUpdateDelivery {
         }
     }
 
+    @EventListener
+    synchronized void authorizationRestored(ChatSocketSessions.AuthorizationRestored event) {
+        for (var memberId : event.memberIds()) {
+            if (!pending.containsKey(memberId) && pending.size() >= MAX_MEMBERS) return;
+            pending.computeIfAbsent(memberId, ignored -> new Pending()).authorizationRestored = true;
+        }
+    }
+
     @Scheduled(fixedDelay = 200, scheduler = "liveUpdateScheduler")
     void flush() {
         Map<Long, Pending> batch;
@@ -59,7 +68,11 @@ public class LiveUpdateDelivery {
                 messaging.convertAndSendToUser(
                         identity.getName(),
                         DESTINATION,
-                        new Update(List.copyOf(update.orderIds), update.allOrders, update.notifications));
+                        new Update(
+                                List.copyOf(update.orderIds),
+                                update.allOrders,
+                                update.notifications,
+                                update.authorizationRestored));
             } catch (RuntimeException unavailable) {
                 // 신호만 버린다. 저장된 상태는 연결 복구와 주기 재확인으로 읽는다.
             }
@@ -70,7 +83,9 @@ public class LiveUpdateDelivery {
         private final Set<String> orderIds = new LinkedHashSet<>();
         private boolean allOrders;
         private boolean notifications;
+        private boolean authorizationRestored;
     }
 
-    public record Update(List<String> orderIds, boolean allOrders, boolean notifications) {}
+    public record Update(
+            List<String> orderIds, boolean allOrders, boolean notifications, boolean authorizationRestored) {}
 }

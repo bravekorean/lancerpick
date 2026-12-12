@@ -89,6 +89,7 @@ export function createMemberSocket(
   let generation = 0
   let client: Client | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let recoveryNoticeTimer: ReturnType<typeof setTimeout> | undefined
   const observers = new Set<(value: ChatConnectionState) => void>()
   const listeners = new Map<SocketDestination, Set<FrameListener>>()
   const subscriptions = new Map<SocketDestination, StompSubscription>()
@@ -102,6 +103,7 @@ export function createMemberSocket(
     if (stopped || blocked) return
     blocked = true
     dependencies.cancel(retryTimer)
+    dependencies.cancel(recoveryNoticeTimer)
     setState('auth-required')
     void client?.deactivate({ force: true })
   }
@@ -117,6 +119,8 @@ export function createMemberSocket(
   function disconnected(code?: number) {
     if (stopped || blocked || !isCurrent()) return
     subscriptions.clear()
+    dependencies.cancel(recoveryNoticeTimer)
+    recoveryNoticeTimer = undefined
     if (code === 4401 || code === 4403) {
       block()
       return
@@ -127,8 +131,10 @@ export function createMemberSocket(
     }
     setState('reconnecting')
     dependencies.cancel(retryTimer)
-    const wait = Math.min(30000, 1000 * 2 ** attempts++) + Math.floor(dependencies.random() * 500)
+    const base = Math.min(30000, 1000 * 2 ** attempts++)
+    const wait = base + Math.floor(dependencies.random() * Math.max(4000, base))
     retryTimer = dependencies.delay(() => {
+      retryTimer = undefined
       void connect()
     }, wait)
   }
@@ -186,9 +192,26 @@ export function createMemberSocket(
     reconnect() {
       if (stopped || blocked || state === 'connected' || state === 'connecting') return
       dependencies.cancel(retryTimer)
+      retryTimer = undefined
       attempts = 0
       setState('connecting')
       void connect()
+    },
+    retryWhenOnline() {
+      if (state === 'offline' && retryTimer === undefined) {
+        attempts = 0
+        disconnected()
+      }
+    },
+    notifyAuthorizationRestored() {
+      if (stopped || blocked || state !== 'connected' || recoveryNoticeTimer !== undefined) return
+      recoveryNoticeTimer = dependencies.delay(
+        () => {
+          recoveryNoticeTimer = undefined
+          if (!stopped && !blocked && state === 'connected' && isCurrent()) setState('connected')
+        },
+        Math.floor(dependencies.random() * 2000),
+      )
     },
     observe(observer: (value: ChatConnectionState) => void) {
       observers.add(observer)
@@ -224,6 +247,7 @@ export function createMemberSocket(
       stopped = true
       abort.abort()
       dependencies.cancel(retryTimer)
+      dependencies.cancel(recoveryNoticeTimer)
       void client?.deactivate({ force: true })
       observers.clear()
       listeners.clear()

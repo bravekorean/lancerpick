@@ -32,7 +32,7 @@ public class ChatSocketController {
     @MessageExceptionHandler(Exception.class)
     public void malformed(@Header("simpSessionId") String socketId) {
         // JSON 변환 실패도 프레임 본문·토큰·예외 원문을 로그나 응답에 넣지 않는다.
-        if (!sessions.allowOutbound(socketId)) return;
+        if (!sessions.allowOutbound(socketId, false)) return;
         String traceId = UUID.randomUUID().toString();
         log.warn("Chat frame malformed traceId={}", traceId);
         delivery.error(

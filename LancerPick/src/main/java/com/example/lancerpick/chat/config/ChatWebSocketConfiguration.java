@@ -14,6 +14,7 @@ import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.converter.JacksonJsonMessageConverter;
 import org.springframework.messaging.converter.MessageConverter;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.messaging.support.ChannelInterceptor;
@@ -59,19 +60,30 @@ public class ChatWebSocketConfiguration implements WebSocketMessageBrokerConfigu
                 .setHeartbeatValue(new long[] {10000, 10000});
     }
 
-    @Bean({"chatHeartbeatScheduler", "taskScheduler"})
+    @Bean
     public ThreadPoolTaskScheduler chatHeartbeatScheduler() {
-        var scheduler = new ThreadPoolTaskScheduler();
-        scheduler.setPoolSize(1);
-        scheduler.setThreadNamePrefix("chat-heartbeat-");
-        return scheduler;
+        return singleThreadScheduler("chat-heartbeat-");
+    }
+
+    @Bean
+    public ThreadPoolTaskScheduler chatSessionCheckScheduler() {
+        return singleThreadScheduler("chat-auth-");
+    }
+
+    @Bean
+    public ThreadPoolTaskScheduler taskScheduler() {
+        return singleThreadScheduler("scheduled-jobs-");
     }
 
     @Bean
     public ThreadPoolTaskScheduler liveUpdateScheduler() {
+        return singleThreadScheduler("live-update-");
+    }
+
+    private ThreadPoolTaskScheduler singleThreadScheduler(String prefix) {
         var scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);
-        scheduler.setThreadNamePrefix("live-update-");
+        scheduler.setThreadNamePrefix(prefix);
         return scheduler;
     }
 
@@ -92,7 +104,10 @@ public class ChatWebSocketConfiguration implements WebSocketMessageBrokerConfigu
         registration.interceptors(new ChannelInterceptor() {
             @Override
             public Message<?> preSend(Message<?> message, MessageChannel channel) {
-                return sessions.allowOutbound(SimpMessageHeaderAccessor.getSessionId(message.getHeaders()))
+                var headers = message.getHeaders();
+                return sessions.allowOutbound(
+                                SimpMessageHeaderAccessor.getSessionId(headers),
+                                SimpMessageType.MESSAGE == SimpMessageHeaderAccessor.getMessageType(headers))
                         ? message
                         : null;
             }

@@ -22,11 +22,12 @@ public class ChatInboundGuard implements ChannelInterceptor {
         var headers = StompHeaderAccessor.wrap(message);
         String socketId = headers.getSessionId();
         if (headers.getCommand() == StompCommand.DISCONNECT) return message;
-        var identity = sessions.requireValid(socketId);
+        var identity = sessions.requireLocalIdentity(socketId);
         if (headers.getMessageType() == SimpMessageType.CONNECT) {
             if (!identity.memberId().toString().equals(headers.getFirstNativeHeader("X-Chat-Member-Id"))) {
                 throw new AccessDeniedException("AUTHENTICATION_REQUIRED");
             }
+            sessions.requireValid(socketId);
             sessions.connected(socketId);
             return message;
         }

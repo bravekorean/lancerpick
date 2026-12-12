@@ -22,8 +22,9 @@ public class ChatRealtimeDelivery {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void committed(ChatMessageStored event) {
-        sessions.forMembers(
+        sessions.forSubscribers(
                 Set.of(event.buyerId(), event.sellerId()),
+                "/user/queue/chat",
                 identity -> deliver(identity, "/queue/chat", event.message()));
     }
 
@@ -37,7 +38,7 @@ public class ChatRealtimeDelivery {
 
     private void deliverToSession(String socketId, String destination, Object payload) {
         try {
-            deliver(sessions.requireValid(socketId), destination, payload);
+            deliver(sessions.requireLocalIdentity(socketId), destination, payload);
         } catch (AccessDeniedException expired) {
             /* 업무 처리 직후 세션이 폐기된 경우에도 전달을 중단하고 프레임 원문을 기록하지 않는다. */
         }

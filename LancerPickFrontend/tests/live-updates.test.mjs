@@ -59,6 +59,76 @@ test('one member socket shares destinations, removes only the last listener and 
   socket.stop()
 })
 
+test('recovery rechecks on the same socket and spreads transient reconnects', async () => {
+  const states = []
+  const timers = []
+  const clients = []
+  let sessionChecks = 0
+  const socket = createMemberSocket('3', {
+    createClient() {
+      const client = {
+        configure(options) {
+          Object.assign(this, options)
+        },
+        activate() {
+          this.onConnect()
+        },
+        async deactivate() {},
+      }
+      clients.push(client)
+      return client
+    },
+    session: async () => {
+      sessionChecks++
+      return { id: '3' }
+    },
+    csrf: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'test' }),
+    socketUrl: () => 'ws://test.invalid/ws',
+    random: () => 0.75,
+    delay(callback, ms) {
+      const timer = { callback, ms }
+      timers.push(timer)
+      return timer
+    },
+    cancel(timer) {
+      if (timer) timer.cancelled = true
+    },
+  })
+  try {
+    socket.observe((state) => states.push(state))
+    socket.start()
+    await tick()
+    assert.equal(sessionChecks, 1)
+
+    socket.notifyAuthorizationRestored()
+    socket.notifyAuthorizationRestored()
+    assert.deepEqual(
+      timers.map(({ ms }) => ms),
+      [1500],
+    )
+    assert.deepEqual(states, ['connecting', 'connected'])
+    timers[0].callback()
+    assert.deepEqual(states, ['connecting', 'connected', 'connected'])
+    assert.equal(clients.length, 1)
+    assert.equal(sessionChecks, 1)
+
+    clients[0].onWebSocketClose({ code: 1013 })
+    socket.retryWhenOnline()
+    assert.equal(states.at(-1), 'reconnecting')
+    assert.deepEqual(
+      timers.map(({ ms }) => ms),
+      [1500, 4000],
+    )
+    timers[1].callback()
+    await tick()
+    assert.equal(clients.length, 2)
+    assert.equal(sessionChecks, 2)
+    assert.equal(states.at(-1), 'connected')
+  } finally {
+    socket.stop()
+  }
+})
+
 test('updates coalesce targeted queries and hold background events until foreground reconciliation', async () => {
   const scopes = []
   const keys = [
@@ -111,5 +181,10 @@ test('live frames preserve string IDs and reject invalid or oversized payloads',
   assert.deepEqual(readLiveUpdate(JSON.stringify(valid)), valid)
   assert.equal(readLiveUpdate(JSON.stringify(update([11]))), undefined)
   assert.equal(readLiveUpdate(JSON.stringify(update(Array(17).fill('11')))), undefined)
+  assert.deepEqual(readLiveUpdate(JSON.stringify({ ...valid, authorizationRestored: true })), {
+    ...valid,
+    authorizationRestored: true,
+  })
+  assert.equal(readLiveUpdate(JSON.stringify({ ...valid, authorizationRestored: 'yes' })), undefined)
   assert.equal(readLiveUpdate('invalid'), undefined)
 })

@@ -2,8 +2,13 @@ package com.example.lancerpick.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doThrow;
 
+import com.example.lancerpick.auth.service.MemberAuthVersionLookup;
 import com.example.lancerpick.chat.dto.SendChatMessageRequest;
+import com.example.lancerpick.chat.realtime.ChatSocketSessions;
 import com.example.lancerpick.chat.service.OrderChatService;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
@@ -43,6 +48,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
@@ -90,6 +96,12 @@ class OrderChatWebSocketIntegrationTests {
 
     @Autowired
     OrderHistoryRepository histories;
+
+    @Autowired
+    ChatSocketSessions sessions;
+
+    @MockitoSpyBean
+    MemberAuthVersionLookup authVersions;
 
     long buyerId, sellerId, outsiderId, productId, categoryId, orderId;
     String buyerEmail, sellerEmail, outsiderEmail;
@@ -178,6 +190,27 @@ class OrderChatWebSocketIntegrationTests {
                 .isEqualTo(1);
         assertThat(outsider.frames.poll(300, TimeUnit.MILLISECONDS)).isNull();
         assertThat(buyer.frames.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    @Test
+    void authenticationDatabaseFailurePausesDeliveryAndRecoversOnTheSameSocket() throws Exception {
+        SocketClient buyer = subscribeLive(connect(login(buyerEmail), buyerId));
+        doThrow(new IllegalStateException("temporary auth lookup failure"))
+                .when(authVersions)
+                .currentAuthVersions(anySet());
+        try {
+            sessions.reapExpired();
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> publishOrderChange());
+            assertThat(buyer.frames.poll(500, TimeUnit.MILLISECONDS)).isNull();
+            assertThat(buyer.closed).isNotDone();
+        } finally {
+            doCallRealMethod().when(authVersions).currentAuthVersions(anySet());
+        }
+
+        assertThat(buyer.await("MESSAGE"))
+                .contains("destination:/user/queue/live-updates", "\"authorizationRestored\":true");
+        buyer.send(Long.MAX_VALUE, UUID.randomUUID().toString(), "장애 복구 후 기존 소켓 확인");
+        assertThat(buyer.await("MESSAGE")).contains("RESOURCE_NOT_FOUND");
     }
 
     private void publishOrderChange() {
