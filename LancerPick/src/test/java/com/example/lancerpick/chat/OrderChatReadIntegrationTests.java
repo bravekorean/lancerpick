@@ -318,6 +318,19 @@ class OrderChatReadIntegrationTests {
     }
 
     @Test
+    void ownMessageStoredByOldServerWhileRowExistsIsClearedByReadingIt() {
+        send(buyer, first);
+        send(buyer, first);
+        // 구버전 서버가 2번을 저장해 보낸 사람의 읽음 위치가 1에 머문 상황.
+        jdbc.update("UPDATE order_chat_reads SET last_read_sequence=1 WHERE member_id=? AND order_id=?", buyer, first);
+        assertThat(reads.unreadCount(buyer).count()).isEqualTo(1);
+
+        reads.markRead(buyer, first, "2");
+        assertThat(readPosition(buyer, first)).isEqualTo(2L);
+        assertThat(reads.unreadCount(buyer).count()).isZero();
+    }
+
+    @Test
     void stringSequenceIsAcceptedOverHttp() throws Exception {
         send(buyer, first);
         mvc.perform(put("/api/orders/" + first + "/chat/read")

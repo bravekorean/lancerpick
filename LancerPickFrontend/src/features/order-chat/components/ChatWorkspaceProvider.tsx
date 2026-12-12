@@ -6,7 +6,7 @@ import { ChatWorkspaceContext } from '../workspace'
 import { validChatSequence } from '../validation'
 import { markChatRead } from '../api'
 import { invalidateChatUnread, useChatUnreadCount } from '../queries'
-import { READ_RETRY_DELAY_MS, READ_RETRY_LIMIT, readToSend, retryableReadFailure } from '../unread'
+import { READ_RETRY_DELAY_MS, READ_RETRY_LIMIT, retryableReadFailure, shouldSendRead } from '../unread'
 import { ChatDock } from './ChatDock'
 
 export interface ChatWorkspaceState {
@@ -37,11 +37,11 @@ export function ChatWorkspaceProvider({ children }: PropsWithChildren) {
     }
   }, [])
   const markRead = useCallback(
-    (orderId: string, sequence: string, own: boolean) => {
+    (orderId: string, sequence: string) => {
       if (!memberId) return
       const key = `${memberId}:${orderId}`
       const previous = sentReads.current.get(key)
-      if (!readToSend(sequence, own, previous)) return
+      if (!shouldSendRead(sequence, previous)) return
       sentReads.current.set(key, sequence)
       const scope = captureAccountScope(client)
       const attempt = (count: number) => {
