@@ -1,6 +1,7 @@
 import { apiRequest } from '../../shared/api/client.ts'
 import { normalizeText, codePointLength } from '../../shared/lib/text.ts'
 import type { ProductSummary } from './types.ts'
+import { mediaLimits, type ProductAttachment } from './media.ts'
 
 export interface ProductInput {
   categoryId: string
@@ -20,6 +21,7 @@ export interface OwnedProduct extends ProductSummary {
   isHidden: boolean
   createdAt: string
   updatedAt: string
+  attachments: ProductAttachment[]
 }
 export const textLimits = {
   title: 100,
@@ -67,9 +69,30 @@ function idPath(id: string) {
 }
 export const getOwnedProduct = (id: string, signal?: AbortSignal) =>
   apiRequest<OwnedProduct>(`/me${idPath(id)}`, { signal })
-export const createProduct = (input: ProductInput) =>
-  apiRequest<OwnedProduct>('/products', { method: 'POST', json: validateProduct(input) })
-export function patchProduct(id: string, patch: Partial<ProductInput>, expectedVersion: number) {
+function checkedAttachmentIds(ids: string[]) {
+  if (ids.length > mediaLimits.attachmentsPerProduct || new Set(ids).size !== ids.length)
+    throw new Error(`첨부 파일은 최대 ${mediaLimits.attachmentsPerProduct}개예요.`)
+  return ids
+}
+export const createProduct = (input: ProductInput, attachmentIds: string[] = []) =>
+  apiRequest<OwnedProduct>('/products', {
+    method: 'POST',
+    json: { ...validateProduct(input), attachmentIds: checkedAttachmentIds(attachmentIds) },
+  })
+/** attachmentIds를 생략하면 서버가 기존 첨부를 유지하고, 빈 배열이면 모두 뺀다. */
+export function patchProduct(
+  id: string,
+  patch: Partial<ProductInput>,
+  expectedVersion: number,
+  attachmentIds?: string[],
+) {
   if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) throw new Error('상품 버전을 확인해 주세요.')
-  return apiRequest<OwnedProduct>(idPath(id), { method: 'PATCH', json: { ...patch, expectedVersion } })
+  return apiRequest<OwnedProduct>(idPath(id), {
+    method: 'PATCH',
+    json: {
+      ...patch,
+      ...(attachmentIds === undefined ? {} : { attachmentIds: checkedAttachmentIds(attachmentIds) }),
+      expectedVersion,
+    },
+  })
 }

@@ -10,6 +10,7 @@ import { formatDateTime, formatWon } from '../../../shared/lib/format'
 import styles from './ProductDetailPage.module.css'
 import { ProductReviews } from '../../reviews/components/ProductReviews'
 import { ProductFavoriteButton } from '../components/ProductFavoriteButton'
+import { ProductAttachmentList, ProductDescription } from '../components/ProductDescription'
 
 export function ProductDetailPage() {
   const { id = '' } = useParams()
@@ -69,7 +70,16 @@ export function ProductDetailPage() {
           </header>
           <div className={styles.grid}>
             <div className={styles.content}>
-              <Detail title="서비스 소개" text={product.data.description} />
+              <section className={styles.block}>
+                <h2>서비스 소개</h2>
+                <ProductDescription text={product.data.description} />
+              </section>
+              {(product.data.attachments ?? []).length > 0 && (
+                <section className={styles.block}>
+                  <h2>첨부 파일</h2>
+                  <ProductAttachmentList productId={product.data.id} attachments={product.data.attachments} />
+                </section>
+              )}
               <Detail title="작업 범위" text={product.data.scopeDescription} />
               <Detail title="구매 전 준비사항" text={product.data.preparationDescription} />
             </div>

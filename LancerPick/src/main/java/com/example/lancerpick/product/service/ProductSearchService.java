@@ -20,6 +20,7 @@ public class ProductSearchService {
 
     private final ProductSearchQueries queries;
     private final NewOrderPolicy newOrderPolicy;
+    private final com.example.lancerpick.product.media.ProductMediaLinker media;
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummaryResponse> search(
@@ -56,8 +57,9 @@ public class ProductSearchService {
             throw invalid("상품 번호가 허용 범위를 벗어났습니다.");
         }
         if (id <= 0) throw invalid("상품 번호는 양의 정수여야 합니다.");
-        return queries.findPublicDetail(id, NewOrderPolicy.minimumAmount(newOrderPolicy.current()))
+        var detail = queries.findPublicDetail(id, NewOrderPolicy.minimumAmount(newOrderPolicy.current()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "상품을 찾을 수 없습니다."));
+        return detail.withAttachments(media.attachments(id));
     }
 
     private static void validatePage(int page, int size) {

@@ -37,3 +37,6 @@ out/
 .vscode/
 /src/main/resources/local-application.properties
 /local-application.properties
+
+### 판매글 사진·첨부 로컬 저장소 (lancerpick.file.storage=local) ###
+/file/

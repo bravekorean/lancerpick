@@ -46,6 +46,8 @@ services:
       TOSS_TOPUP_ENABLED: "false"
     volumes:
       - contract-data:/app/.local-data/contracts
+      # 판매글 사진·첨부(로컬 저장소). 운영 S3를 쓰면 FILE_STORAGE=s3로 바꾸고 이 볼륨은 비어 있다.
+      - product-media:/app/file
 
   frontend:
     build: ./LancerPickFrontend
@@ -65,3 +67,4 @@ services:
 volumes:
   mysql-data:
   contract-data:
+  product-media:

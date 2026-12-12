@@ -30,6 +30,12 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ApiError> business(BusinessException exception, HttpServletRequest request) {
+        if (exception.errorCode() == ErrorCode.RESOURCE_BUSY) {
+            return ResponseEntity.status(exception.status())
+                    .header(HttpHeaders.RETRY_AFTER, "1")
+                    .body(new ApiError(
+                            exception.code(), exception.getMessage(), List.of(), TraceIdFilter.traceId(request)));
+        }
         return error(exception.status(), exception.code(), exception.getMessage(), List.of(), request);
     }
 
@@ -77,6 +83,22 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .allow(allowed.toArray(HttpMethod[]::new))
                 .body(response.getBody());
+    }
+
+    /** 멀티파트 한도(spring.servlet.multipart.*) 초과. 업로드 슬롯 필터가 Content-Length로 먼저 거르지만 파트별 한도도 같은 응답을 쓴다. */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> payloadTooLarge(Exception exception, HttpServletRequest request) {
+        return error(
+                HttpStatus.CONTENT_TOO_LARGE, "PAYLOAD_TOO_LARGE", "파일이 너무 커요. 크기 제한을 확인해 주세요.", List.of(), request);
+    }
+
+    /** 멀티파트 형식 오류(파트 누락·잘린 본문). 클라이언트 입력 문제이므로 400으로 답한다. */
+    @ExceptionHandler({
+        org.springframework.web.multipart.MultipartException.class,
+        org.springframework.web.multipart.support.MissingServletRequestPartException.class
+    })
+    ResponseEntity<ApiError> invalidMultipart(Exception exception, HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "업로드 요청 형식을 확인해 주세요.", List.of(), request);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)

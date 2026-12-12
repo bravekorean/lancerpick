@@ -45,6 +45,9 @@ class ProductOrderMinimumPriceIntegrationTests {
     @Autowired
     ProductSearchQueries queries;
 
+    @Autowired
+    com.example.lancerpick.product.media.ProductMediaLinker media;
+
     final JsonMapper json = new JsonMapper();
     final NewOrderPolicy v3 = new NewOrderPolicy(false, true);
     final NewOrderPolicy legacy = new NewOrderPolicy(false, false);
@@ -56,8 +59,8 @@ class ProductOrderMinimumPriceIntegrationTests {
 
     @BeforeEach
     void fixture() {
-        v3Products = new ProductManagementService(em, clock, sanctions, v3);
-        legacyProducts = new ProductManagementService(em, clock, sanctions, legacy);
+        v3Products = new ProductManagementService(em, clock, sanctions, v3, media);
+        legacyProducts = new ProductManagementService(em, clock, sanctions, legacy, media);
         seller = insert(
                 "INSERT INTO members(email,password_hash,display_name,role,created_at,updated_at) VALUES (?,'fixture','판매자','USER',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
                 UUID.randomUUID() + "@test.invalid");
@@ -176,8 +179,8 @@ class ProductOrderMinimumPriceIntegrationTests {
         long cheap = legacyCheapProduct("ON_SALE");
         long orderable =
                 v3Products.create(seller, json.readTree(body(10_000))).id().transform(Long::parseLong);
-        var v3Search = new ProductSearchService(queries, v3);
-        var legacySearch = new ProductSearchService(queries, legacy);
+        var v3Search = new ProductSearchService(queries, v3, media);
+        var legacySearch = new ProductSearchService(queries, legacy, media);
 
         var v3Page = v3Search.search(token, null, 0, 20, ProductSearchOptions.DEFAULT);
         assertThat(v3Page.items()).extracting(ProductSummaryResponse::id).containsExactly(String.valueOf(orderable));

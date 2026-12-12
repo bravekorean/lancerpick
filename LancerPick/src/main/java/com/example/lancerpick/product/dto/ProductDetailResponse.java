@@ -17,4 +17,25 @@ public record ProductDetailResponse(
         String saleStatus,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
-        Long minimumOrderAmount) {}
+        Long minimumOrderAmount,
+        java.util.List<com.example.lancerpick.product.media.ProductAttachmentResponse> attachments) {
+    public ProductDetailResponse withAttachments(
+            java.util.List<com.example.lancerpick.product.media.ProductAttachmentResponse> attachments) {
+        return new ProductDetailResponse(
+                id,
+                title,
+                priceAmount,
+                durationDays,
+                category,
+                seller,
+                description,
+                scopeDescription,
+                preparationDescription,
+                version,
+                saleStatus,
+                createdAt,
+                updatedAt,
+                minimumOrderAmount,
+                attachments);
+    }
+}

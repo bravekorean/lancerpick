@@ -595,6 +595,30 @@ Service와 Queries는 demo에서 제외한다. 실제 DB가 없는 공통 HTTP �
 
 상품 등록/수정 공통 폼을 기본 정보·서비스 안내·가격 및 작업 기간의 세 영역으로 나눈다. 상품명은 한 줄 입력, 설명·작업 범위·준비사항은 예시·안내·서버와 같은 정규화 기준 글자 수를 제공한다. 작성 중 요약에 카테고리·상품명·가격·기간을 표시한다. 기존 검증·저장 요청·버전 충돌 비교/입력 유지·계정 재확인·불명확 결과 잠금을 유지한다.
 
+<a id="products-media"></a>
+#### 본문 사진·첨부 파일 — 2026-12-12
+
+판매글 등록·수정 화면의 "상품 설명"에 사진을 넣고, 본문과 별도로 첨부 파일을 단다. 상세 화면과 관리자 상품 상세에서 본문 안 사진을 그대로 보여 준다.
+
+- 본문 형식: HTML이 아닌 일반 텍스트다. 한 줄 전체가 `[사진:UUID]`인 줄만 사진으로 출력하고 나머지는 지금처럼 글자 그대로 출력한다(`dangerouslySetInnerHTML` 없음). 서버(`ImageTokens`)와 화면(`features/products/media.ts`)이 같은 규칙을 쓴다. 저장 시 서버는 표시줄의 사진이 작성자 본인이 올린 사진인지 확인한다.
+- 편집 화면: 설명 입력란 위 "사진 넣기"가 사진을 브라우저에서 긴 변 1600px로 줄여 WebP(미지원 시 JPEG)로 올리고 커서 위치에 사진 줄을 넣는다. "미리보기"로 실제 모습을 확인한다. "첨부 파일" 영역에서 파일을 추가·빼기 한다. 업로드는 자동 재전송하지 않는다.
+- 제한: 사진 JPEG·PNG·WebP, 장당 5MB, 가로·세로 4000px 이하, 글당 10장. 첨부 pdf·zip·docx·xlsx·pptx·hwp·hwpx·txt·jpg·png(확장자와 내용 매직 바이트가 모두 맞아야 함), 하나에 20MB, 글당 5개. 회원당 아직 글에 연결하지 않은 업로드 30개. SVG·GIF·HTML·실행 파일은 받지 않는다.
+
+| 경로 | 입력 | 결과 |
+| --- | --- | --- |
+| POST /api/product-media | multipart `kind`(IMAGE·ATTACHMENT), `file` + 로그인·CSRF 헤더 | 201 `{id, kind, name, size, contentType}`, 상태 TEMP |
+| POST /api/products, PATCH /api/products/{id} | 기존 본문 + 선택 `attachmentIds`(UUID 문자열 배열, 표시 순서) | 기존 응답 + `attachments` |
+| GET /api/product-media/{id} | 없음(공개) | 권한 확인 뒤 운영 302(S3 서명 URL 10분, 응답 no-store), 로컬 200 스트리밍 |
+| GET /api/products/{id}/attachments/{mediaId} | 없음(공개) | 권한 확인 뒤 백엔드 스트리밍(내려받기 전용) |
+
+- PATCH 계약: `attachmentIds` 생략 = 기존 첨부 유지, `[]` = 모두 제거, 배열 = 최종 목록. 본문 사진 연결은 `description`을 보낼 때만 다시 계산한다. 첨부만 바뀌어도 상품 버전이 오른다.
+- 조회 권한: 공개 글(숨김 아님·판매 중)에 연결된 파일은 누구나, 그 밖(미연결·분리·숨김·판매 중지 글)은 올린 회원과 관리자만. 그 외는 모두 404로 존재를 드러내지 않는다.
+- 캐시·접근 유예: 1년 공개 캐시는 쓰지 않는다. 운영 사진 리다이렉트는 no-store이고 서명 URL은 10분, S3 객체와 로컬 응답은 `private, max-age=300`이다. 숨김·제거 뒤 새 URL 발급은 즉시 멈추며, 이미 발급된 URL은 최대 10분, 브라우저 캐시는 최대 5분 더 보일 수 있다. 이미 내려받은 사본은 회수할 수 없다.
+- 응답 헤더: 첨부는 `application/octet-stream`, `Content-Disposition: attachment`(RFC 5987 이름), `nosniff`, `Content-Security-Policy: sandbox`, `private, no-store`. 로컬 사진도 `nosniff`·`sandbox`를 붙인다. 운영 사진은 S3라는 다른 출처에서 열리고 업로드 때 서버가 형식을 확인해 Content-Type을 정하므로 두 헤더를 필수로 두지 않는다.
+- 오류: 400 VALIDATION_FAILED(형식·크기·개수), 409 MEDIA_UNAVAILABLE(남의 파일·다른 글에 붙은 파일·삭제 확정 파일 연결), 409 MEDIA_QUOTA_EXCEEDED, 409 RESOURCE_BUSY + `Retry-After: 1`(동시 처리 한도), 411 CONTENT_LENGTH_REQUIRED, 413 PAYLOAD_TOO_LARGE, 503 FILE_STORAGE_UNAVAILABLE.
+- 동시성·부하: 처리 순서와 슬롯, 청소 규칙은 [저장소 구조](architecture.md#product-media), 테이블은 [product_media](database-design.md#product-media)를 따른다.
+- 범위 밖(후속 후보): 목록 카드 썸네일, 브라우저→S3 직접 업로드, 계약서 PDF 저장소의 같은 인터페이스 이전, 관리자 상품 상세의 첨부 목록.
+
 #### 내 상품 조회 화면 — 2026-11-11, main 반영(#192)
 
 내 상품 목록의 카테고리·판매/관리자 숨김 상태·상품명·가격/작업 기간·상품번호/등록일을 구분한다. 상품 수정·판매 상태 관리는 카드 하단 버튼으로 표시하고 공개 상세는 기존과 같이 판매 중이며 관리자 숨김이 아닌 상품에만 제공한다. 서버가 제공하는 전체 상품 수와 등록일 최신순을 표시하며 현재 페이지에서 전체 판매 상태별 수를 추정하지 않는다. 모바일은 한 열로 배치한다. 계정 재확인 시 목록 숨김, 다른 계정 데이터 차단, URL 페이지 및 수정/판매 상태 관리의 목록 복귀 위치를 유지한다.

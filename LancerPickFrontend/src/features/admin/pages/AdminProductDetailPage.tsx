@@ -18,6 +18,7 @@ import { AdminAccessNotice } from './AdminAccess'
 import { AdminNav } from './AdminNav'
 import { MemberLink } from '../components/MemberLink'
 import { AdminPager } from '../components/AdminPager'
+import { ProductDescription } from '../../products/components/ProductDescription'
 import styles from './Admin.module.css'
 import { StatusBadge } from '../components/StatusBadge'
 import { saleStatusTones, toneOf, visibilityTone } from '../statusTone'
@@ -116,7 +117,7 @@ function ProductSummary({ product, refreshing }: { product: AdminProductDetail; 
       </section>
       <section className={styles.block}>
         <h2>서비스 소개</h2>
-        <p className={styles.text}>{product.description}</p>
+        <ProductDescription text={product.description} className={styles.text} />
       </section>
       <section className={styles.block}>
         <h2>작업 범위</h2>

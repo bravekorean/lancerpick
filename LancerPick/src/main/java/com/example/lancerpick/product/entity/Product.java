@@ -86,6 +86,13 @@ public class Product {
         return true;
     }
 
+    /** 본문 외 연결(첨부 파일)만 바뀐 수정. 내용 필드는 그대로 두고 버전과 수정 시각만 올린다. */
+    public void touch(LocalDateTime now) {
+        if (now == null || now.isBefore(updatedAt)) throw new IllegalStateException("Invalid product clock");
+        version = Math.incrementExact(version);
+        updatedAt = now;
+    }
+
     public boolean changeSaleStatus(String status, LocalDateTime now) {
         if (!"ON_SALE".equals(status) && !"STOPPED".equals(status)) {
             throw new IllegalArgumentException("Invalid product sale status");

@@ -598,6 +598,29 @@ created_at
 | `created_at` | `DATETIME(6)` | 불가 | 없음 | 생성 시각 UTC |
 | `updated_at` | `DATETIME(6)` | 불가 | 없음 | 수정 시각 UTC |
 
+<a id="product-media"></a>
+#### 카테고리·상품 / 6.3 product_media (V17)
+
+판매글 본문 사진(IMAGE)과 첨부 파일(ATTACHMENT)의 메타데이터. 파일 내용은 저장소(로컬 `file/` 또는 S3)에 있고 키는 `product-media/{public_id}`로 서버가 정한다.
+
+| 컬럼 | 타입 | NULL | 설명 |
+| --- | --- | --- | --- |
+| `public_id` | `CHAR(36)` ascii_bin, UNIQUE | 불가 | API·저장소 키에 쓰는 UUID |
+| `owner_member_id` | `BIGINT` FK members | 불가 | 올린 회원 |
+| `product_id` | `BIGINT` FK products | 가능 | 연결된 글. ATTACHED일 때만 값이 있다(CHECK) |
+| `kind` | `VARCHAR(10)` | 불가 | IMAGE, ATTACHMENT |
+| `status` | `VARCHAR(10)` | 불가 | UPLOADING, TEMP, ATTACHED, DETACHED, DELETING |
+| `original_name` | `VARCHAR(255)` | 불가 | 표시용 이름(경로·제어 문자 제거) |
+| `content_type` | `VARCHAR(100)` | 불가 | 내용으로 판정한 형식 |
+| `file_size` | `BIGINT` | 불가 | 1~20MiB |
+| `sha256` | `BINARY(32)` | 불가 | 업로드 내용 해시 |
+| `display_order` | `INT` | 가능 | 글 안 순서(0~99) |
+| `delete_attempts`, `last_delete_error_at` | `INT`, `DATETIME(6)` | 불가, 가능 | 저장소 삭제 실패 재시도 기록 |
+
+인덱스: `(product_id, kind, display_order)` 상세 조회, `(owner_member_id, status)` 회원별 미연결 한도, `(status, updated_at)` 청소.
+
+상태 변경은 모두 현재 상태를 조건에 건 UPDATE 한 문장으로 하고 바뀐 행 수로 성공을 판단한다. 연결은 `owner=본인 AND kind 일치 AND status IN (TEMP, DETACHED)`만 허용하므로 같은 파일이 두 글에 동시에 붙지 않고, 청소가 DELETING으로 확정한 행은 다시 연결되지 않는다. 등록은 회원 행, 수정은 상품 행 잠금 안에서 연결한다.
+
 ### 처리 순서·동시성·재전송
 
 #### 트랜잭션·동시성 기준 / 상품 수정과 주문 생성
