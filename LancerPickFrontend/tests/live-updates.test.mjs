@@ -13,8 +13,12 @@ test('one member socket shares destinations, removes only the last listener and 
   let created = 0
   let current = true
   const fake = {
-    configure(options) { Object.assign(this, options) },
-    activate() { this.onConnect() },
+    configure(options) {
+      Object.assign(this, options)
+    },
+    activate() {
+      this.onConnect()
+    },
     async deactivate() {},
     subscribe(destination, listener) {
       assert.equal(bindings.has(destination), false)
@@ -22,12 +26,19 @@ test('one member socket shares destinations, removes only the last listener and 
       return { unsubscribe: () => bindings.delete(destination) }
     },
   }
-  const socket = createMemberSocket('3', {
-    createClient: () => { created++; return fake },
-    session: async () => ({ id: '3' }),
-    csrf: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'test' }),
-    socketUrl: () => 'ws://test.invalid/ws',
-  }, () => current)
+  const socket = createMemberSocket(
+    '3',
+    {
+      createClient: () => {
+        created++
+        return fake
+      },
+      session: async () => ({ id: '3' }),
+      csrf: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'test' }),
+      socketUrl: () => 'ws://test.invalid/ws',
+    },
+    () => current,
+  )
   const unbindLive = socket.listen('/user/queue/live-updates', (frame) => seen.push(frame.body))
   const unbindFirst = socket.listen('/user/queue/chat', () => seen.push('first'))
   const unbindSecond = socket.listen('/user/queue/chat', () => seen.push('second'))
@@ -61,12 +72,18 @@ test('updates coalesce targeted queries and hold background events until foregro
   ]
   let visible = true
   let complete
-  const refresh = createLiveRefresh({
-    invalidateQueries({ predicate }) {
-      scopes.push(keys.filter((queryKey) => predicate({ queryKey })))
-      return new Promise((resolve) => { complete = resolve })
+  const refresh = createLiveRefresh(
+    {
+      invalidateQueries({ predicate }) {
+        scopes.push(keys.filter((queryKey) => predicate({ queryKey })))
+        return new Promise((resolve) => {
+          complete = resolve
+        })
+      },
     },
-  }, () => true, () => visible)
+    () => true,
+    () => visible,
+  )
   try {
     refresh.enqueue(update(['11']))
     refresh.enqueue(update(['11'], true))

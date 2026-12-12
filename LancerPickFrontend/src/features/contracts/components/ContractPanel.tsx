@@ -264,10 +264,7 @@ export function ContractPanel({
           </details>
 
           {document.status === 'GENERATING' && (
-            <p>
-              생성 상태는 자동으로 갱신돼요. 작업이 중단됐다면 기본 설정에서 생성 시작 2분 이후 재시도할 수
-              있어요.
-            </p>
+            <p>생성 상태는 자동으로 갱신돼요. 작업이 중단됐다면 기본 설정에서 생성 시작 2분 이후 재시도할 수 있어요.</p>
           )}
           {document.status === 'READY' &&
             orderStatus === 'AWAITING_CONTRACT' &&

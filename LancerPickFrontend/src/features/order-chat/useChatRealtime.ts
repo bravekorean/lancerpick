@@ -21,35 +21,39 @@ export function useChatRealtime(orderId: string, memberId: string, initialSequen
   }, [initialSequence])
   useEffect(() => {
     if (!enabled || !shared) return
-    const transport = createChatRealtime({
-      orderId,
-      memberId,
-      lastSequence: sequence.current ?? '0',
-      onState(next) {
-        setState((previous) => (previous === 'auth-required' && next !== 'connected' ? previous : next))
-        if (next === 'auth-required') void client.invalidateQueries({ queryKey: chatKeys.member })
+    const transport = createChatRealtime(
+      {
+        orderId,
+        memberId,
+        lastSequence: sequence.current ?? '0',
+        onState(next) {
+          setState((previous) => (previous === 'auth-required' && next !== 'connected' ? previous : next))
+          if (next === 'auth-required') void client.invalidateQueries({ queryKey: chatKeys.member })
+        },
+        onMessages(messages, recovered) {
+          if (messages.length) void client.invalidateQueries({ queryKey: chatKeys.threads })
+          client.setQueryData<InfiniteData<ChatMessagesPage>>(chatKeys.messages(orderId, memberId), (data) => {
+            if (!data?.pages.length) return data
+            const [first, ...rest] = data.pages
+            return {
+              ...data,
+              pages: [
+                {
+                  ...first,
+                  items: mergeChatMessages([{ ...first, items: [...first.items, ...messages] }]),
+                  // 이전 페이지 cursor는 유지한다. 복구 조회로만 전송 가능 여부와 마지막 순번을 갱신한다.
+                  canSend: recovered?.canSend ?? first.canSend,
+                  lastSequence: recovered && !recovered.hasMore ? recovered.lastSequence : first.lastSequence,
+                },
+                ...rest,
+              ],
+            }
+          })
+        },
       },
-      onMessages(messages, recovered) {
-        if (messages.length) void client.invalidateQueries({ queryKey: chatKeys.threads })
-        client.setQueryData<InfiniteData<ChatMessagesPage>>(chatKeys.messages(orderId, memberId), (data) => {
-          if (!data?.pages.length) return data
-          const [first, ...rest] = data.pages
-          return {
-            ...data,
-            pages: [
-              {
-                ...first,
-                items: mergeChatMessages([{ ...first, items: [...first.items, ...messages] }]),
-                // 이전 페이지 cursor는 유지한다. 복구 조회로만 전송 가능 여부와 마지막 순번을 갱신한다.
-                canSend: recovered?.canSend ?? first.canSend,
-                lastSequence: recovered && !recovered.hasMore ? recovered.lastSequence : first.lastSequence,
-              },
-              ...rest,
-            ],
-          }
-        })
-      },
-    }, {}, shared)
+      {},
+      shared,
+    )
     connection.current = transport
     transport.start()
     return () => {

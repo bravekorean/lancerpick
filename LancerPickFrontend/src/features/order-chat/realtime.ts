@@ -75,7 +75,11 @@ type SocketDestination = '/user/queue/chat' | '/user/queue/chat-errors' | '/user
 type FrameListener = (frame: IMessage) => void
 
 /** 로그인 계정별 연결을 유지하고, 같은 목적지의 소비자들을 하나의 STOMP 구독에 연결한다. */
-export function createMemberSocket(memberId: string, overrides: Partial<ChatRealtimeDependencies> = {}, isCurrent = () => true) {
+export function createMemberSocket(
+  memberId: string,
+  overrides: Partial<ChatRealtimeDependencies> = {},
+  isCurrent = () => true,
+) {
   const dependencies = { ...defaults, ...overrides }
   const abort = new AbortController()
   let stopped = false
@@ -124,7 +128,9 @@ export function createMemberSocket(memberId: string, overrides: Partial<ChatReal
     setState('reconnecting')
     dependencies.cancel(retryTimer)
     const wait = Math.min(30000, 1000 * 2 ** attempts++) + Math.floor(dependencies.random() * 500)
-    retryTimer = dependencies.delay(() => { void connect() }, wait)
+    retryTimer = dependencies.delay(() => {
+      void connect()
+    }, wait)
   }
 
   async function connect() {
@@ -174,7 +180,9 @@ export function createMemberSocket(memberId: string, overrides: Partial<ChatReal
   }
 
   return {
-    start: () => { void connect() },
+    start: () => {
+      void connect()
+    },
     reconnect() {
       if (stopped || blocked || state === 'connected' || state === 'connecting') return
       dependencies.cancel(retryTimer)
@@ -185,7 +193,9 @@ export function createMemberSocket(memberId: string, overrides: Partial<ChatReal
     observe(observer: (value: ChatConnectionState) => void) {
       observers.add(observer)
       observer(state)
-      return () => { observers.delete(observer) }
+      return () => {
+        observers.delete(observer)
+      }
     },
     listen(destination: SocketDestination, listener: FrameListener) {
       let registered = listeners.get(destination)
@@ -206,7 +216,8 @@ export function createMemberSocket(memberId: string, overrides: Partial<ChatReal
     },
     isConnected: () => state === 'connected' && !stopped && !blocked && isCurrent(),
     publish(frame: IPublishParams) {
-      if (!client || state !== 'connected' || stopped || blocked || !isCurrent()) throw new Error('실시간 연결을 확인해 주세요.')
+      if (!client || state !== 'connected' || stopped || blocked || !isCurrent())
+        throw new Error('실시간 연결을 확인해 주세요.')
       client.publish(frame)
     },
     stop() {
@@ -238,11 +249,14 @@ export function createChatRealtime(
   let recoveryTimer: ReturnType<typeof setTimeout> | undefined
   let recovering: Promise<void> | undefined
   let unbind: (() => void)[] = []
-  const pending = new Map<string, {
-    resolve: (message: ChatMessage) => void
-    reject: (error: Error) => void
-    timer: ReturnType<typeof setTimeout>
-  }>()
+  const pending = new Map<
+    string,
+    {
+      resolve: (message: ChatMessage) => void
+      reject: (error: Error) => void
+      timer: ReturnType<typeof setTimeout>
+    }
+  >()
 
   function rejectPending() {
     for (const item of pending.values()) {
@@ -370,8 +384,7 @@ export function createChatRealtime(
     isConnected: () => socket.isConnected() && !stopped && !blocked,
     send(input: SendChatMessageInput): Promise<ChatMessage> {
       const body = prepareChatMessage(input)
-      if (!socket.isConnected() || stopped || blocked)
-        return Promise.reject(new Error('실시간 연결을 확인해 주세요.'))
+      if (!socket.isConnected() || stopped || blocked) return Promise.reject(new Error('실시간 연결을 확인해 주세요.'))
       if (pending.has(body.clientMessageId)) return Promise.reject(new Error('이미 전송 중이에요.'))
       return new Promise((resolve, reject) => {
         const timer = dependencies.delay(() => {

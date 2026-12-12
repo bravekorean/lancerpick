@@ -6,10 +6,19 @@ type Update = { orderIds: string[]; allOrders: boolean; notifications: boolean }
 export function readLiveUpdate(body: string): Update | undefined {
   try {
     const data: unknown = JSON.parse(body)
-    if (!data || typeof data !== 'object' || !('orderIds' in data) ||
-      !('allOrders' in data) || !('notifications' in data) || !Array.isArray(data.orderIds) ||
-      data.orderIds.length > 16 || !data.orderIds.every((id) => typeof id === 'string' && validChatSequence(id)) ||
-      typeof data.allOrders !== 'boolean' || typeof data.notifications !== 'boolean') return
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      !('orderIds' in data) ||
+      !('allOrders' in data) ||
+      !('notifications' in data) ||
+      !Array.isArray(data.orderIds) ||
+      data.orderIds.length > 16 ||
+      !data.orderIds.every((id) => typeof id === 'string' && validChatSequence(id)) ||
+      typeof data.allOrders !== 'boolean' ||
+      typeof data.notifications !== 'boolean'
+    )
+      return
     return { orderIds: data.orderIds, allOrders: data.allOrders, notifications: data.notifications }
   } catch {
     return
@@ -20,12 +29,16 @@ function matches(key: QueryKey, allOrders: boolean, orderIds: Set<string>, notif
   if (key[0] === 'notifications') return notifications
   if (key[0] !== 'wallet' || (!allOrders && orderIds.size === 0)) return false
   switch (key[1]) {
-    case 'orders': return true
+    case 'orders':
+      return true
     case 'order':
     case 'order-funds':
-    case 'order-review-timer': return allOrders || orderIds.has(String(key[2]))
-    case 'contract': return allOrders || orderIds.has(String(key[3]))
-    default: return false
+    case 'order-review-timer':
+      return allOrders || orderIds.has(String(key[2]))
+    case 'contract':
+      return allOrders || orderIds.has(String(key[3]))
+    default:
+      return false
   }
 }
 
@@ -42,7 +55,12 @@ export function createLiveRefresh(client: QueryClient, isCurrent: () => boolean,
   function schedule() {
     if (stopped || running || timer !== undefined || !isCurrent() || !isVisible()) return
     if (!notifications && !allOrders && orderIds.size === 0) return
-    timer = globalThis.setTimeout(() => { void flush() }, Math.max(150, nextFlushAt - Date.now()))
+    timer = globalThis.setTimeout(
+      () => {
+        void flush()
+      },
+      Math.max(150, nextFlushAt - Date.now()),
+    )
   }
 
   async function flush() {
