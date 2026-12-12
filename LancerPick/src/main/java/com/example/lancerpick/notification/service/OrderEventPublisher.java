@@ -71,14 +71,14 @@ public class OrderEventPublisher {
         payload.put("historyId", history.getId().toString());
         payload.put("action", history.getAction().name());
         payload.put("recipientIds", recipients.stream().map(String::valueOf).toList());
-        events.saveAndFlush(OutboxEvent.pending(
+        var event = events.saveAndFlush(OutboxEvent.pending(
                 notificationType(order, history),
                 ORDER_SCHEMA_VERSION,
                 AGGREGATE_ORDER,
                 order.getId(),
                 mapper.writeValueAsString(payload),
                 history.getCreatedAt()));
-        publisher.publishEvent(new OutboxReady());
+        publisher.publishEvent(new OutboxReady(event.getId()));
     }
 
     /**
@@ -116,7 +116,7 @@ public class OrderEventPublisher {
                 recipients(order, signature.getMemberId()).stream()
                         .map(String::valueOf)
                         .toList());
-        events.saveAndFlush(OutboxEvent.pending(
+        var event = events.saveAndFlush(OutboxEvent.pending(
                 eventId,
                 CONTRACT_SIGNATURE_REQUESTED,
                 ORDER_SCHEMA_VERSION,
@@ -125,7 +125,7 @@ public class OrderEventPublisher {
                 mapper.writeValueAsString(payload),
                 signature.getSignedAt()));
         orderChanged(order);
-        publisher.publishEvent(new OutboxReady());
+        publisher.publishEvent(new OutboxReady(event.getId()));
         return true;
     }
 
@@ -146,7 +146,7 @@ public class OrderEventPublisher {
         payload.put("action", "AUTO_CONFIRM_NOTICE");
         payload.put("expiresAt", timer.getExpiresAt().atOffset(ZoneOffset.UTC).toString());
         payload.put("recipientIds", List.of(String.valueOf(order.getBuyerId())));
-        events.saveAndFlush(OutboxEvent.pending(
+        var event = events.saveAndFlush(OutboxEvent.pending(
                 eventId,
                 AUTO_CONFIRM_SOON,
                 ORDER_SCHEMA_VERSION,
@@ -154,7 +154,7 @@ public class OrderEventPublisher {
                 order.getId(),
                 mapper.writeValueAsString(payload),
                 at));
-        publisher.publishEvent(new OutboxReady());
+        publisher.publishEvent(new OutboxReady(event.getId()));
         return true;
     }
 

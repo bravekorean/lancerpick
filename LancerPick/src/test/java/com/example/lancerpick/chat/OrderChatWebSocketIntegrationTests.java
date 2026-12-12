@@ -7,6 +7,8 @@ import com.example.lancerpick.chat.dto.SendChatMessageRequest;
 import com.example.lancerpick.chat.service.OrderChatService;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
+import com.example.lancerpick.notification.entity.OutboxEvent;
+import com.example.lancerpick.notification.repository.OutboxEventRepository;
 import com.example.lancerpick.notification.service.OrderEventPublisher;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.order.entity.OrderHistory;
@@ -84,6 +86,9 @@ class OrderChatWebSocketIntegrationTests {
     OrderEventPublisher orderEvents;
 
     @Autowired
+    OutboxEventRepository outbox;
+
+    @Autowired
     OrderHistoryRepository histories;
 
     long buyerId, sellerId, outsiderId, productId, categoryId, orderId;
@@ -148,7 +153,13 @@ class OrderChatWebSocketIntegrationTests {
         assertThat(buyer.frames.poll(400, TimeUnit.MILLISECONDS)).isNull();
         assertThat(seller.frames.poll()).isNull();
 
-        tx.executeWithoutResult(status -> publishOrderChange());
+        tx.executeWithoutResult(status -> {
+            // 이전 항목이 한 배치를 채워도 방금 커밋된 주문 알림부터 처리할 수 있다.
+            var earlier = LocalDateTime.now(ZoneOffset.UTC).minusDays(1);
+            for (int index = 0; index < 100; index++)
+                outbox.save(OutboxEvent.pending("OLDER_TEST_ITEM", 1, "ORDER", orderId, "{}", earlier));
+            publishOrderChange();
+        });
         assertThat(buyer.await("MESSAGE"))
                 .contains(
                         "destination:/user/queue/live-updates",

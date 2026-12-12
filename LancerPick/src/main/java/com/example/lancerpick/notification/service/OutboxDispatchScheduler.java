@@ -1,7 +1,9 @@
 package com.example.lancerpick.notification.service;
 
 import java.time.Instant;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -23,7 +25,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class OutboxDispatchScheduler {
     private final OutboxDispatcher dispatcher;
     private final ThreadPoolTaskScheduler scheduler;
-    private final AtomicBoolean scheduled = new AtomicBoolean();
+    private static final int MAX_PENDING = 32;
+    private final Set<Long> pending = new LinkedHashSet<>();
 
     OutboxDispatchScheduler(
             OutboxDispatcher dispatcher, @Qualifier("outboxDispatchExecutor") ThreadPoolTaskScheduler scheduler) {
@@ -40,18 +43,25 @@ public class OutboxDispatchScheduler {
     }
 
     @TransactionalEventListener
-    void ready(OutboxReady event) {
-        if (!scheduled.compareAndSet(false, true)) return;
+    synchronized void ready(OutboxReady event) {
+        if (pending.size() >= MAX_PENDING) return;
+        boolean needsScheduling = pending.isEmpty();
+        pending.add(event.eventId());
+        if (!needsScheduling) return;
         try {
-            scheduler.schedule(
-                    () -> {
-                        scheduled.set(false);
-                        dispatch();
-                    },
-                    Instant.now().plusMillis(100));
+            scheduler.schedule(this::dispatchCommitted, Instant.now().plusMillis(100));
         } catch (org.springframework.core.task.TaskRejectedException stopping) {
-            scheduled.set(false);
+            pending.clear();
         }
+    }
+
+    private void dispatchCommitted() {
+        List<Long> batch;
+        synchronized (this) {
+            batch = List.copyOf(pending);
+            pending.clear();
+        }
+        for (long id : batch) dispatcher.dispatch(id);
     }
 
     @Scheduled(

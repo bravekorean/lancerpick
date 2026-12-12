@@ -111,7 +111,7 @@ public class PasswordChangeRecommendations {
         payload.put("round", round);
         payload.put("basisAt", basisAt.atOffset(ZoneOffset.UTC).toString());
         payload.put("recipientIds", List.of(String.valueOf(memberId)));
-        events.saveAndFlush(OutboxEvent.pending(
+        var event = events.saveAndFlush(OutboxEvent.pending(
                 eventId,
                 PASSWORD_CHANGE_RECOMMENDED,
                 MEMBER_SCHEMA_VERSION,
@@ -119,7 +119,7 @@ public class PasswordChangeRecommendations {
                 memberId,
                 mapper.writeValueAsString(payload),
                 now));
-        publisher.publishEvent(new OutboxReady());
+        publisher.publishEvent(new OutboxReady(event.getId()));
         return true;
     }
 
