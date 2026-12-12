@@ -4,7 +4,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { useState, type FormEvent } from 'react'
 import { isUnauthorized } from '../../../shared/api/client'
 import { formatDateTime, formatWon } from '../../../shared/lib/format'
-import { orderStatuses, orderStatusNames, orderStatusLabel, orderStatusTones } from '../status'
+import { isClosedOrderStatus, orderStatuses, orderStatusNames, orderStatusLabel, orderStatusTones } from '../status'
 import { AsyncState } from '../../../shared/components/AsyncState'
 import { StatusBadge } from '../../../shared/components/StatusBadge'
 import { toneOf } from '../../../shared/lib/statusTone'
@@ -209,7 +209,9 @@ function OrderList({ filters, onPageChange }: { filters: OrderListFilters; onPag
               <div className={styles.cardFooter}>
                 <p>
                   주문일 {formatDateTime(order.createdAt)}
-                  {order.currentDueAt && ` · 현재 납기 ${formatDateTime(order.currentDueAt)}`}
+                  {order.currentDueAt &&
+                    !isClosedOrderStatus(order.status) &&
+                    ` · 현재 납기 ${formatDateTime(order.currentDueAt)}`}
                 </p>
                 <Link to={`/orders/${order.id}${location.search}`} aria-label={`${order.productTitle} 거래 상세 보기`}>
                   상세 보기 →

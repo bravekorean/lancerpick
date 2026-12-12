@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { formatWon, formatDateTime } from '../../../shared/lib/format'
 import { ChatEntry } from '../../order-chat/components/ChatEntry'
+import { visibleCurrentDueAt } from '../status'
 import type { OrderDetail } from '../types'
 import { OrderFundsPanel } from './OrderFundsPanel'
 import styles from '../pages/OrderDetailPage.module.css'
@@ -8,6 +9,7 @@ import styles from '../pages/OrderDetailPage.module.css'
 export function OrderDetailSummary({ order, isSeller }: { order: OrderDetail; isSeller: boolean }) {
   const earningsPath =
     order.status === 'COMPLETED' ? `/mypage/settlements?q=${encodeURIComponent(order.id)}` : '/mypage/settlements'
+  const currentDueAt = visibleCurrentDueAt(order)
   return (
     <aside className={styles.summary} aria-labelledby="order-summary-title">
       <h2 id="order-summary-title">거래 요약</h2>
@@ -32,10 +34,10 @@ export function OrderDetailSummary({ order, isSeller }: { order: OrderDetail; is
           <dt>소요 기간</dt>
           <dd>{order.durationDays}일</dd>
         </div>
-        {order.currentDueAt && (
+        {currentDueAt && (
           <div>
             <dt>현재 납기</dt>
-            <dd>{formatDateTime(order.currentDueAt)}</dd>
+            <dd>{formatDateTime(currentDueAt)}</dd>
           </div>
         )}
       </dl>

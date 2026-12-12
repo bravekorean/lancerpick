@@ -18,7 +18,7 @@ import { orderDetailPresentation, orderDetailTabs } from '../detailPresentation'
 import type { OrderDetailTab } from '../detailPresentation'
 import { orderCommandFailureMessage } from '../failure'
 import { useOrder } from '../queries'
-import { orderStatusLabel, orderStatusTones } from '../status'
+import { orderStatusLabel, orderStatusTones, visibleCommandMessage, visibleCurrentDueAt } from '../status'
 import { AsyncState } from '../../../shared/components/AsyncState'
 import { StatusBadge } from '../../../shared/components/StatusBadge'
 import { toneOf } from '../../../shared/lib/statusTone'
@@ -50,7 +50,8 @@ function OrderDetail({ id }: { id: string }) {
   const tabButtons = useRef<(HTMLButtonElement | null)[]>([])
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const [message, setMessage] = useState('')
+  // 처리 결과 안내와 그 결과 상태. 화면의 주문 상태가 달라지면 표시하지 않는다.
+  const [message, setMessage] = useState<{ status: string; text: string } | null>(null)
   // 기존 입력 초기화 경계를 유지하고 탭 전환으로 폼을 폐기하지 않는다.
   const [resets, setResets] = useState({ success: 0, failure: 0, refresh: 0 })
   const lock = useRef(false)
@@ -61,11 +62,14 @@ function OrderDetail({ id }: { id: string }) {
     if (lock.current || failure || refreshing) return false
     lock.current = true
     setBusy(true)
-    setMessage('')
+    setMessage(null)
     try {
       const result = await command()
       // 변경 응답을 개인 캐시에 직접 넣지 않고 현재 세션으로 재조회한다.
-      setMessage(`주문 상태가 ${orderStatusLabel(result.status)}(으)로 확인됐어요.`)
+      setMessage({
+        status: result.status,
+        text: `주문 상태가 ${orderStatusLabel(result.status)}(으)로 확인됐어요.`,
+      })
       setResets((value) => ({ ...value, success: value.success + 1 }))
       return true
     } catch (error) {
@@ -124,6 +128,8 @@ function OrderDetail({ id }: { id: string }) {
   const isSeller = member.isSuccess && member.data?.id === order.seller.id
   const view = orderDetailPresentation(order, isSeller)
   const deadlines = orderDeadlineView(order)
+  const commandMessage = visibleCommandMessage(message, order.status)
+  const currentDueAt = visibleCurrentDueAt(order)
   const disabled = busy || !!failure || refreshing
   const staleWarning = query.isError
   const forms = { orderId: id, order, disabled, run }
@@ -161,9 +167,9 @@ function OrderDetail({ id }: { id: string }) {
           ))}
         </ol>
       )}
-      {message && (
+      {commandMessage && (
         <p className={styles.feedback} role="status">
-          {message}
+          {commandMessage}
         </p>
       )}
       {staleWarning && (
@@ -186,7 +192,7 @@ function OrderDetail({ id }: { id: string }) {
             <p className={styles.eyebrow}>현재 진행 상황</p>
             <h2 id="order-current-title">{view.title}</h2>
             <p>{view.description}</p>
-            {order.currentDueAt && <p className={styles.meta}>현재 납기 {formatDateTime(order.currentDueAt)}</p>}
+            {currentDueAt && <p className={styles.meta}>현재 납기 {formatDateTime(currentDueAt)}</p>}
             {deadlines.currentLate && (
               <p className={styles.late} role="status">
                 현재 작업 기한이 지났어요. 최신 거래 상태를 확인해 주세요.
