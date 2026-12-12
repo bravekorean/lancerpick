@@ -9,6 +9,10 @@ import com.example.lancerpick.order.service.NewOrderPolicy;
 import com.example.lancerpick.product.dto.*;
 import com.example.lancerpick.product.entity.Category;
 import com.example.lancerpick.product.entity.Product;
+import com.example.lancerpick.product.media.ImageTokens;
+import com.example.lancerpick.product.media.ProductMediaKind;
+import com.example.lancerpick.product.media.ProductMediaLinker;
+import com.example.lancerpick.product.media.ProductMediaPolicy;
 import com.example.lancerpick.seller.entity.SellerProfile;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -29,6 +33,7 @@ public class ProductManagementService {
     private final Clock clock;
     private final MemberSanctionQuery sanctions;
     private final NewOrderPolicy newOrderPolicy;
+    private final ProductMediaLinker media;
 
     public OwnedProductResponse getMine(long memberId, String id) {
         return response(owned(memberId, id, false));
@@ -37,6 +42,8 @@ public class ProductManagementService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OwnedProductResponse create(long memberId, JsonNode body) {
         var input = ProductWriteInput.parse(body, null);
+        var attachmentIds = ProductWriteInput.attachmentIds(body, ProductMediaPolicy.MAX_ATTACHMENTS_PER_PRODUCT);
+        var imageIds = imageIds(input.description());
         // 등록은 회원→상품 순서를 지키며 프로필과 회원 존재를 재확인한다.
         if (em.find(Member.class, memberId, LockModeType.PESSIMISTIC_WRITE) == null)
             throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
@@ -49,6 +56,10 @@ public class ProductManagementService {
         Product product = Product.create(memberId, input, now());
         em.persist(product);
         em.flush();
+        // 회원 행 잠금 아래에서 연결한다. 연결할 수 없는 사진·첨부가 있으면 상품 등록까지 함께 되돌린다.
+        var at = product.getUpdatedAt();
+        media.link(memberId, product.getId(), ProductMediaKind.IMAGE, imageIds, at);
+        media.link(memberId, product.getId(), ProductMediaKind.ATTACHMENT, attachmentIds, at);
         return response(product);
     }
 
@@ -59,9 +70,17 @@ public class ProductManagementService {
         if (product.getVersion() != expected)
             throw new BusinessException(ErrorCode.PRODUCT_VERSION_CONFLICT, "상품이 변경되었습니다. 최신 내용을 확인해 주세요.");
         var input = ProductWriteInput.parse(body, product);
+        var attachmentIds = ProductWriteInput.attachmentIds(body, ProductMediaPolicy.MAX_ATTACHMENTS_PER_PRODUCT);
+        // 본문 사진 연결은 description을 보냈을 때만 다시 계산한다. 생략하면 기존 연결을 그대로 둔다.
+        var imageIds = body.has("description") ? imageIds(input.description()) : null;
         category(input.categoryId());
         if ("ON_SALE".equals(product.getSaleStatus())) requireOrderablePrice(input.priceAmount());
-        product.revise(input, now());
+        var at = now();
+        boolean revised = product.revise(input, at);
+        // 상품 행 잠금 아래에서 연결한다. 첨부만 바뀌어도 버전을 올려 다른 편집 화면이 변경을 알아차리게 한다.
+        boolean mediaChanged = media.link(memberId, product.getId(), ProductMediaKind.IMAGE, imageIds, at);
+        mediaChanged |= media.link(memberId, product.getId(), ProductMediaKind.ATTACHMENT, attachmentIds, at);
+        if (!revised && mediaChanged) product.touch(at);
         em.flush();
         return response(product);
     }
@@ -101,6 +120,15 @@ public class ProductManagementService {
         }
     }
 
+    private static java.util.List<String> imageIds(String description) {
+        var ids = ImageTokens.ids(description);
+        if (ids.size() > ProductMediaPolicy.MAX_IMAGES_PER_PRODUCT)
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_FAILED,
+                    "본문 사진은 최대 %d장까지 넣을 수 있어요.".formatted(ProductMediaPolicy.MAX_IMAGES_PER_PRODUCT));
+        return ids;
+    }
+
     private Category category(long id) {
         Category category = em.find(Category.class, id);
         if (category == null) throw ProductWriteInput.invalid();
@@ -128,6 +156,7 @@ public class ProductManagementService {
                 product.getSaleStatus(),
                 product.isHidden(),
                 product.getCreatedAt().atOffset(ZoneOffset.UTC),
-                product.getUpdatedAt().atOffset(ZoneOffset.UTC));
+                product.getUpdatedAt().atOffset(ZoneOffset.UTC),
+                media.attachments(product.getId()));
     }
 }

@@ -4,7 +4,7 @@
 
 ## 현재 스키마 기준
 
-실행 원본은 [백엔드 Flyway](../LancerPick/src/main/resources/db/migration)다. main `b6fb64e` 기준 V1~V16이다. 연결된 개인/운영 DB의 실제 적용 이력은 확인 필요하며, V13 검증은 개인 DB와 분리된 테스트 DB에서만 진행한다.
+실행 원본은 [백엔드 Flyway](../LancerPick/src/main/resources/db/migration)다. main `b6fb64e` 기준 V1~V16이고, 판매글 사진·첨부(#30)가 V17을 추가한다. 연결된 개인/운영 DB의 실제 적용 이력은 확인 필요하며, V13 검증은 개인 DB와 분리된 테스트 DB에서만 진행한다.
 
 | 단계 | 실제 파일의 범위 | 누적 업무 테이블 |
 | --- | --- | --- |
@@ -24,8 +24,9 @@
 | V14 | admin_action_logs 명령·대상 CHECK(`ck_admin_action_pair`)에 `TOPUP_RECOVERY_RECOVER_RESTART`·`BATCH_JOB_EXECUTION` 쌍 추가, 진행 중 UNIQUE 생성 열 `in_progress_key`를 명령별에서 대상별(`target_type:target_id`)로 변경(`uk_admin_action_in_progress` 재생성, 모두 한 `ALTER TABLE` 문). 신규 테이블/컬럼 없음, 기존 행은 생성 열 재계산만([중단 실행 정리](change-history.md#topup-recovery-interrupted-recover), DB 담당 검토 필요) | 33 |
 | V15(#11) | wallet_topups 관리자 충전 목록 정렬용 `ix_wallet_topups_created(created_at DESC,id DESC)`·`ix_wallet_topups_status_created(status,created_at DESC,id DESC)` 추가(한 `ALTER TABLE`, `ALGORITHM=INPLACE, LOCK=NONE`). 신규 테이블/컬럼·데이터 변경 없음([근거](change-history.md#topup-admin-list-indexes), DB 담당 검토 필요) | 33 |
 | V16(#25) | order_chat_reads: 회원·주문별 마지막 읽은 채팅 순번(PK `(member_id, order_id)`, 주문 FK 인덱스, `last_read_sequence >= 0`). 배포 시점까지의 대화는 양측 모두 `orders.chat_sequence`까지 읽은 것으로 채운다(2026-12-12 사용자 결정). 기존 테이블 변경 없음([안 읽은 대화방 수](features.md#communication-chat-unread), DB 담당 검토 필요) | 34 |
+| V17(#30) | product_media: 판매글 본문 사진·첨부 파일(공개 UUID UNIQUE, 작성자·상품 FK, 상태 UPLOADING/TEMP/ATTACHED/DETACHED/DELETING, `ATTACHED`일 때만 상품 연결 CHECK, 크기 1~20MB, SHA-256). 기존 테이블 변경 없음([product_media](#product-media), DB 담당 검토 필요) | 35 |
 
-V16 포함 업무 34개 + Batch 시스템 9개 = 43개이며 Flyway 이력 테이블은 제외한다(V13~V15는 42개, V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
+V17 포함 업무 35개 + Batch 시스템 9개 = 44개이며 Flyway 이력 테이블은 제외한다(V16은 43개, V13~V15는 42개, V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
 
 ## 관계·제약·서비스 책임
 
@@ -597,6 +598,29 @@ created_at
 | `version` | `BIGINT` | 불가 | 0 | JPA 상품 버전 |
 | `created_at` | `DATETIME(6)` | 불가 | 없음 | 생성 시각 UTC |
 | `updated_at` | `DATETIME(6)` | 불가 | 없음 | 수정 시각 UTC |
+
+<a id="product-media"></a>
+#### 카테고리·상품 / 6.3 product_media (V17)
+
+판매글 본문 사진(IMAGE)과 첨부 파일(ATTACHMENT)의 메타데이터. 파일 내용은 저장소(로컬 `file/` 또는 S3)에 있고 키는 `product-media/{public_id}`로 서버가 정한다.
+
+| 컬럼 | 타입 | NULL | 설명 |
+| --- | --- | --- | --- |
+| `public_id` | `CHAR(36)` ascii_bin, UNIQUE | 불가 | API·저장소 키에 쓰는 UUID |
+| `owner_member_id` | `BIGINT` FK members | 불가 | 올린 회원 |
+| `product_id` | `BIGINT` FK products | 가능 | 연결된 글. ATTACHED일 때만 값이 있다(CHECK) |
+| `kind` | `VARCHAR(10)` | 불가 | IMAGE, ATTACHMENT |
+| `status` | `VARCHAR(10)` | 불가 | UPLOADING, TEMP, ATTACHED, DETACHED, DELETING |
+| `original_name` | `VARCHAR(255)` | 불가 | 표시용 이름(경로·제어 문자 제거) |
+| `content_type` | `VARCHAR(100)` | 불가 | 내용으로 판정한 형식 |
+| `file_size` | `BIGINT` | 불가 | 1~20MiB |
+| `sha256` | `BINARY(32)` | 불가 | 업로드 내용 해시 |
+| `display_order` | `INT` | 가능 | 글 안 순서(0~99) |
+| `delete_attempts`, `last_delete_error_at` | `INT`, `DATETIME(6)` | 불가, 가능 | 저장소 삭제 실패 재시도 기록 |
+
+인덱스: `(product_id, kind, display_order)` 상세 조회, `(owner_member_id, status)` 회원별 미연결 한도, `(status, updated_at)` 청소.
+
+상태 변경은 모두 현재 상태를 조건에 건 UPDATE 한 문장으로 하고 바뀐 행 수로 성공을 판단한다. 연결은 `owner=본인 AND kind 일치 AND status IN (TEMP, DETACHED)`만 허용하므로 같은 파일이 두 글에 동시에 붙지 않고, 청소가 DELETING으로 확정한 행은 다시 연결되지 않는다. 등록은 회원 행, 수정은 상품 행 잠금 안에서 연결한다.
 
 ### 처리 순서·동시성·재전송
 

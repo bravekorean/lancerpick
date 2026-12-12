@@ -16,4 +16,5 @@ public record OwnedProductResponse(
         String saleStatus,
         boolean isHidden,
         OffsetDateTime createdAt,
-        OffsetDateTime updatedAt) {}
+        OffsetDateTime updatedAt,
+        java.util.List<com.example.lancerpick.product.media.ProductAttachmentResponse> attachments) {}

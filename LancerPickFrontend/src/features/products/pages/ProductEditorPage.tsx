@@ -24,6 +24,19 @@ import styles from './ProductEditorPage.module.css'
 import { myProductsReturnPath } from '../myProductsNavigation'
 import { PageHeading } from '../../../shared/components/PageHeading'
 import { useMountedRef } from '../../../shared/lib/useMountedRef'
+import {
+  attachmentAccept,
+  checkAttachment,
+  formatBytes,
+  imageAccept,
+  imageIds,
+  insertImageToken,
+  mediaLimits,
+  prepareImage,
+  uploadProductMedia,
+  type ProductAttachment,
+} from '../media'
+import { ProductDescription } from '../components/ProductDescription'
 
 export function ProductEditorPage() {
   const { id } = useParams()
@@ -166,8 +179,60 @@ function ProductForm({
   const [locked, setLocked] = useState(false)
   const [saved, setSaved] = useState(false)
   const [accountInvalid, setAccountInvalid] = useState(false)
+  const [attachments, setAttachments] = useState<ProductAttachment[]>(() => initial?.attachments ?? [])
+  const [uploading, setUploading] = useState<'image' | 'attachment' | null>(null)
+  const [mediaError, setMediaError] = useState('')
+  const [previewing, setPreviewing] = useState(false)
+  const descriptionRef = useRef<HTMLTextAreaElement>(null)
+  const imageInput = useRef<HTMLInputElement>(null)
+  const attachmentInput = useRef<HTMLInputElement>(null)
   const inFlight = useRef(false)
   const active = useMountedRef()
+  const imageCount = imageIds(draft.description).length
+  /** 업로드는 자동 재전송하지 않는다. 실패하면 안내만 하고 사용자가 다시 고른다. */
+  async function addImage(file: File) {
+    if (imageCount >= mediaLimits.imagesPerProduct) {
+      setMediaError(`본문 사진은 최대 ${mediaLimits.imagesPerProduct}장까지 넣을 수 있어요.`)
+      return
+    }
+    setUploading('image')
+    setMediaError('')
+    try {
+      const prepared = await prepareImage(file)
+      const uploaded = await uploadProductMedia(prepared.blob, prepared.name, 'IMAGE')
+      if (!active.current) return
+      const position = descriptionRef.current?.selectionStart ?? draft.description.length
+      setDraft((current) => ({
+        ...current,
+        description: insertImageToken(current.description, position, uploaded.id).text,
+      }))
+    } catch (cause) {
+      if (active.current) setMediaError((cause as Error).message)
+    } finally {
+      if (active.current) setUploading(null)
+    }
+  }
+  async function addAttachment(file: File) {
+    if (attachments.length >= mediaLimits.attachmentsPerProduct) {
+      setMediaError(`첨부 파일은 최대 ${mediaLimits.attachmentsPerProduct}개예요.`)
+      return
+    }
+    setUploading('attachment')
+    setMediaError('')
+    try {
+      checkAttachment(file)
+      const uploaded = await uploadProductMedia(file, file.name, 'ATTACHMENT')
+      if (!active.current) return
+      setAttachments((current) => [
+        ...current,
+        { id: uploaded.id, name: uploaded.name, size: uploaded.size, contentType: uploaded.contentType },
+      ])
+    } catch (cause) {
+      if (active.current) setMediaError((cause as Error).message)
+    } finally {
+      if (active.current) setUploading(null)
+    }
+  }
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (inFlight.current || checking || locked || latest) return
@@ -190,20 +255,30 @@ function ProductForm({
         throw new Error('로그인 계정이 바뀌었어요. 페이지를 다시 열어 주세요.')
       }
       let result: OwnedProduct
+      const attachmentIds = attachments.map((attachment) => attachment.id)
       if (baseline) {
         const before = toInput(baseline)
         const patch = Object.fromEntries(
           Object.entries(input).filter(([field, value]) => before[field as keyof ProductInput] !== value),
         )
-        if (Object.keys(patch).length === 0) {
+        const attachmentsChanged =
+          (baseline.attachments ?? []).map((attachment) => attachment.id).join() !== attachmentIds.join()
+        if (Object.keys(patch).length === 0 && !attachmentsChanged) {
           setError('수정할 내용을 입력해 주세요.')
           return
         }
-        result = await patchProduct(baseline.id, patch, baseline.version)
-      } else result = await createProduct(input)
+        // 첨부가 그대로면 필드를 생략해 서버가 기존 첨부를 유지하게 한다.
+        result = await patchProduct(
+          baseline.id,
+          patch,
+          baseline.version,
+          attachmentsChanged ? attachmentIds : undefined,
+        )
+      } else result = await createProduct(input, attachmentIds)
       if (!active.current) return
       setBaseline(result)
       setDraft(toInput(result))
+      setAttachments(result.attachments ?? [])
       setSaved(true)
       void client.invalidateQueries({ queryKey: ['products'] })
       navigate(`/mypage/products/${result.id}/edit`, {
@@ -246,15 +321,100 @@ function ProductForm({
         <p id={`product-${field}-hint`} className={styles.hint}>
           {hints[field]}
         </p>
+        {field === 'description' && (
+          <div className={styles.mediaBar}>
+            <Button
+              variant="secondary"
+              disabled={uploading !== null}
+              aria-describedby="product-media-hint"
+              onClick={() => imageInput.current?.click()}
+            >
+              {uploading === 'image' ? '사진 올리는 중…' : '사진 넣기'}
+            </Button>
+            <Button variant="secondary" aria-pressed={previewing} onClick={() => setPreviewing((value) => !value)}>
+              {previewing ? '미리보기 닫기' : '미리보기'}
+            </Button>
+            <small id="product-media-hint">
+              커서 위치에 사진 줄이 들어가요 · {imageCount}/{mediaLimits.imagesPerProduct}장
+            </small>
+            <input
+              ref={imageInput}
+              type="file"
+              accept={imageAccept}
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void addImage(file)
+              }}
+            />
+          </div>
+        )}
         {field === 'title' ? (
           <input type="text" {...props} />
         ) : (
-          <textarea rows={field === 'description' ? 6 : 4} {...props} />
+          <textarea
+            ref={field === 'description' ? descriptionRef : undefined}
+            rows={field === 'description' ? 6 : 4}
+            {...props}
+          />
         )}
         <small id={`product-${field}-count`} className={`${styles.counter} ${over ? styles.over : ''}`}>
           {count.toLocaleString('ko-KR')} / {textLimits[field].toLocaleString('ko-KR')}자
           {over ? ' · 최대 글자 수를 초과했어요.' : ''}
         </small>
+        {field === 'description' && previewing && (
+          <div className={styles.preview} aria-label="상품 설명 미리보기">
+            <ProductDescription text={draft.description} />
+          </div>
+        )}
+      </div>
+    )
+  }
+  function attachmentField() {
+    return (
+      <div className={styles.field}>
+        <span className={styles.fieldLabel} id="product-attachments-label">
+          첨부 파일
+        </span>
+        <p className={styles.hint}>
+          견적서, 포트폴리오 등 구매자가 내려받을 파일이에요. 최대 {mediaLimits.attachmentsPerProduct}개 · 하나에 20MB
+        </p>
+        {attachments.length > 0 && (
+          <ul className={styles.attachmentList} aria-labelledby="product-attachments-label">
+            {attachments.map((attachment) => (
+              <li key={attachment.id}>
+                <span>{attachment.name}</span>
+                <small>{formatBytes(attachment.size)}</small>
+                <button
+                  type="button"
+                  aria-label={`${attachment.name} 첨부 빼기`}
+                  onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}
+                >
+                  빼기
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button
+          variant="secondary"
+          disabled={uploading !== null || attachments.length >= mediaLimits.attachmentsPerProduct}
+          onClick={() => attachmentInput.current?.click()}
+        >
+          {uploading === 'attachment' ? '파일 올리는 중…' : '파일 첨부'}
+        </Button>
+        <input
+          ref={attachmentInput}
+          type="file"
+          accept={attachmentAccept}
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) void addAttachment(file)
+          }}
+        />
       </div>
     )
   }
@@ -311,6 +471,7 @@ function ProductForm({
             onClick={() => {
               setBaseline(latest)
               setDraft(toInput(latest))
+              setAttachments(latest.attachments ?? [])
               setLatest(null)
               setError('')
             }}
@@ -359,6 +520,12 @@ function ProductForm({
                 </div>
               </div>
               {textField('description')}
+              {mediaError && (
+                <p role="alert" className={styles.mediaError}>
+                  {mediaError}
+                </p>
+              )}
+              {attachmentField()}
               {textField('scopeDescription')}
               {textField('preparationDescription')}
             </section>
@@ -439,7 +606,7 @@ function ProductForm({
         </div>
         <div className={styles.saveBar}>
           <p>입력한 내용을 확인한 후 저장해 주세요.</p>
-          <Button type="submit" disabled={pending || locked || checking || !!latest}>
+          <Button type="submit" disabled={pending || locked || checking || !!latest || uploading !== null}>
             {pending ? '저장 중…' : '상품 저장'}
             <Icon name="arrow" size={17} />
           </Button>

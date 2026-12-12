@@ -115,7 +115,8 @@ public class ProductSearchQueries {
                 row.get(p.saleStatus),
                 row.get(p.createdAt).atOffset(ZoneOffset.UTC),
                 row.get(p.updatedAt).atOffset(ZoneOffset.UTC),
-                minimumOrderAmount));
+                minimumOrderAmount,
+                java.util.List.of()));
     }
 
     /** 공개 목록은 현재 신규 주문 정책으로 주문할 수 없는 가격의 상품을 뺀다. 상세는 안내 문구로 남긴다. */

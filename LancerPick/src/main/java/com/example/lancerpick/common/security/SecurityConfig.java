@@ -34,6 +34,8 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 // 세션 기반 기본 CSRF 보호를 유지한다. /api/auth/csrf에서 토큰을 받아 헤더로 보낸다.
+                // 멀티파트 요청은 헤더로만 받는다(본문 파라미터를 찾느라 업로드 슬롯 밖에서 본문을 파싱하지 않게).
+                .csrf(csrf -> csrf.csrfTokenRequestHandler(new HeaderOnlyMultipartCsrfTokenRequestHandler()))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, exception) ->
                                 errors.write(request, response, 401, "AUTHENTICATION_REQUIRED", "로그인이 필요합니다."))
@@ -52,6 +54,8 @@ public class SecurityConfig {
                                     "/api/products",
                                     "/api/products/*",
                                     "/api/products/*/reviews",
+                                    "/api/products/*/attachments/*",
+                                    "/api/product-media/*",
                                     "/api/sellers/*")
                             .permitAll();
                     // 기본 로컬 실행에도 메인 예시 조회를 제공한다. 보호 API의 인증 규칙은 유지한다.

@@ -336,3 +336,73 @@
     font-size: 14px;
   }
 }
+
+.mediaBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mediaBar button {
+  font-size: 12px;
+  min-height: 34px;
+  padding: 0 12px;
+}
+.mediaBar small {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.preview {
+  margin-top: 12px;
+  padding: 18px;
+  border: 1px dashed #dedede;
+  border-radius: 8px;
+  background: #fcfcfc;
+  font-size: 13px;
+}
+.mediaError {
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+.fieldLabel {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.attachmentList {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.attachmentList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.attachmentList li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.attachmentList small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.attachmentList button {
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+}

@@ -1835,6 +1835,53 @@ GRANT ALL PRIVILEGES ON lancerpick_test.* TO 'lancerpick_test'@'localhost';
 TOSS_SECRET_KEY=CHANGE_ME
 ```
 
+<a id="product-media"></a>
+## 판매글 사진·첨부 저장소 (로컬·S3) — 2026-12-12
+
+### 구조
+
+- `common/file/FileStorage` 인터페이스에 `LocalFileStorage`(개발)와 `S3FileStorage`(운영)를 둔다. `lancerpick.file.storage=local|s3`(환경 변수 `FILE_STORAGE`)로 고른다. 기본은 local이고 실행 디렉터리의 `file/`(백엔드 폴더에서 실행하면 `LancerPick/file/`, Git 제외, compose는 `product-media` 볼륨)을 쓴다.
+- 키는 서버가 만든 `product-media/{UUID}`만 받는다. 모든 구현은 덮어쓰지 않고(S3 `If-None-Match: *`), 없는 키 삭제를 성공으로 본다.
+- S3: 비공개 버킷(퍼블릭 액세스 전부 차단), SSE-S3, 객체 `Cache-Control: no-store`, 서명 URL 응답도 `no-store`. 자격 증명은 SDK 기본 공급자, 즉 EC2 IAM 역할에서 얻고 액세스 키를 설정에 두지 않는다. 서명 URL은 로컬 계산이라 S3 호출이 없다.
+
+### 처리 순서·동시성 (메시지 큐 없음)
+
+1. 업로드 슬롯(서버 전체 4개, `PRODUCT_MEDIA_UPLOAD_SLOTS`): `ProductMediaUploadLimitFilter`가 Spring Security 체인 바로 뒤, DispatcherServlet(멀티파트 파싱) 앞에서 잡는다. 범위는 멀티파트 수신(임시 디스크)부터 검사·저장소 업로드·DB 기록까지 전체다. 본문을 읽기 전에 Content-Length 없음 411, 21MB 초과 413, 슬롯 없음 409 RESOURCE_BUSY(대기 없음). 로그인·CSRF 실패는 보안 체인에서 끝나 슬롯을 쓰지 않는다. 멀티파트 요청의 CSRF 토큰은 헤더에서만 읽는다(`HeaderOnlyMultipartCsrfTokenRequestHandler`, 본문 파라미터를 찾느라 슬롯 밖에서 파싱하지 않게).
+2. 검사: 임시 파일로 옮겨 매직 바이트·사진 헤더 크기(전체 디코딩 없음)·SHA-256을 확인한다.
+3. 짧은 트랜잭션: 회원 행 잠금, 미연결 한도 확인, `UPLOADING` 행 저장.
+4. 트랜잭션 밖: 저장소 업로드. 실패하면 종류(S3 오류 응답·연결 끊김·타임아웃, 로컬 이동 실패)와 관계없이 행을 UPLOADING으로 남기고 503 `FILE_STORAGE_UNAVAILABLE`. SDK 재시도의 마지막 응답이 오류(503 SlowDown 등)여도 앞선 시도가 저장됐을 수 있어 저장 여부를 단정하지 않는다. 1시간 뒤 청소가 객체(있다면)와 행을 함께 지운다. S3 클라이언트는 호출 하나(재시도 포함)를 2분(`apiCallTimeout`) 안에 끝내므로 청소 시점에 늦게 끝나는 PUT이 남지 않는다(2026-12-12 Codex 2차 검증 반영).
+5. 짧은 트랜잭션: `UPLOADING → TEMP`.
+
+행을 먼저 만들므로 저장소에 행 없는 파일이 남지 않고, 저장소 목록을 뒤지는 고아 파일 검사가 필요 없다.
+
+- 첨부 다운로드 슬롯(8개, `PRODUCT_MEDIA_DOWNLOAD_SLOTS`): `AttachmentStreamer`가 요청 스레드에서 동기로 8KB씩 복사한다. 슬롯은 복사가 끝나거나 클라이언트 연결이 끊기거나 저장소 오류가 날 때까지 유지되고 finally에서 반환된다.
+- 청소(`ProductMediaCleanupConfiguration`, 1시간마다 50개): 먼저 이전 실행의 DELETING 행을 다시 처리하고, 남은 몫만큼 24시간 지난 TEMP·DETACHED와 1시간 지난 UPLOADING을 조건부 UPDATE로 DELETING 확정한다. 그다음 저장소 삭제 → 행 삭제. 저장소 삭제가 실패하면 `delete_attempts`만 늘리고 다음 실행에서 다시 시도한다(10회 이상이면 경고 로그). 행 삭제가 실패해도 다음 실행에서 저장소 삭제가 "없음=성공"으로 끝나고 행을 지운다.
+- nginx: `/api/product-media`만 `client_max_body_size 21m`. 요청 버퍼링(기본 on)으로 느린 업로드가 백엔드 슬롯을 오래 잡지 않는다.
+
+### 운영 S3 준비 (배포 전 수동 작업, 확인 필요)
+
+1. S3 버킷 생성: 서울(ap-northeast-2), 퍼블릭 액세스 차단 4개 모두 켬, 기본 암호화 SSE-S3. CORS는 필요 없다(브라우저는 img·링크로만 연다).
+2. IAM 역할(EC2용)을 만들고 아래 정책만 붙인 뒤 인스턴스에 연결한다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::<버킷 이름>/product-media/*"
+    }
+  ]
+}
+```
+
+3. `.env.prod`(또는 compose 환경)에 `FILE_STORAGE=s3`, `FILE_S3_BUCKET=<버킷 이름>`, `FILE_S3_REGION=ap-northeast-2`. compose.yaml의 backend 환경이 이 세 값을 컨테이너로 넘긴다(없으면 local). 컨테이너 안에서 EC2 역할 자격 증명을 받으려면 인스턴스 메타데이터 옵션의 홉 제한을 2로 둔다.
+4. Caddy를 쓰면 업로드 경로의 요청 본문 한도를 21MB 이상으로 둔다(`request_body { max_size 21MB }`).
+5. 배포 후 확인: 사진 업로드 → 상세에서 302 서명 URL로 표시, 숨김 후 새 요청 404, 첨부 내려받기, 청소 후 객체 삭제.
+
+자동 테스트는 로컬 구현과 S3 구현의 단위 테스트(가짜 S3 클라이언트, 로컬 서명 계산)까지다. 실제 버킷 연동은 위 5번에서 확인한다.
+
 <a id="admin-observability"></a>
 ## 관리자 운영 현황·알림 처리 실패 — main #149·#151
 

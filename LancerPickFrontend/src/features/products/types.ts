@@ -32,6 +32,7 @@ export interface OwnedProductSummary extends ProductSummary {
 }
 export interface ProductDetail extends ProductSummary {
   minimumOrderAmount: number | null
+  attachments: import('./media.ts').ProductAttachment[]
   description: string
   scopeDescription: string
   preparationDescription: string

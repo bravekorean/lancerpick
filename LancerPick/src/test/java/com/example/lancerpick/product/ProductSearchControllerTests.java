@@ -43,6 +43,9 @@ class ProductSearchControllerTests {
     @MockitoBean
     ProductSearchQueries queries;
 
+    @MockitoBean
+    com.example.lancerpick.product.media.ProductMediaLinker media;
+
     @Test
     void anonymousGetsDefaultPageAndEmptyResult() throws Exception {
         mvc.perform(get("/api/products"))

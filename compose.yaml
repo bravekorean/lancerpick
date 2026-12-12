@@ -44,8 +44,14 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
       TOSS_TOPUP_ENABLED: "false"
+      # 판매글 사진·첨부 저장소. 운영은 --env-file로 FILE_STORAGE=s3와 버킷 이름을 넘긴다(docs/architecture.md#product-media).
+      FILE_STORAGE: ${FILE_STORAGE:-local}
+      FILE_S3_BUCKET: ${FILE_S3_BUCKET:-}
+      FILE_S3_REGION: ${FILE_S3_REGION:-ap-northeast-2}
     volumes:
       - contract-data:/app/.local-data/contracts
+      # 판매글 사진·첨부(로컬 저장소). 운영 S3를 쓰면 FILE_STORAGE=s3로 바꾸고 이 볼륨은 비어 있다.
+      - product-media:/app/file
 
   frontend:
     build: ./LancerPickFrontend
@@ -65,3 +71,4 @@ services:
 volumes:
   mysql-data:
   contract-data:
+  product-media:

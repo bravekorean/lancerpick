@@ -25,14 +25,18 @@ public record ProductWriteInput(
             "priceAmount",
             "durationDays");
 
+    /** 선택 필드. 등록에서는 생략하면 첨부 없음, 수정에서는 생략하면 기존 첨부 유지·빈 배열이면 모두 제거. */
+    public static final String ATTACHMENT_IDS = "attachmentIds";
+
     public static ProductWriteInput parse(JsonNode body, Product existing) {
         if (body == null || !body.isObject()) throw invalid();
         for (var field : body.properties()) {
             if ((!FIELDS.contains(field.getKey())
+                            && !field.getKey().equals(ATTACHMENT_IDS)
                             && !(existing != null && field.getKey().equals("expectedVersion")))
                     || field.getValue().isNull()) throw invalid();
         }
-        if (existing == null && body.size() != FIELDS.size()) throw invalid();
+        if (existing == null && body.size() != FIELDS.size() + (body.has(ATTACHMENT_IDS) ? 1 : 0)) throw invalid();
         if (existing != null && (body.size() < 2 || !body.has("expectedVersion"))) throw invalid();
         return new ProductWriteInput(
                 body.has("categoryId") ? id(textNode(body.get("categoryId"))) : existing.getCategoryId(),
@@ -46,6 +50,23 @@ public record ProductWriteInput(
                         existing == null ? null : existing.getPreparationDescription()),
                 number(body, "priceAmount", 1, 1000000, existing == null ? 0 : existing.getPrice()),
                 (int) number(body, "durationDays", 1, 30, existing == null ? 0 : existing.getDurationDays()));
+    }
+
+    /**
+     * 첨부 파일 ID 목록(표시 순서). 필드가 없으면 null. 소문자 UUID 문자열 배열이어야 하며 중복은 거절한다.
+     */
+    public static java.util.List<String> attachmentIds(JsonNode body, int max) {
+        if (!body.has(ATTACHMENT_IDS)) return null;
+        JsonNode value = body.get(ATTACHMENT_IDS);
+        if (!value.isArray() || value.size() > max) throw invalid();
+        var ids = new java.util.ArrayList<String>();
+        for (JsonNode item : value) {
+            String id = textNode(item);
+            if (!id.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}") || ids.contains(id))
+                throw invalid();
+            ids.add(id);
+        }
+        return java.util.List.copyOf(ids);
     }
 
     public static long version(JsonNode body) {

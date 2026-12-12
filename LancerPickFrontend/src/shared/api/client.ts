@@ -69,6 +69,8 @@ async function getCsrfToken(): Promise<CsrfToken> {
 
 type RequestOptions = Omit<RequestInit, 'body' | 'credentials'> & {
   json?: unknown
+  /** 파일 업로드용 멀티파트 본문. Content-Type(경계 포함)은 브라우저가 정하므로 지정하지 않는다. json과 함께 쓰지 않는다. */
+  formData?: FormData
   responseType?: 'pdf'
   /** 클릭 시 계정 경계. CSRF 대기 후에도 전송 전에 검사한다. */
   isCurrentAccount?: () => boolean
@@ -81,7 +83,8 @@ export const apiPdfRequest = (path: string, signal?: AbortSignal) =>
 /** 기능 api.ts에서만 사용한다. 변경 요청은 이 함수에서도 자동 재전송하지 않는다. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (!path.startsWith('/') || path.startsWith('//')) throw new Error('API 상대 경로를 사용해 주세요.')
-  const { json, responseType, isCurrentAccount, ...init } = options
+  const { json, formData, responseType, isCurrentAccount, ...init } = options
+  if (json !== undefined && formData !== undefined) throw new Error('JSON과 파일 본문을 함께 보낼 수 없어요.')
   const assertCurrentAccount = () => {
     if (isCurrentAccount && !isCurrentAccount())
       throw new DOMException('계정이 변경되어 요청을 중단했어요.', 'AbortError')
@@ -105,7 +108,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       method,
       headers,
       credentials: 'same-origin',
-      body: json === undefined ? undefined : JSON.stringify(json),
+      body: formData ?? (json === undefined ? undefined : JSON.stringify(json)),
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
