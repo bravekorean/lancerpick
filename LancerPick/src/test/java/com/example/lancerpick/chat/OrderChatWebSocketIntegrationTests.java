@@ -395,7 +395,9 @@ class OrderChatWebSocketIntegrationTests {
     }
 
     @Test
-    void lockedMembersSendIsRejectedBeforeThePeriodicCheck() throws Exception {
+    void lockedMembersSendIsClosedWithoutStoringTheMessage() throws Exception {
+        // 이 컨텍스트는 점검 주기가 100ms라 전송 시 인증 확인(requireValid)과 주기 점검 중 어느 쪽이 먼저 닫는지 구분하지 않는다.
+        // 보장하는 것은 잠긴 회원의 전송이 저장되지 않고 연결이 4401로 끝난다는 점이다.
         SocketClient buyer = connect(login(buyerEmail), buyerId);
         var now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         securityLock(buyerId, now.minusMinutes(1), now.plusDays(1));

@@ -2228,7 +2228,7 @@ V5에 이미 있는 `wallet_topups`의 재시도 수·다음 시각·처리권·
 | SUBSCRIBE | `/user/queue/chat`, `/user/queue/chat-errors` | 연결별로 두 종류만, 중복/임의 destination 거부. 회원 ID를 넣는 공개 topic은 제공하지 않음 |
 | SEND | `/app/orders/{orderId}/chat/messages` | JSON `{clientMessageId, content}`. 발신자는 서버 연결에서 결정. HTTP와 같은 저장 서비스의 권한·상태·멱등 검증 |
 | 저장 메시지/재확인 응답 | `/user/queue/chat` | 기존 `ChatMessage` JSON. 문자열 BIGINT ID/순번. 새 메시지는 커밋 이후 양측 회원의 유효한 연결에 전달. 동일 키 재확인은 요청 연결에 응답 |
-| 업무 오류 | `/user/queue/chat-errors` | `{orderId, clientMessageId, status, code, message, fieldErrors, traceId}`(C1, [공통 계약](architecture.md#b-425-0)). `CHAT_CLOSED`, `RESOURCE_NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED` 등 저장 서비스 오류는 그 HTTP 상태, 형식 오류(본문 변환·검증 실패, 숫자가 아닌 주문 번호)만 400 `INVALID_REQUEST`·로그 `Chat frame malformed`, 인증 DB 장애는 503 `CHAT_SEND_FAILED`·로그 `Chat send unavailable`(장애 중에는 전달되지 않을 수 있음), 그 밖의 예상치 못한 실패는 503 `CHAT_SEND_FAILED`·로그 `Chat send failed`로 원문 숨김. 인증 거절은 연결 종료(4401)로만 알림 |
+| 업무 오류 | `/user/queue/chat-errors` | `{orderId, clientMessageId, status, code, message, fieldErrors, traceId}`(C1, [공통 계약](architecture.md#b-425-0)). `CHAT_CLOSED`, `RESOURCE_NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED` 등 저장 서비스 오류는 그 HTTP 상태, 형식 오류(본문 변환·검증 실패, 숫자가 아닌 주문 번호)만 400 `INVALID_REQUEST`·로그 `Chat frame malformed`, 인증 DB 장애는 503 `CHAT_SEND_FAILED`·로그 `Chat send unavailable`(이 오류 프레임도 인증 확인을 거치므로 장애가 풀리기 전에는 전달되지 않고, 클라이언트는 8초 결과 불명확 규칙으로 처리), 그 밖의 예상치 못한 실패는 503 `CHAT_SEND_FAILED`·로그 `Chat send failed`로 원문 숨김. 인증 거절은 연결 종료(4401)로만 알림 |
 
 구독·전송은 승인 목록 외 기본 거부한다. STOMP의 login/passcode나 클라이언트 senderId로 인증하지 않는다. 서버 연결별 임의 라우팅 ID를 사용하고 HTTP 세션 ID를 메시지/클라이언트에 노출하지 않는다.
 
