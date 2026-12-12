@@ -1,0 +1,221 @@
+package com.example.lancerpick.order.media;
+
+import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.exception.ErrorCode;
+import com.example.lancerpick.common.time.UtcTimes;
+import com.example.lancerpick.member.entity.Member;
+import com.example.lancerpick.member.entity.MemberRole;
+import com.example.lancerpick.member.service.MemberSanctionQuery;
+import com.example.lancerpick.order.entity.Order;
+import com.example.lancerpick.order.entity.OrderStatus;
+import com.example.lancerpick.review.repository.ReviewRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 납품·후기 사진의 짧은 DB 트랜잭션. 저장소 입출력은 이 트랜잭션 밖에서 한다. 상태 변경은 모두 "현재 상태가 맞을 때만" 바꾸는 조건부
+ * UPDATE이며 바뀐 행 수로 성공 여부를 판단한다.
+ */
+@Service
+@RequiredArgsConstructor
+public class OrderMediaTransactions {
+    private final EntityManager em;
+    private final Clock clock;
+    private final MemberSanctionQuery sanctions;
+    private final ReviewRepository reviews;
+
+    /**
+     * 업로드 행을 UPLOADING으로 먼저 만든다. 회원 행 배타 잠금 아래에서 주문·목적별 미제출 한도를 세므로 같은 회원의 동시 업로드가 한도를 넘지 않는다.
+     * 주문은 잠그지 않고 읽기만 한다. 상태는 납품·후기 제출 때 주문 잠금 아래에서 다시 확인되므로, 그사이 상태가 바뀌면 제출이 거절되고 사진은
+     * TEMP로 남았다가 청소된다.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public String reserve(
+            long memberId, long orderId, OrderMediaPurpose purpose, String contentType, long size, byte[] sha256) {
+        if (em.find(Member.class, memberId, LockModeType.PESSIMISTIC_WRITE) == null)
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
+        if (sanctions.restriction(memberId).securityLocked())
+            throw new BusinessException(ErrorCode.MEMBER_LOCKED, "보안 잠금 중인 계정입니다.");
+        Order order = em.find(Order.class, orderId);
+        // 당사자가 아니면 주문 존재 여부를 드러내지 않는다.
+        if (order == null || (!order.getBuyerId().equals(memberId) && !order.getSellerId().equals(memberId)))
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다.");
+        requireUploadable(order, memberId, purpose);
+        long pending = em.createQuery(
+                        "select count(m) from OrderMedia m where m.orderId = :order and m.purpose = :purpose"
+                                + " and m.uploaderMemberId = :uploader and m.status in :statuses",
+                        Long.class)
+                .setParameter("order", orderId)
+                .setParameter("purpose", purpose)
+                .setParameter("uploader", memberId)
+                .setParameter("statuses", List.of(OrderMediaStatus.UPLOADING, OrderMediaStatus.TEMP))
+                .getSingleResult();
+        if (pending >= OrderMediaPolicy.maxPending(purpose))
+            throw new BusinessException(
+                    ErrorCode.MEDIA_QUOTA_EXCEEDED, "아직 제출하지 않은 사진이 너무 많아요. 필요 없는 사진을 지운 뒤 다시 올려 주세요.");
+        String publicId = UUID.randomUUID().toString();
+        em.persist(OrderMedia.uploading(publicId, orderId, memberId, purpose, contentType, size, sha256, now()));
+        em.flush();
+        return publicId;
+    }
+
+    private void requireUploadable(Order order, long memberId, OrderMediaPurpose purpose) {
+        OrderStatus status = order.getStatus();
+        if (purpose == OrderMediaPurpose.DELIVERY) {
+            if (!order.getSellerId().equals(memberId))
+                throw new BusinessException(ErrorCode.FORBIDDEN, "판매자만 납품 사진을 올릴 수 있습니다.");
+            if (status != OrderStatus.IN_PROGRESS && status != OrderStatus.REVISION_IN_PROGRESS)
+                throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "지금은 납품 사진을 올릴 수 없는 상태예요.");
+            return;
+        }
+        if (!order.getBuyerId().equals(memberId))
+            throw new BusinessException(ErrorCode.FORBIDDEN, "구매자만 후기 사진을 올릴 수 있습니다.");
+        if (status != OrderStatus.COMPLETED)
+            throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT, "구매 확정된 주문에만 후기를 작성할 수 있습니다.");
+        if (reviews.existsByOrderId(order.getId()))
+            throw new BusinessException(ErrorCode.REVIEW_ALREADY_EXISTS, "이미 작성한 후기가 있습니다.");
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public boolean markUploaded(String publicId) {
+        return em.createQuery("update OrderMedia m set m.status = :temp, m.updatedAt = :now"
+                                + " where m.publicId = :id and m.status = :uploading")
+                        .setParameter("temp", OrderMediaStatus.TEMP)
+                        .setParameter("now", now())
+                        .setParameter("id", publicId)
+                        .setParameter("uploading", OrderMediaStatus.UPLOADING)
+                        .executeUpdate()
+                == 1;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<OrderMediaViewRow> findForView(String publicId) {
+        return em.createQuery(
+                        "select new com.example.lancerpick.order.media.OrderMediaViewRow("
+                                + "m.publicId, m.orderId, m.uploaderMemberId, m.purpose, m.status, o.buyerId,"
+                                + " o.sellerId, p.hidden, p.saleStatus, m.contentType, m.fileSize)"
+                                + " from OrderMedia m join Order o on o.id = m.orderId"
+                                + " left join Product p on p.id = o.productId where m.publicId = :id",
+                        OrderMediaViewRow.class)
+                .setParameter("id", publicId)
+                .getResultList()
+                .stream()
+                .findFirst();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isAdmin(long memberId) {
+        Member member = em.find(Member.class, memberId);
+        return member != null && member.getRole() == MemberRole.ADMIN;
+    }
+
+    /**
+     * 본인 TEMP 사진 삭제 확정. TEMP → DELETING 조건부 UPDATE라 제출 트랜잭션의 연결 UPDATE(TEMP 조건)와 행 잠금으로 직렬화되어 둘 중 하나만
+     * 이긴다. 확정되면 미제출 한도에서 곧바로 빠진다.
+     *
+     * @return 확정한 행 ID. 본인 TEMP가 아니면 빈 값.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Optional<Long> claimOwnTemp(long memberId, String publicId) {
+        var ids = em.createQuery(
+                        "select m.id from OrderMedia m where m.publicId = :id and m.uploaderMemberId = :uploader"
+                                + " and m.status = :temp",
+                        Long.class)
+                .setParameter("id", publicId)
+                .setParameter("uploader", memberId)
+                .setParameter("temp", OrderMediaStatus.TEMP)
+                .getResultList();
+        if (ids.isEmpty()) return Optional.empty();
+        int claimed = em.createQuery("update OrderMedia m set m.status = :deleting, m.updatedAt = :now"
+                        + " where m.id = :rowId and m.uploaderMemberId = :uploader and m.status = :temp")
+                .setParameter("deleting", OrderMediaStatus.DELETING)
+                .setParameter("now", now())
+                .setParameter("rowId", ids.getFirst())
+                .setParameter("uploader", memberId)
+                .setParameter("temp", OrderMediaStatus.TEMP)
+                .executeUpdate();
+        return claimed == 1 ? Optional.of(ids.getFirst()) : Optional.empty();
+    }
+
+    // ---- 청소 작업 ----
+
+    /** 이전 실행(또는 본인 삭제)에서 끝나지 않은 DELETING 행. 나이와 관계없이 먼저 처리한다. */
+    @Transactional(readOnly = true)
+    public List<OrderMediaCleanupRow> deleting(int limit) {
+        return em.createQuery(
+                        "select new com.example.lancerpick.order.media.OrderMediaCleanupRow("
+                                + "m.id, m.publicId, m.deleteAttempts) from OrderMedia m"
+                                + " where m.status = :deleting order by m.id",
+                        OrderMediaCleanupRow.class)
+                .setParameter("deleting", OrderMediaStatus.DELETING)
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
+    /** 기한이 지난 TEMP(24시간)와 UPLOADING(1시간)을 DELETING으로 확정한다. 행마다 같은 조건을 다시 건 조건부 UPDATE다. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public int claimExpired(int limit) {
+        LocalDateTime now = now();
+        LocalDateTime tempCutoff = now.minus(OrderMediaPolicy.TEMP_RETENTION);
+        LocalDateTime uploadingCutoff = now.minus(OrderMediaPolicy.UPLOADING_RETENTION);
+        var candidates = em.createQuery(
+                        "select m.id from OrderMedia m where (m.status = :temp and m.updatedAt < :tempCutoff)"
+                                + " or (m.status = :uploading and m.updatedAt < :uploadingCutoff) order by m.id",
+                        Long.class)
+                .setParameter("temp", OrderMediaStatus.TEMP)
+                .setParameter("tempCutoff", tempCutoff)
+                .setParameter("uploading", OrderMediaStatus.UPLOADING)
+                .setParameter("uploadingCutoff", uploadingCutoff)
+                .setMaxResults(limit)
+                .getResultList();
+        int claimed = 0;
+        for (Long id : candidates) {
+            claimed += em.createQuery("update OrderMedia m set m.status = :deleting, m.updatedAt = :now"
+                            + " where m.id = :id and ((m.status = :temp and m.updatedAt < :tempCutoff)"
+                            + " or (m.status = :uploading and m.updatedAt < :uploadingCutoff))")
+                    .setParameter("deleting", OrderMediaStatus.DELETING)
+                    .setParameter("now", now)
+                    .setParameter("id", id)
+                    .setParameter("temp", OrderMediaStatus.TEMP)
+                    .setParameter("tempCutoff", tempCutoff)
+                    .setParameter("uploading", OrderMediaStatus.UPLOADING)
+                    .setParameter("uploadingCutoff", uploadingCutoff)
+                    .executeUpdate();
+        }
+        return claimed;
+    }
+
+    /** 저장소 삭제가 끝난 DELETING 행을 지운다. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public boolean remove(long id) {
+        return em.createQuery("delete from OrderMedia m where m.id = :id and m.status = :deleting")
+                        .setParameter("id", id)
+                        .setParameter("deleting", OrderMediaStatus.DELETING)
+                        .executeUpdate()
+                == 1;
+    }
+
+    /** 저장소 삭제 실패. 행은 DELETING으로 남아 다음 청소에서 다시 시도된다. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void recordDeleteFailure(long id) {
+        em.createQuery("update OrderMedia m set m.deleteAttempts = m.deleteAttempts + 1,"
+                        + " m.lastDeleteErrorAt = :now where m.id = :id and m.status = :deleting")
+                .setParameter("now", now())
+                .setParameter("id", id)
+                .setParameter("deleting", OrderMediaStatus.DELETING)
+                .executeUpdate();
+    }
+
+    private LocalDateTime now() {
+        return UtcTimes.nowMicros(clock);
+    }
+}
