@@ -11,6 +11,7 @@ import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -49,23 +50,30 @@ public class OrderChatReadService {
         long effective = Math.min(sequence, order.getChatSequence());
         if (effective < 1) return;
         var at = UtcTimes.nowMicros(clock);
-        if (advance(memberId, orderId, effective, at)) return;
+        if (advance(memberId, orderId, effective, at)) {
+            publishChats(memberId);
+            return;
+        }
         var position = reads.findPosition(memberId, orderId);
         if (position.isPresent()) {
             // 이미 같거나 앞에 있으면 끝. 첫 UPDATE와 이 조회 사이에 전송이 행을 만들었다면 한 번 더 올린다.
-            if (position.get() < effective) advance(memberId, orderId, effective, at);
+            if (position.get() < effective && advance(memberId, orderId, effective, at)) publishChats(memberId);
             return;
         }
         var locked = locks.lockParticipantOrder(memberId, orderId, OrderChatReadService::notFound);
-        readRows.ensure(locked, at);
-        advance(memberId, orderId, effective, at);
+        // 복구로 상태가 바뀐 회원(행 생성으로 읽음이 된 양측 + 이어서 위치가 오른 본인)에게 한 번씩만 알린다.
+        var changed = new HashSet<>(readRows.ensure(locked, at));
+        if (advance(memberId, orderId, effective, at)) changed.add(memberId);
+        changed.forEach(this::publishChats);
     }
 
-    /** 실제로 위치가 앞으로 간 때만 본인의 다른 탭·기기에 배지 갱신 신호를 보낸다. 같은 순번 재요청은 신호를 만들지 않는다. */
     private boolean advance(long memberId, long orderId, long sequence, LocalDateTime at) {
-        if (reads.advance(memberId, orderId, sequence, at) == 0) return false;
+        return reads.advance(memberId, orderId, sequence, at) > 0;
+    }
+
+    /** 커밋 뒤 그 회원의 모든 탭·기기에 배지 갱신 신호를 보낸다. 롤백되면 보내지 않는다(TransactionalEventListener). */
+    private void publishChats(long memberId) {
         publisher.publishEvent(LiveChange.chats(memberId));
-        return true;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)

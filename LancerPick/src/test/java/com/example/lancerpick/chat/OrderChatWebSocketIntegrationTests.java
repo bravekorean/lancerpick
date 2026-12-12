@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doThrow;
 import com.example.lancerpick.auth.service.MemberAuthVersionLookup;
 import com.example.lancerpick.chat.dto.SendChatMessageRequest;
 import com.example.lancerpick.chat.realtime.ChatSocketSessions;
+import com.example.lancerpick.chat.service.OrderChatReadService;
 import com.example.lancerpick.chat.service.OrderChatService;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
@@ -84,6 +85,9 @@ class OrderChatWebSocketIntegrationTests {
 
     @Autowired
     OrderChatService chat;
+
+    @Autowired
+    OrderChatReadService readService;
 
     @Autowired
     PlatformTransactionManager transactionManager;
@@ -243,6 +247,42 @@ class OrderChatWebSocketIntegrationTests {
         assertThat(nextLive(sellerSocket, 400)).isNull();
 
         // 위치가 그대로인 재요청은 행을 바꾸지 않으므로 신호도 만들지 않는다.
+        assertThat(put(buyerPhone, readPath(), Map.of("sequence", "1")).statusCode())
+                .isEqualTo(204);
+        assertThat(nextLive(tab, 400)).isNull();
+        assertThat(nextLive(phone, 100)).isNull();
+    }
+
+    @Test
+    void readRowRecoveryReachesTheReadersOtherSocketsAfterCommitAndRollbackSendsNothing() throws Exception {
+        HttpClient buyerTab = login(buyerEmail), buyerPhone = login(buyerEmail), seller = login(sellerEmail);
+        SocketClient tab = subscribeLive(connect(buyerTab, buyerId));
+        SocketClient phone = subscribeLive(connect(buyerPhone, buyerId));
+        SocketClient sellerSocket = subscribeLive(connect(seller, sellerId));
+        assertThat(post(
+                                buyerTab,
+                                messagesPath(),
+                                Map.of("clientMessageId", UUID.randomUUID().toString(), "content", "내 메시지"))
+                        .statusCode())
+                .isEqualTo(201);
+        for (SocketClient socket : List.of(tab, phone, sellerSocket))
+            assertThat(nextLive(socket, 8_000)).contains("\"chats\":true");
+
+        // 구버전 서버가 읽음 행 없이 저장한 상황. 롤백된 복구는 신호를 남기지 않는다.
+        jdbc.update("DELETE FROM order_chat_reads WHERE order_id=?", orderId);
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            readService.markRead(buyerId, orderId, "1");
+            status.setRollbackOnly();
+        });
+        assertThat(nextLive(phone, 500)).isNull();
+
+        // 본인 마지막 메시지까지 읽으면 위치는 그대로지만 안 읽음 → 읽음으로 바뀌므로 다른 기기에 알린다.
+        assertThat(put(buyerTab, readPath(), Map.of("sequence", "1")).statusCode())
+                .isEqualTo(204);
+        assertThat(nextLive(phone, 8_000)).contains("\"chats\":true");
+        assertThat(nextLive(tab, 8_000)).contains("\"chats\":true");
+        assertThat(nextLive(sellerSocket, 400)).as("판매자는 여전히 안 읽음").isNull();
+
         assertThat(put(buyerPhone, readPath(), Map.of("sequence", "1")).statusCode())
                 .isEqualTo(204);
         assertThat(nextLive(tab, 400)).isNull();
