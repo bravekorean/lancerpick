@@ -1,6 +1,8 @@
 package com.example.lancerpick.common.security;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 세션 폐기 확인용 조회 계약. 회원의 현재 members.auth_version을 돌려준다(회원이 없으면 empty).
@@ -9,4 +11,6 @@ import java.util.Optional;
  */
 public interface AuthVersionLookup {
     Optional<Long> currentAuthVersion(long memberId);
+
+    Map<Long, Long> currentAuthVersions(Set<Long> memberIds);
 }

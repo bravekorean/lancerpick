@@ -1,4 +1,4 @@
-import type { Client, IMessage } from '@stomp/stompjs'
+import type { Client, IMessage, StompSubscription, IPublishParams } from '@stomp/stompjs'
 import { ApiError } from '../../shared/api/client.ts'
 import { getMemberSession } from '../auth/api.ts'
 import { getChatCsrfToken, getChatMessages } from './api.ts'
@@ -71,19 +71,208 @@ function readMessage(body: string): ChatMessage | undefined {
   }
 }
 
-/** 소켓은 빠른 전달, DB 순번 조회는 누락 복구를 맡는다. 구독 완료를 보장하지 않는 simple broker도 복구한다. */
-export function createChatRealtime(options: ChatRealtimeOptions, overrides: Partial<ChatRealtimeDependencies> = {}) {
+type SocketDestination = '/user/queue/chat' | '/user/queue/chat-errors' | '/user/queue/live-updates'
+type FrameListener = (frame: IMessage) => void
+
+/** 로그인 계정별 연결을 유지하고, 같은 목적지의 소비자들을 하나의 STOMP 구독에 연결한다. */
+export function createMemberSocket(
+  memberId: string,
+  overrides: Partial<ChatRealtimeDependencies> = {},
+  isCurrent = () => true,
+) {
   const dependencies = { ...defaults, ...overrides }
   const abort = new AbortController()
   let stopped = false
   let blocked = false
-  let connected = false
+  let state: ChatConnectionState = 'connecting'
   let attempts = 0
-  let cursor = options.lastSequence
+  let generation = 0
   let client: Client | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let recoveryNoticeTimer: ReturnType<typeof setTimeout> | undefined
+  const observers = new Set<(value: ChatConnectionState) => void>()
+  const listeners = new Map<SocketDestination, Set<FrameListener>>()
+  const subscriptions = new Map<SocketDestination, StompSubscription>()
+
+  function setState(value: ChatConnectionState) {
+    state = value
+    for (const observe of observers) observe(value)
+  }
+
+  function block() {
+    if (stopped || blocked) return
+    blocked = true
+    dependencies.cancel(retryTimer)
+    dependencies.cancel(recoveryNoticeTimer)
+    setState('auth-required')
+    void client?.deactivate({ force: true })
+  }
+
+  function subscribe(destination: SocketDestination, socket: Client) {
+    const subscription = socket.subscribe(destination, (frame) => {
+      if (stopped || blocked || client !== socket || !isCurrent()) return
+      for (const listener of listeners.get(destination) ?? []) listener(frame)
+    })
+    subscriptions.set(destination, subscription)
+  }
+
+  function disconnected(code?: number) {
+    if (stopped || blocked || !isCurrent()) return
+    subscriptions.clear()
+    dependencies.cancel(recoveryNoticeTimer)
+    recoveryNoticeTimer = undefined
+    if (code === 4401 || code === 4403) {
+      block()
+      return
+    }
+    if (code === 4429 || attempts >= 8) {
+      setState('offline')
+      return
+    }
+    setState('reconnecting')
+    dependencies.cancel(retryTimer)
+    const base = Math.min(30000, 1000 * 2 ** attempts++)
+    const wait = base + Math.floor(dependencies.random() * Math.max(4000, base))
+    retryTimer = dependencies.delay(() => {
+      retryTimer = undefined
+      void connect()
+    }, wait)
+  }
+
+  async function connect() {
+    if (stopped || blocked || !isCurrent()) return
+    const attempt = ++generation
+    const previous = client
+    client = undefined
+    subscriptions.clear()
+    try {
+      await previous?.deactivate({ force: true })
+      if ((await dependencies.session(abort.signal)).id !== memberId) {
+        if (attempt === generation) block()
+        return
+      }
+      const csrf = await dependencies.csrf(abort.signal)
+      if (stopped || blocked || attempt !== generation || !isCurrent()) return
+      const next = await dependencies.createClient()
+      if (stopped || blocked || attempt !== generation || !isCurrent()) return
+      client = next
+      next.configure({
+        brokerURL: dependencies.socketUrl(),
+        reconnectDelay: 0,
+        connectionTimeout: 10000,
+        heartbeatIncoming: 10000,
+        heartbeatOutgoing: 10000,
+        debug: () => {},
+        connectHeaders: { [csrf.headerName]: csrf.token, 'X-Chat-Member-Id': memberId },
+        onConnect: () => {
+          if (stopped || blocked || client !== next || !isCurrent()) return
+          attempts = 0
+          for (const destination of listeners.keys()) subscribe(destination, next)
+          setState('connected')
+        },
+        onWebSocketClose: (event) => {
+          if (client === next) disconnected(event.code)
+        },
+        onStompError: () => {
+          if (client === next) block()
+        },
+      })
+      next.activate()
+    } catch (error) {
+      if (stopped || attempt !== generation || !isCurrent()) return
+      if (error instanceof ApiError && [401, 403].includes(error.status)) block()
+      else disconnected()
+    }
+  }
+
+  return {
+    start: () => {
+      void connect()
+    },
+    reconnect() {
+      if (stopped || blocked || state === 'connected' || state === 'connecting') return
+      dependencies.cancel(retryTimer)
+      retryTimer = undefined
+      attempts = 0
+      setState('connecting')
+      void connect()
+    },
+    retryWhenOnline() {
+      if (state === 'offline' && retryTimer === undefined) {
+        attempts = 0
+        disconnected()
+      }
+    },
+    notifyAuthorizationRestored() {
+      if (stopped || blocked || state !== 'connected' || recoveryNoticeTimer !== undefined) return
+      recoveryNoticeTimer = dependencies.delay(
+        () => {
+          recoveryNoticeTimer = undefined
+          if (!stopped && !blocked && state === 'connected' && isCurrent()) setState('connected')
+        },
+        Math.floor(dependencies.random() * 2000),
+      )
+    },
+    observe(observer: (value: ChatConnectionState) => void) {
+      observers.add(observer)
+      observer(state)
+      return () => {
+        observers.delete(observer)
+      }
+    },
+    listen(destination: SocketDestination, listener: FrameListener) {
+      let registered = listeners.get(destination)
+      if (!registered) {
+        registered = new Set()
+        listeners.set(destination, registered)
+      }
+      registered.add(listener)
+      if (client && state === 'connected' && registered.size === 1) subscribe(destination, client)
+      return () => {
+        registered.delete(listener)
+        if (registered.size) return
+        listeners.delete(destination)
+        const subscription = subscriptions.get(destination)
+        subscriptions.delete(destination)
+        subscription?.unsubscribe()
+      }
+    },
+    isConnected: () => state === 'connected' && !stopped && !blocked && isCurrent(),
+    publish(frame: IPublishParams) {
+      if (!client || state !== 'connected' || stopped || blocked || !isCurrent())
+        throw new Error('실시간 연결을 확인해 주세요.')
+      client.publish(frame)
+    },
+    stop() {
+      stopped = true
+      abort.abort()
+      dependencies.cancel(retryTimer)
+      dependencies.cancel(recoveryNoticeTimer)
+      void client?.deactivate({ force: true })
+      observers.clear()
+      listeners.clear()
+      subscriptions.clear()
+    },
+  }
+}
+
+export type MemberSocket = ReturnType<typeof createMemberSocket>
+
+/** 소켓은 빠른 전달, DB 순번 조회는 누락 복구를 맡는다. */
+export function createChatRealtime(
+  options: ChatRealtimeOptions,
+  overrides: Partial<ChatRealtimeDependencies> = {},
+  shared?: MemberSocket,
+) {
+  const dependencies = { ...defaults, ...overrides }
+  const socket = shared ?? createMemberSocket(options.memberId, overrides)
+  const abort = new AbortController()
+  let stopped = false
+  let blocked = false
+  let cursor = options.lastSequence
   let recoveryTimer: ReturnType<typeof setTimeout> | undefined
   let recovering: Promise<void> | undefined
+  let unbind: (() => void)[] = []
   const pending = new Map<
     string,
     {
@@ -104,12 +293,10 @@ export function createChatRealtime(options: ChatRealtimeOptions, overrides: Part
   function block() {
     if (stopped || blocked) return
     blocked = true
-    connected = false
-    dependencies.cancel(retryTimer)
     dependencies.cancel(recoveryTimer)
     rejectPending()
     options.onState('auth-required')
-    void client?.deactivate({ force: true })
+    if (!shared) socket.stop()
   }
 
   async function checkMember() {
@@ -172,26 +359,6 @@ export function createChatRealtime(options: ChatRealtimeOptions, overrides: Part
     }, 15000)
   }
 
-  function disconnected(code?: number) {
-    if (stopped || blocked) return
-    connected = false
-    rejectPending()
-    if (code === 4401 || code === 4403) {
-      block()
-      return
-    }
-    if (code === 4429 || attempts >= 8) {
-      options.onState('offline')
-      return
-    }
-    options.onState('reconnecting')
-    dependencies.cancel(retryTimer)
-    const wait = Math.min(30000, 1000 * 2 ** attempts++) + Math.floor(dependencies.random() * 500)
-    retryTimer = dependencies.delay(() => {
-      void connect()
-    }, wait)
-  }
-
   function receive(frame: IMessage) {
     const message = readMessage(frame.body)
     if (message) {
@@ -221,65 +388,27 @@ export function createChatRealtime(options: ChatRealtimeOptions, overrides: Part
     }
   }
 
-  async function connect() {
-    if (stopped || blocked) return
-    const previous = client
-    client = undefined
-    connected = false
-    await previous?.deactivate({ force: true })
-    try {
-      await checkMember()
-      const csrf = await dependencies.csrf(abort.signal)
-      if (stopped || blocked) return
-      const next = await dependencies.createClient()
-      if (stopped || blocked) return
-      client = next
-      next.configure({
-        brokerURL: dependencies.socketUrl(),
-        reconnectDelay: 0,
-        connectionTimeout: 10000,
-        heartbeatIncoming: 10000,
-        heartbeatOutgoing: 10000,
-        debug: () => {},
-        connectHeaders: {
-          [csrf.headerName]: csrf.token,
-          'X-Chat-Member-Id': options.memberId,
-        },
-        onConnect: () => {
-          if (stopped || blocked || client !== next) return
-          connected = true
-          attempts = 0
-          next.subscribe('/user/queue/chat', receive)
-          next.subscribe('/user/queue/chat-errors', receiveError)
-          options.onState('connected')
-          void recover()
-        },
-        onWebSocketClose: (event) => {
-          if (client === next) disconnected(event.code)
-        },
-        // CONNECT 인증/CSRF 및 기본 거부 오류는 재접속 폭주 대신 재확인을 요구한다.
-        onStompError: () => block(),
-      })
-      next.activate()
-    } catch (error) {
-      if (error instanceof ApiError && [401, 403].includes(error.status)) block()
-      else disconnected()
-    }
-  }
-
   return {
     start() {
-      options.onState('connecting')
-      void connect()
+      unbind = [
+        socket.listen('/user/queue/chat', receive),
+        socket.listen('/user/queue/chat-errors', receiveError),
+        socket.observe((state) => {
+          if (state === 'auth-required') return block()
+          if (stopped || blocked) return
+          options.onState(state)
+          if (state === 'connected') void recover()
+          else rejectPending()
+        }),
+      ]
+      if (!shared) socket.start()
       scheduleRecovery()
     },
     recover,
-    isConnected: () => connected && !stopped && !blocked,
+    isConnected: () => socket.isConnected() && !stopped && !blocked,
     send(input: SendChatMessageInput): Promise<ChatMessage> {
       const body = prepareChatMessage(input)
-      const activeClient = client
-      if (!connected || stopped || blocked || !activeClient)
-        return Promise.reject(new Error('실시간 연결을 확인해 주세요.'))
+      if (!socket.isConnected() || stopped || blocked) return Promise.reject(new Error('실시간 연결을 확인해 주세요.'))
       if (pending.has(body.clientMessageId)) return Promise.reject(new Error('이미 전송 중이에요.'))
       return new Promise((resolve, reject) => {
         const timer = dependencies.delay(() => {
@@ -289,7 +418,7 @@ export function createChatRealtime(options: ChatRealtimeOptions, overrides: Part
         }, 8000)
         pending.set(body.clientMessageId, { resolve, reject, timer })
         try {
-          activeClient.publish({
+          socket.publish({
             destination: `/app/orders/${options.orderId}/chat/messages`,
             body: JSON.stringify(body),
             headers: { 'content-type': 'application/json' },
@@ -303,12 +432,11 @@ export function createChatRealtime(options: ChatRealtimeOptions, overrides: Part
     },
     stop() {
       stopped = true
-      connected = false
       abort.abort()
-      dependencies.cancel(retryTimer)
       dependencies.cancel(recoveryTimer)
       rejectPending()
-      void client?.deactivate({ force: true })
+      for (const cleanup of unbind) cleanup()
+      if (!shared) socket.stop()
     },
   }
 }

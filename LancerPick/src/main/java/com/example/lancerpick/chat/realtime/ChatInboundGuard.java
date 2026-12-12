@@ -14,18 +14,20 @@ import org.springframework.security.access.AccessDeniedException;
 @RequiredArgsConstructor
 public class ChatInboundGuard implements ChannelInterceptor {
     private final ChatSocketSessions sessions;
-    private static final Set<String> SUBSCRIPTIONS = Set.of("/user/queue/chat", "/user/queue/chat-errors");
+    static final Set<String> SUBSCRIPTIONS =
+            Set.of("/user/queue/chat", "/user/queue/chat-errors", "/user" + LiveUpdateDelivery.DESTINATION);
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         var headers = StompHeaderAccessor.wrap(message);
         String socketId = headers.getSessionId();
         if (headers.getCommand() == StompCommand.DISCONNECT) return message;
-        var identity = sessions.requireValid(socketId);
+        var identity = sessions.requireLocalIdentity(socketId);
         if (headers.getMessageType() == SimpMessageType.CONNECT) {
             if (!identity.memberId().toString().equals(headers.getFirstNativeHeader("X-Chat-Member-Id"))) {
                 throw new AccessDeniedException("AUTHENTICATION_REQUIRED");
             }
+            sessions.requireValid(socketId);
             sessions.connected(socketId);
             return message;
         }

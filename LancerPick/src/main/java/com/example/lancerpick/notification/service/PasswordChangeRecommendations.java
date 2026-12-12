@@ -17,6 +17,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -46,6 +47,7 @@ public class PasswordChangeRecommendations {
     private final JsonMapper mapper;
     private final Clock clock;
     private final TransactionTemplate tx;
+    private final ApplicationEventPublisher publisher;
 
     public PasswordChangeRecommendations(
             PasswordRecommendationQuery basis,
@@ -53,12 +55,14 @@ public class PasswordChangeRecommendations {
             OutboxEventRepository events,
             JsonMapper mapper,
             Clock clock,
-            PlatformTransactionManager transactions) {
+            PlatformTransactionManager transactions,
+            ApplicationEventPublisher publisher) {
         this.basis = basis;
         this.members = members;
         this.events = events;
         this.mapper = mapper;
         this.clock = clock;
+        this.publisher = publisher;
         this.tx = new TransactionTemplate(transactions);
         tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -107,7 +111,7 @@ public class PasswordChangeRecommendations {
         payload.put("round", round);
         payload.put("basisAt", basisAt.atOffset(ZoneOffset.UTC).toString());
         payload.put("recipientIds", List.of(String.valueOf(memberId)));
-        events.saveAndFlush(OutboxEvent.pending(
+        var event = events.saveAndFlush(OutboxEvent.pending(
                 eventId,
                 PASSWORD_CHANGE_RECOMMENDED,
                 MEMBER_SCHEMA_VERSION,
@@ -115,6 +119,7 @@ public class PasswordChangeRecommendations {
                 memberId,
                 mapper.writeValueAsString(payload),
                 now));
+        publisher.publishEvent(new OutboxReady(event.getId()));
         return true;
     }
 

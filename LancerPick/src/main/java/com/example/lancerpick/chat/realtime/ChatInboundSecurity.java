@@ -28,6 +28,7 @@ public class ChatInboundSecurity implements ChannelInterceptor {
             String code = switch (rejected.getMessage()) {
                 case "AUTHENTICATION_REQUIRED" -> "AUTHENTICATION_REQUIRED";
                 case "CHAT_RATE_LIMITED" -> "CHAT_RATE_LIMITED";
+                case ChatSocketSessions.AUTH_UNAVAILABLE -> ChatSocketSessions.AUTH_UNAVAILABLE;
                 default -> "FORBIDDEN";
             };
             reject(message, code);

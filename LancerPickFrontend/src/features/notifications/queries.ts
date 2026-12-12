@@ -1,5 +1,5 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
-import { LIST_REFRESH_MS, LIVE_REFRESH_MS } from '../../shared/lib/liveRefresh.ts'
+import { useLiveRefreshInterval } from '../live-updates/context.ts'
 import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from './api.ts'
 
 // 계정 전환 시 shared/api/accountCache.ts가 auth 외 모든 조회를 지우므로 별도 정리 목록이 필요 없다.
@@ -11,23 +11,25 @@ const notificationKeys = {
 }
 
 export function useNotifications(page: number, unreadOnly: boolean) {
+  const interval = useLiveRefreshInterval()
   return useQuery({
     queryKey: notificationKeys.list(page, unreadOnly),
     queryFn: ({ signal }) => getNotifications(page, unreadOnly, signal),
     retry: false,
     gcTime: 0,
-    refetchInterval: LIST_REFRESH_MS,
+    refetchInterval: interval,
     refetchIntervalInBackground: false,
   })
 }
 
-/** 로그인한 회원 메뉴에서만 사용한다. 실시간 전송 전까지 몇 초마다 다시 확인한다. */
+/** 로그인한 회원 메뉴에서만 사용한다. 변경 신호와 누락 복구 조회를 함께 사용한다. */
 export function useUnreadNotificationCount() {
+  const interval = useLiveRefreshInterval()
   return useQuery({
     queryKey: notificationKeys.unread,
     queryFn: ({ signal }) => getUnreadNotificationCount(signal),
     retry: false,
-    refetchInterval: LIVE_REFRESH_MS,
+    refetchInterval: interval,
     refetchIntervalInBackground: false,
   })
 }

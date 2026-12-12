@@ -274,7 +274,7 @@ test('seller sees draft generation and retry while buyer cannot generate', () =>
   assert.match(render('DRAFT'), /PDF 생성<\/button>/)
   assert.match(render('FAILED'), /생성 재시도/)
   assert.doesNotMatch(render('DRAFT', '8'), /PDF 생성<\/button>/)
-  assert.match(render('GENERATING'), /몇 초마다 자동으로 확인/)
+  assert.match(render('GENERATING'), /생성 상태는 자동으로 갱신/)
 })
 test('ready file escapes contract text and keeps signing disabled before PDF review', () => {
   const html = render('READY', '8', 'a'.repeat(64))

@@ -5,6 +5,7 @@ import com.example.lancerpick.admin.service.AdminActionExecutionGuard;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.policy.TradePolicyVersion;
+import com.example.lancerpick.common.realtime.LiveChange;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.contract.dto.ContractResponse;
 import com.example.lancerpick.contract.entity.OrderContract;
@@ -17,6 +18,7 @@ import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.*;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
@@ -32,6 +34,7 @@ public class ContractDocumentTransactions {
     private final Clock clock;
     private final Duration timeout;
     private final AdminActionExecutionGuard adminGuard;
+    private final ApplicationEventPublisher publisher;
 
     public ContractDocumentTransactions(
             OrderRepository orders,
@@ -41,6 +44,7 @@ public class ContractDocumentTransactions {
             OrderContractService descriptions,
             Clock clock,
             AdminActionExecutionGuard adminGuard,
+            ApplicationEventPublisher publisher,
             @Value("${contracts.generation-timeout:PT2M}") Duration timeout) {
         this.orders = orders;
         this.locks = locks;
@@ -49,6 +53,7 @@ public class ContractDocumentTransactions {
         this.descriptions = descriptions;
         this.clock = clock;
         this.adminGuard = adminGuard;
+        this.publisher = publisher;
         this.timeout = timeout;
         if (timeout.isNegative() || timeout.isZero() || timeout.compareTo(Duration.ofMinutes(30)) > 0)
             throw new IllegalArgumentException("Invalid PDF generation timeout");
@@ -139,6 +144,7 @@ public class ContractDocumentTransactions {
         if ("DRAFT".equals(c.getStatus())) c.startGeneration(at);
         else c.retryGeneration(at); // fresh key fences off a stale/failed worker
         contracts.flush();
+        changed(order);
         return new Claim(
                 descriptions.describe(c),
                 new Job(
@@ -173,10 +179,12 @@ public class ContractDocumentTransactions {
         if (!writable(order)) {
             c.failGeneration(job.key(), now());
             contracts.flush();
+            changed(order);
             return rejected(c, key);
         }
         c.completeGeneration(job.key(), key, "LOCAL", size, hash, now());
         contracts.flush();
+        changed(order);
         return new Applied(true, false, descriptions.describe(c));
     }
 
@@ -186,13 +194,19 @@ public class ContractDocumentTransactions {
     }
 
     public void fail(Job job) {
-        if (job.administrator()) adminOwned(job.memberId(), job.orderId());
-        else owned(job.memberId(), job.orderId(), true);
+        var order = job.administrator()
+                ? adminOwned(job.memberId(), job.orderId())
+                : owned(job.memberId(), job.orderId(), true);
         var c = current(job.orderId());
         if (c.getId() == job.contractId()) {
             c.failGeneration(job.key(), now());
             contracts.flush();
+            changed(order);
         }
+    }
+
+    private void changed(Order order) {
+        publisher.publishEvent(new LiveChange.OrderChanged(order.getId(), order.getBuyerId(), order.getSellerId()));
     }
 
     private Order owned(long memberId, long orderId, boolean lock) {

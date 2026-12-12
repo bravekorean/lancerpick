@@ -2,12 +2,22 @@ package com.example.lancerpick.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doThrow;
 
+import com.example.lancerpick.auth.service.MemberAuthVersionLookup;
 import com.example.lancerpick.chat.dto.SendChatMessageRequest;
+import com.example.lancerpick.chat.realtime.ChatSocketSessions;
 import com.example.lancerpick.chat.service.OrderChatService;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
+import com.example.lancerpick.notification.entity.OutboxEvent;
+import com.example.lancerpick.notification.repository.OutboxEventRepository;
+import com.example.lancerpick.notification.service.OrderEventPublisher;
 import com.example.lancerpick.order.entity.Order;
+import com.example.lancerpick.order.entity.OrderHistory;
+import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.support.IntegrationTest;
 import java.net.CookieManager;
@@ -38,6 +48,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
@@ -47,7 +58,11 @@ import tools.jackson.databind.json.JsonMapper;
 @IntegrationTest
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "lancerpick.chat.session-check-ms=100")
+        properties = {
+            "lancerpick.chat.session-check-ms=100",
+            "lancerpick.notifications.dispatch-enabled=true",
+            "lancerpick.notifications.dispatch-delay-ms=60000"
+        })
 class OrderChatWebSocketIntegrationTests {
     @Value("${local.server.port}")
     int port;
@@ -72,6 +87,21 @@ class OrderChatWebSocketIntegrationTests {
 
     @Autowired
     PlatformTransactionManager transactionManager;
+
+    @Autowired
+    OrderEventPublisher orderEvents;
+
+    @Autowired
+    OutboxEventRepository outbox;
+
+    @Autowired
+    OrderHistoryRepository histories;
+
+    @Autowired
+    ChatSocketSessions sessions;
+
+    @MockitoSpyBean
+    MemberAuthVersionLookup authVersions;
 
     long buyerId, sellerId, outsiderId, productId, categoryId, orderId;
     String buyerEmail, sellerEmail, outsiderEmail;
@@ -113,10 +143,87 @@ class OrderChatWebSocketIntegrationTests {
         for (SocketClient socket : sockets) socket.socket.abort();
         for (HttpClient client : clients) client.close();
         jdbc.update("DELETE FROM order_chat_messages WHERE order_id=?", orderId);
+        jdbc.update("DELETE FROM notifications WHERE order_id=?", orderId);
+        jdbc.update("DELETE FROM outbox_events WHERE aggregate_type='ORDER' AND aggregate_id=?", orderId);
+        jdbc.update("DELETE FROM order_histories WHERE order_id=?", orderId);
         jdbc.update("DELETE FROM orders WHERE id=?", orderId);
         jdbc.update("DELETE FROM products WHERE id=?", productId);
         jdbc.update("DELETE FROM categories WHERE id=?", categoryId);
         jdbc.update("DELETE FROM members WHERE id IN (?,?,?)", buyerId, sellerId, outsiderId);
+    }
+
+    @Test
+    void orderAndNotificationUpdatesReachOnlyParticipantsAfterTheirOwnCommits() throws Exception {
+        SocketClient buyer = subscribeLive(connect(login(buyerEmail), buyerId));
+        SocketClient seller = subscribeLive(connect(login(sellerEmail), sellerId));
+        SocketClient outsider = subscribeLive(connect(login(outsiderEmail), outsiderId));
+        var tx = new TransactionTemplate(transactionManager);
+        tx.executeWithoutResult(status -> {
+            publishOrderChange();
+            status.setRollbackOnly();
+        });
+        assertThat(buyer.frames.poll(400, TimeUnit.MILLISECONDS)).isNull();
+        assertThat(seller.frames.poll()).isNull();
+
+        tx.executeWithoutResult(status -> {
+            // 이전 항목이 한 배치를 채워도 방금 커밋된 주문 알림부터 처리할 수 있다.
+            var earlier = LocalDateTime.now(ZoneOffset.UTC).minusDays(1);
+            for (int index = 0; index < 100; index++)
+                outbox.save(OutboxEvent.pending("OLDER_TEST_ITEM", 1, "ORDER", orderId, "{}", earlier));
+            publishOrderChange();
+        });
+        assertThat(buyer.await("MESSAGE"))
+                .contains(
+                        "destination:/user/queue/live-updates",
+                        "\"orderIds\":[\"" + orderId + "\"]",
+                        "\"notifications\":false");
+        // 주기 실행보다 먼저 자동 전달된다. 주문과 알림 신호는 한 프레임에 합쳐질 수 있다.
+        var sellerFrame = seller.await("MESSAGE");
+        assertThat(sellerFrame).contains("\"orderIds\":[\"" + orderId + "\"]");
+        if (!sellerFrame.contains("\"notifications\":true"))
+            assertThat(seller.await("MESSAGE")).contains("\"orderIds\":[]", "\"notifications\":true");
+        assertThat(jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM notifications WHERE order_id=? AND recipient_id=?",
+                        Long.class,
+                        orderId,
+                        sellerId))
+                .isEqualTo(1);
+        assertThat(outsider.frames.poll(300, TimeUnit.MILLISECONDS)).isNull();
+        assertThat(buyer.frames.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    @Test
+    void authenticationDatabaseFailurePausesDeliveryAndRecoversOnTheSameSocket() throws Exception {
+        SocketClient buyer = subscribeLive(connect(login(buyerEmail), buyerId));
+        doThrow(new IllegalStateException("temporary auth lookup failure"))
+                .when(authVersions)
+                .currentAuthVersions(anySet());
+        try {
+            sessions.reapExpired();
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> publishOrderChange());
+            assertThat(buyer.frames.poll(500, TimeUnit.MILLISECONDS)).isNull();
+            assertThat(buyer.closed).isNotDone();
+        } finally {
+            doCallRealMethod().when(authVersions).currentAuthVersions(anySet());
+        }
+
+        assertThat(buyer.await("MESSAGE"))
+                .contains("destination:/user/queue/live-updates", "\"authorizationRestored\":true");
+        buyer.send(Long.MAX_VALUE, UUID.randomUUID().toString(), "장애 복구 후 기존 소켓 확인");
+        assertThat(buyer.await("MESSAGE")).contains("RESOURCE_NOT_FOUND");
+    }
+
+    private void publishOrderChange() {
+        var order = orders.findById(orderId).orElseThrow();
+        var at = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        orderEvents.publish(order, histories.saveAndFlush(OrderHistory.created(orderId, buyerId, at)));
+    }
+
+    private SocketClient subscribeLive(SocketClient socket) throws Exception {
+        socket.frame("SUBSCRIBE\nid:live\ndestination:/user/queue/live-updates\n\n");
+        socket.send(Long.MAX_VALUE, UUID.randomUUID().toString(), "실시간 갱신 구독 확인");
+        assertThat(socket.await("MESSAGE")).contains("RESOURCE_NOT_FOUND");
+        return socket;
     }
 
     @Test

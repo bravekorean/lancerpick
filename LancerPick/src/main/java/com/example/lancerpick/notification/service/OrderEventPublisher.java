@@ -1,6 +1,7 @@
 package com.example.lancerpick.notification.service;
 
 import com.example.lancerpick.common.policy.TradePolicyVersion;
+import com.example.lancerpick.common.realtime.LiveChange;
 import com.example.lancerpick.contract.entity.ContractSignature;
 import com.example.lancerpick.contract.entity.OrderContract;
 import com.example.lancerpick.notification.entity.OutboxEvent;
@@ -18,6 +19,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +54,7 @@ public class OrderEventPublisher {
 
     private final OutboxEventRepository events;
     private final JsonMapper mapper;
+    private final ApplicationEventPublisher publisher;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void publish(Order order, OrderHistory history) {
@@ -59,6 +62,7 @@ public class OrderEventPublisher {
         Objects.requireNonNull(history, "history");
         if (history.getId() == null || !history.getOrderId().equals(order.getId()))
             throw new IllegalStateException("History must be saved for the same order");
+        orderChanged(order);
         if (SILENT.contains(history.getAction())) return;
         List<Long> recipients = recipients(order, history.getActorId());
         if (recipients.isEmpty()) return;
@@ -67,13 +71,14 @@ public class OrderEventPublisher {
         payload.put("historyId", history.getId().toString());
         payload.put("action", history.getAction().name());
         payload.put("recipientIds", recipients.stream().map(String::valueOf).toList());
-        events.saveAndFlush(OutboxEvent.pending(
+        var event = events.saveAndFlush(OutboxEvent.pending(
                 notificationType(order, history),
                 ORDER_SCHEMA_VERSION,
                 AGGREGATE_ORDER,
                 order.getId(),
                 mapper.writeValueAsString(payload),
                 history.getCreatedAt()));
+        publisher.publishEvent(new OutboxReady(event.getId()));
     }
 
     /**
@@ -111,7 +116,7 @@ public class OrderEventPublisher {
                 recipients(order, signature.getMemberId()).stream()
                         .map(String::valueOf)
                         .toList());
-        events.saveAndFlush(OutboxEvent.pending(
+        var event = events.saveAndFlush(OutboxEvent.pending(
                 eventId,
                 CONTRACT_SIGNATURE_REQUESTED,
                 ORDER_SCHEMA_VERSION,
@@ -119,6 +124,8 @@ public class OrderEventPublisher {
                 order.getId(),
                 mapper.writeValueAsString(payload),
                 signature.getSignedAt()));
+        orderChanged(order);
+        publisher.publishEvent(new OutboxReady(event.getId()));
         return true;
     }
 
@@ -139,7 +146,7 @@ public class OrderEventPublisher {
         payload.put("action", "AUTO_CONFIRM_NOTICE");
         payload.put("expiresAt", timer.getExpiresAt().atOffset(ZoneOffset.UTC).toString());
         payload.put("recipientIds", List.of(String.valueOf(order.getBuyerId())));
-        events.saveAndFlush(OutboxEvent.pending(
+        var event = events.saveAndFlush(OutboxEvent.pending(
                 eventId,
                 AUTO_CONFIRM_SOON,
                 ORDER_SCHEMA_VERSION,
@@ -147,7 +154,12 @@ public class OrderEventPublisher {
                 order.getId(),
                 mapper.writeValueAsString(payload),
                 at));
+        publisher.publishEvent(new OutboxReady(event.getId()));
         return true;
+    }
+
+    private void orderChanged(Order order) {
+        publisher.publishEvent(new LiveChange.OrderChanged(order.getId(), order.getBuyerId(), order.getSellerId()));
     }
 
     /** 같은 타이머에는 항상 같은 이벤트 ID가 나온다. kind를 바꾸면 이미 저장된 안내와 중복되므로 바꾸지 않는다. */
