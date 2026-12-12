@@ -1,3 +1,4 @@
+import { PhotoGrid } from '../../orders/components/PhotoPicker'
 import { useSearchParams } from 'react-router'
 import { ApiError } from '../../../shared/api/client'
 import { AsyncState } from '../../../shared/components/AsyncState'
@@ -112,6 +113,7 @@ export function ProductReviews({ productId }: { productId: string }) {
                     </div>
                     <time dateTime={review.createdAt}>{formatDateTime(review.createdAt)}</time>
                   </div>
+                  <PhotoGrid ids={review.photoIds} />
                   {review.content !== null ? (
                     <p className={styles.content}>{review.content}</p>
                   ) : (

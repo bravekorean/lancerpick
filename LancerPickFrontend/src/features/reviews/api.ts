@@ -17,7 +17,7 @@ export function prepareReview(input: ReviewInput): ReviewInput {
   if (content !== null && (codePointLength(content) < 1 || codePointLength(content) > 2000)) {
     throw new Error('후기 글은 1~2,000자로 입력하거나 비워 주세요.')
   }
-  return { rating: input.rating, content }
+  return { rating: input.rating, content, ...(input.photoIds ? { photoIds: input.photoIds } : {}) }
 }
 
 export function writeReview(orderId: string, input: ReviewInput) {

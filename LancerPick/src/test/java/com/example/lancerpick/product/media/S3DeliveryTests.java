@@ -107,8 +107,13 @@ class S3DeliveryTests {
     }
 
     @Test
-    void storageKeysOutsideTheMediaPrefixAreRejected() {
+    void storageKeysOutsideTheMediaPrefixAreRejected() throws Exception {
         var storage = new S3FileStorage(mock(S3Client.class), presigner(), "lancerpick-media");
+        assertThat(storage.presignedGet("order-media/" + ID, ProductMediaPolicy.IMAGE_URL_TTL)
+                        .orElseThrow()
+                        .getPath())
+                .endsWith("/order-media/" + ID);
+        assertThatThrownBy(() -> storage.delete("order-media/../" + ID)).isInstanceOf(java.io.IOException.class);
         assertThatThrownBy(() -> storage.delete("../secrets")).isInstanceOf(java.io.IOException.class);
         assertThatThrownBy(() -> storage.delete("product-media/" + ID + "/../x"))
                 .isInstanceOf(java.io.IOException.class);

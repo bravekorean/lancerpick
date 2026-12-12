@@ -4,7 +4,7 @@
 
 ## 현재 스키마 기준
 
-실행 원본은 [백엔드 Flyway](../LancerPick/src/main/resources/db/migration)다. main `b6fb64e` 기준 V1~V16이고, 판매글 사진·첨부(#30)가 V17을 추가한다. 연결된 개인/운영 DB의 실제 적용 이력은 확인 필요하며, V13 검증은 개인 DB와 분리된 테스트 DB에서만 진행한다.
+실행 원본은 [백엔드 Flyway](../LancerPick/src/main/resources/db/migration)다. V17은 판매글 사진·첨부, V18은 납품·후기 사진을 추가한다. 연결된 개인/운영 DB의 실제 적용 이력은 확인 필요하며, V13 검증은 개인 DB와 분리된 테스트 DB에서만 진행한다.
 
 | 단계 | 실제 파일의 범위 | 누적 업무 테이블 |
 | --- | --- | --- |
@@ -25,8 +25,9 @@
 | V15(#11) | wallet_topups 관리자 충전 목록 정렬용 `ix_wallet_topups_created(created_at DESC,id DESC)`·`ix_wallet_topups_status_created(status,created_at DESC,id DESC)` 추가(한 `ALTER TABLE`, `ALGORITHM=INPLACE, LOCK=NONE`). 신규 테이블/컬럼·데이터 변경 없음([근거](change-history.md#topup-admin-list-indexes), DB 담당 검토 필요) | 33 |
 | V16(#25) | order_chat_reads: 회원·주문별 마지막 읽은 채팅 순번(PK `(member_id, order_id)`, 주문 FK 인덱스, `last_read_sequence >= 0`). 배포 시점까지의 대화는 양측 모두 `orders.chat_sequence`까지 읽은 것으로 채운다(2026-12-12 사용자 결정). 기존 테이블 변경 없음([안 읽은 대화방 수](features.md#communication-chat-unread), DB 담당 검토 필요) | 34 |
 | V17(#30) | product_media: 판매글 본문 사진·첨부 파일(공개 UUID UNIQUE, 작성자·상품 FK, 상태 UPLOADING/TEMP/ATTACHED/DETACHED/DELETING, `ATTACHED`일 때만 상품 연결 CHECK, 크기 1~20MB, SHA-256). 기존 테이블 변경 없음([product_media](#product-media), DB 담당 검토 필요) | 35 |
+| V18 | order_media 납품·후기 사진 및 reviews(id, order_id) 고유 키 | 36 |
 
-V17 포함 업무 35개 + Batch 시스템 9개 = 44개이며 Flyway 이력 테이블은 제외한다(V16은 43개, V13~V15는 42개, V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
+V18 포함 업무 36개 + Batch 시스템 9개 = 45개이며 Flyway 이력 테이블은 제외한다(V17은 44개, V16은 43개, V13~V15는 42개, V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
 
 ## 관계·제약·서비스 책임
 
@@ -257,6 +258,7 @@ JPA 구현에서는 EnumType.STRING만 지정하고 DB가 VARCHAR일 것이라�
 | 주문 | orders | 당사자·확정 가격·소요일·진행 상태 | 정은찬 |
 | 주문 | order_snapshots | 주문 당시 상품 설명·조건·요구사항 | 정은찬 |
 | 주문 | order_histories | 행동·상태 변경 이력 | 정은찬 |
+| 납품·후기 사진 | order_media | 주문별 사진 메타데이터와 표시 순서 | — |
 | 납품 | deliveries | 최초 납품·재납품 | 정은찬 |
 | 수정 | revision_requests | 주문당 수정 요청 1회 | 정은찬 |
 | 취소 | cancellation_requests | 취소 요청·응답·철회 이력 | 정은찬 |
@@ -623,6 +625,12 @@ created_at
 상태 변경은 모두 현재 상태를 조건에 건 UPDATE 한 문장으로 하고 바뀐 행 수로 성공을 판단한다. 연결은 `owner=본인 AND kind 일치 AND status IN (TEMP, DETACHED)`만 허용하므로 같은 파일이 두 글에 동시에 붙지 않고, 청소가 DELETING으로 확정한 행은 다시 연결되지 않는다. 등록은 회원 행, 수정은 상품 행 잠금 안에서 연결한다.
 
 ### 처리 순서·동시성·재전송
+
+#### 납품·후기 사진 / order_media (V18)
+
+- 공개 UUID인 public_id는 고유하며 저장소 키는 `order-media/{public_id}`다. 주문과 업로더, 목적(DELIVERY 또는 REVIEW), MIME 유형, 파일 크기, SHA-256, 생성·갱신 시각을 기록한다.
+- UPLOADING → TEMP → ATTACHED 순서로 진행한다. ATTACHED만 display_order와 목적에 맞는 delivery_id 또는 review_id를 가진다. 각각 order_id와 묶은 복합 외래 키가 다른 주문에 연결되는 것을 차단한다. reviews에는 이를 위해 uk_reviews_id_order를 추가한다.
+- 회원 행 배타 잠금으로 미제출 한도를 확인한다. 제출과 삭제는 TEMP 조건으로 갱신하며 먼저 바꾼 요청만 성공한다. 미제출 파일 삭제 시 DELETING으로 전환하고 실패 횟수와 마지막 실패 시각을 기록한다.
 
 #### 트랜잭션·동시성 기준 / 상품 수정과 주문 생성
 

@@ -56,6 +56,7 @@ public class SecurityConfig {
                                     "/api/products/*/reviews",
                                     "/api/products/*/attachments/*",
                                     "/api/product-media/*",
+                                    "/api/order-media/*",
                                     "/api/sellers/*")
                             .permitAll();
                     // 기본 로컬 실행에도 메인 예시 조회를 제공한다. 보호 API의 인증 규칙은 유지한다.

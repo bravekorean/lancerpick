@@ -37,6 +37,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
             "lancerpick.mail.reconciliation.enabled=false"
         })
 class DefaultCatalogApiTests extends CommonApiTests {
+    @MockitoBean
+    com.example.lancerpick.order.media.OrderMediaTransactions orderMediaTransactions;
+
+    @MockitoBean
+    com.example.lancerpick.order.media.OrderMediaLinker orderMediaLinker;
+
     // 판매글 사진·첨부의 실제 DB 처리는 ProductMediaIntegrationTests(MySQL)에서 검사한다.
     @MockitoBean
     com.example.lancerpick.product.media.ProductMediaTransactions productMediaTransactions;

@@ -1,3 +1,5 @@
+import { usePhotos } from '../../orders/usePhotos'
+import { PhotoPicker } from '../../orders/components/PhotoPicker'
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../shared/api/client'
@@ -7,6 +9,7 @@ import { getOrder } from '../../orders/api'
 import styles from './Reviews.module.css'
 
 export function ReviewForm({ orderId, productId }: { orderId: string; productId: string }) {
+  const photos = usePhotos()
   const client = useQueryClient()
   const lock = useRef(false)
   const [rating, setRating] = useState(5)
@@ -17,15 +20,19 @@ export function ReviewForm({ orderId, productId }: { orderId: string; productId:
   const length = normalizedLength(content)
 
   async function submit() {
-    if (lock.current || blocked || length > 2000) return
+    if (lock.current || blocked || photos.pending || length > 2000) return
     lock.current = true
     setBusy(true)
     setMessage('')
     try {
-      await writeReview(orderId, { rating, content: length === 0 ? null : content })
+      await writeReview(orderId, { rating, photoIds: photos.ids, content: length === 0 ? null : content })
       setBlocked(true)
       setMessage('후기를 등록했어요.')
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'MEDIA_UNAVAILABLE') {
+        setMessage('사진을 다시 올려 주세요.')
+        return
+      }
       setBlocked(true)
       setMessage(
         error instanceof ApiError
@@ -85,7 +92,8 @@ export function ReviewForm({ orderId, productId }: { orderId: string; productId:
           <textarea value={content} disabled={busy || blocked} onChange={(event) => setContent(event.target.value)} />
         </label>
         <span>{length} / 2,000자</span>
-        <button disabled={busy || blocked || length > 2000} type="submit">
+        <PhotoPicker orderId={orderId} purpose="REVIEW" photos={photos} disabled={busy || blocked} />
+        <button disabled={busy || blocked || photos.pending || length > 2000} type="submit">
           {busy ? '처리 중…' : '후기 등록'}
         </button>
       </form>

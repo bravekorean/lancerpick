@@ -47,7 +47,8 @@ public class OrderMediaTransactions {
             throw new BusinessException(ErrorCode.MEMBER_LOCKED, "보안 잠금 중인 계정입니다.");
         Order order = em.find(Order.class, orderId);
         // 당사자가 아니면 주문 존재 여부를 드러내지 않는다.
-        if (order == null || (!order.getBuyerId().equals(memberId) && !order.getSellerId().equals(memberId)))
+        if (order == null
+                || (!order.getBuyerId().equals(memberId) && !order.getSellerId().equals(memberId)))
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다.");
         requireUploadable(order, memberId, purpose);
         long pending = em.createQuery(
@@ -99,7 +100,8 @@ public class OrderMediaTransactions {
 
     @Transactional(readOnly = true)
     public Optional<OrderMediaViewRow> findForView(String publicId) {
-        return em.createQuery(
+        return em
+                .createQuery(
                         "select new com.example.lancerpick.order.media.OrderMediaViewRow("
                                 + "m.publicId, m.orderId, m.uploaderMemberId, m.purpose, m.status, o.buyerId,"
                                 + " o.sellerId, p.hidden, p.saleStatus, m.contentType, m.fileSize)"

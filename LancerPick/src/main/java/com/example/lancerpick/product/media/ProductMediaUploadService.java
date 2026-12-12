@@ -11,6 +11,8 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,27 @@ public class ProductMediaUploadService {
 
     public Uploaded upload(long memberId, String rawKind, MultipartFile file) {
         ProductMediaKind kind = parseKind(rawKind);
+        return store(
+                storage,
+                kind,
+                file,
+                (name, type, size, hash) -> transactions.reserve(memberId, kind, name, type, size, hash),
+                ProductMedia::storageKey,
+                transactions::markUploaded);
+    }
+
+    @FunctionalInterface
+    public interface Reservation {
+        String reserve(String name, String type, long size, byte[] hash);
+    }
+
+    public static Uploaded store(
+            FileStorage storage,
+            ProductMediaKind kind,
+            MultipartFile file,
+            Reservation reservation,
+            Function<String, String> key,
+            Predicate<String> markUploaded) {
         if (file == null || file.isEmpty()) throw invalid("올릴 파일을 선택해 주세요.");
         long limit = ProductMediaPolicy.maxBytes(kind);
         if (file.getSize() > limit) throw tooLarge(kind);
@@ -53,10 +76,10 @@ public class ProductMediaUploadService {
                                                     .formatted(ProductMediaPolicy.MAX_IMAGE_DIMENSION)
                                             : "첨부 파일은 PDF, ZIP, 워드·엑셀·파워포인트(docx·xlsx·pptx), 한글(hwp·hwpx), TXT, JPG, PNG만 올릴 수 있어요."));
             byte[] sha256 = sha256(temporary);
-            String publicId = transactions.reserve(memberId, kind, name, detected.contentType(), size, sha256);
+            String publicId = reservation.reserve(name, detected.contentType(), size, sha256);
             try {
                 storage.put(
-                        ProductMedia.storageKey(publicId),
+                        key.apply(publicId),
                         temporary,
                         size,
                         detected.servedType(),
@@ -65,11 +88,11 @@ public class ProductMediaUploadService {
                 // 실패 종류와 관계없이 저장 여부를 단정하지 않는다. SDK 재시도 중 앞선 시도가 늦게 저장될 수 있기 때문이다.
                 // 행을 UPLOADING으로 남기면 청소 작업이 1시간 뒤 객체(있다면)와 행을 함께 지운다(삭제는 반복해도 안전).
                 log.warn(
-                        "Product media store failed code=FILE_STORAGE_UNAVAILABLE type={}",
+                        "Media store failed code=FILE_STORAGE_UNAVAILABLE type={}",
                         failure.getClass().getSimpleName());
                 throw new BusinessException(ErrorCode.FILE_STORAGE_UNAVAILABLE, "파일을 저장하지 못했어요. 잠시 후 다시 올려 주세요.");
             }
-            if (!transactions.markUploaded(publicId))
+            if (!markUploaded.test(publicId))
                 throw new BusinessException(ErrorCode.FILE_STORAGE_UNAVAILABLE, "파일 저장 결과를 확인하지 못했어요. 다시 올려 주세요.");
             return new Uploaded(publicId, kind.name(), name, size, detected.contentType());
         } catch (IOException failure) {

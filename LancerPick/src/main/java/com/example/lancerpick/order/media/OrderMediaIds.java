@@ -12,13 +12,17 @@ public final class OrderMediaIds {
 
     private OrderMediaIds() {}
 
+    static boolean valid(String id) {
+        return id != null && ID.matcher(id).matches();
+    }
+
     public static List<String> parse(List<String> raw, OrderMediaPurpose purpose) {
         if (raw == null) return List.of();
         if (raw.size() > OrderMediaPolicy.maxPhotos(purpose))
             throw invalid("사진은 최대 %d장까지 올릴 수 있어요.".formatted(OrderMediaPolicy.maxPhotos(purpose)));
         var ids = new ArrayList<String>();
         for (String id : raw) {
-            if (id == null || !ID.matcher(id).matches() || ids.contains(id)) throw invalid("사진 목록을 확인해 주세요.");
+            if (!valid(id) || ids.contains(id)) throw invalid("사진 목록을 확인해 주세요.");
             ids.add(id);
         }
         return List.copyOf(ids);

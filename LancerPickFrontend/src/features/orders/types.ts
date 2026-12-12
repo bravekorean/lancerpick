@@ -33,7 +33,14 @@ export interface OrderDetail {
   revisionDueAt: string | null
   currentDueAt: string | null
   allowedActions: string[]
-  deliveries: { id: string; sequenceNo: number; description: string; resultUrl: string; submittedAt: string }[]
+  deliveries: {
+    id: string
+    sequenceNo: number
+    description: string
+    resultUrl: string
+    photoIds: string[]
+    submittedAt: string
+  }[]
   revisionRequest: { id: string; deliveryId: string; reason: string; requestedAt: string; dueAt: string } | null
   histories: OrderHistory[]
   payment: {
@@ -45,6 +52,7 @@ export interface OrderDetail {
     refundedAt: string | null
   } | null
   review: {
+    photoIds: string[]
     id: string
     orderId: string
     authorDisplayName: string

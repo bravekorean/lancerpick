@@ -1,3 +1,6 @@
+-- 후기 복합 FK 대상. 납품은 V5의 uk_deliveries_id_order(id, order_id)를 쓴다.
+ALTER TABLE reviews ADD UNIQUE KEY uk_reviews_id_order (id, order_id);
+
 -- 납품·후기 사진. 파일 내용은 저장소(로컬 폴더 또는 S3)의 order-media/{public_id}에 두고 이 표는 메타데이터와 상태만 가진다.
 -- 사진은 업로드할 때 주문(order_id)과 목적(purpose)이 정해지고, 납품·후기 제출 트랜잭션에서 한 번만 연결된다.
 -- 납품 회차와 후기는 제출 뒤 바꿀 수 없으므로 연결된 사진도 떼거나 바꾸지 않는다(DETACHED 상태 없음).
@@ -46,6 +49,3 @@ CREATE TABLE order_media (
     CONSTRAINT ck_order_media_attempts CHECK (delete_attempts >= 0),
     CONSTRAINT ck_order_media_time CHECK (updated_at >= created_at)
 ) ENGINE=InnoDB;
-
--- 후기 복합 FK 대상. 납품은 V5의 uk_deliveries_id_order(id, order_id)를 쓴다.
-ALTER TABLE reviews ADD UNIQUE KEY uk_reviews_id_order (id, order_id);

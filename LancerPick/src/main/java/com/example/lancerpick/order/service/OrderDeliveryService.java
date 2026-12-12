@@ -9,6 +9,9 @@ import com.example.lancerpick.order.dto.OrderDetailResponse;
 import com.example.lancerpick.order.entity.Delivery;
 import com.example.lancerpick.order.entity.OrderHistory;
 import com.example.lancerpick.order.entity.OrderStatus;
+import com.example.lancerpick.order.media.OrderMediaIds;
+import com.example.lancerpick.order.media.OrderMediaLinker;
+import com.example.lancerpick.order.media.OrderMediaPurpose;
 import com.example.lancerpick.order.repository.DeliveryRepository;
 import com.example.lancerpick.order.repository.OrderDetailQueries;
 import com.example.lancerpick.order.repository.OrderHistoryRepository;
@@ -28,6 +31,7 @@ public class OrderDeliveryService {
     private final OrderEventPublisher events;
     private final OrderDetailQueries details;
     private final OrderFundingGuard funding;
+    private final OrderMediaLinker linker;
     private final Clock clock;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -37,6 +41,7 @@ public class OrderDeliveryService {
                 || request.expectedSequenceNo() == null
                 || request.expectedSequenceNo() < 1
                 || request.expectedSequenceNo() > 2) throw invalidInput();
+        var ids = OrderMediaIds.parse(request.photoIds(), OrderMediaPurpose.DELIVERY);
         var order = locks.lockFulfillmentOrder(memberId, orderId);
         if (!order.getSellerId().equals(memberId)) throw new BusinessException(ErrorCode.FORBIDDEN, "판매자만 납품할 수 있습니다.");
         // 보안 잠금 판매자의 거래 진전 명령은 회원 잠금 아래 재검사한다(인증 필터를 통과한 진행 중 요청 포함).
@@ -60,6 +65,7 @@ public class OrderDeliveryService {
         var delivery = Delivery.create(orderId, sequence, request.description(), request.resultUrl(), at);
         order.deliver(at);
         deliveries.saveAndFlush(delivery);
+        linker.linkDelivery(orderId, memberId, delivery.getId(), ids, at);
         events.publish(order, histories.saveAndFlush(OrderHistory.delivered(orderId, memberId, from, at)));
         var detail = details.forParticipant(orderId, memberId);
         return OrderAllowedActions.attach(detail, false);
