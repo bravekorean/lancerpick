@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState, type PropsWithChildren } from 'react'
-import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCurrentMember } from '../../auth/queries'
 import { captureAccountScope } from '../../auth/session'
 import { ChatWorkspaceContext } from '../workspace'
 import { validChatSequence } from '../validation'
-import { activityKey, hasNewChat, type ChatActivity } from '../activity'
-import { useChatThreads } from '../queries'
+import { markChatRead } from '../api'
+import { invalidateChatUnread, useChatUnreadCount } from '../queries'
+import { shouldSendRead } from '../unread'
 import { ChatDock } from './ChatDock'
 
 export interface ChatWorkspaceState {
@@ -23,25 +24,29 @@ export function ChatWorkspaceProvider({ children }: PropsWithChildren) {
   const available = !!member.data && !member.isError
   const visible = available && request && request.memberId === member.data?.id && request.scope() ? request : null
   const memberId = member.data?.id ?? ''
-  const activity = useQuery<ChatActivity>({
-    queryKey: activityKey(memberId),
-    queryFn: skipToken,
-    initialData: () => ({ startedAt: new Date().toISOString(), seen: {} }),
-    staleTime: Infinity,
-    gcTime: Infinity,
-  }).data!
-  const threads = useChatThreads(memberId, '', 0, available)
-  const newOrderIds = threads.isError
-    ? []
-    : (threads.data?.items ?? [])
-        .filter((thread) => hasNewChat(thread, memberId, activity))
-        .map((thread) => thread.orderId)
-  const acknowledge = useCallback(
-    (orderId: string, timestamp: string) => {
-      client.setQueryData<ChatActivity>(activityKey(memberId), (value) => {
-        if (!value || Date.parse(timestamp) <= Date.parse(value.seen[orderId] ?? value.startedAt)) return value
-        return { ...value, seen: { ...value.seen, [orderId]: timestamp } }
-      })
+  const unread = useChatUnreadCount(memberId, available)
+  const unreadCount = unread.isError ? undefined : unread.data?.count
+  // 계정·주문별로 마지막으로 보낸 읽음 순번. 같은 방을 계속 보고 있어도 순번이 커질 때만 요청한다.
+  const sentReads = useRef(new Map<string, string>())
+  const markRead = useCallback(
+    (orderId: string, sequence: string) => {
+      if (!memberId) return
+      const key = `${memberId}:${orderId}`
+      const previous = sentReads.current.get(key)
+      if (!shouldSendRead(sequence, previous)) return
+      sentReads.current.set(key, sequence)
+      const scope = captureAccountScope(client)
+      markChatRead(orderId, sequence, scope)
+        .then(() => {
+          if (scope()) void invalidateChatUnread(client)
+        })
+        .catch(() => {
+          // 실패하면 다음 표시 때 다시 보낼 수 있게 되돌린다. 배지는 다음 조회에서 서버 값으로 맞춰진다.
+          if (sentReads.current.get(key) === sequence) {
+            if (previous === undefined) sentReads.current.delete(key)
+            else sentReads.current.set(key, previous)
+          }
+        })
     },
     [client, memberId],
   )
@@ -66,8 +71,8 @@ export function ChatWorkspaceProvider({ children }: PropsWithChildren) {
     <ChatWorkspaceContext.Provider
       value={{
         available,
-        newOrderIds,
-        acknowledge,
+        unreadCount,
+        markRead,
         expanded: !!visible && !visible.minimized,
         trigger,
         toggle: () => {

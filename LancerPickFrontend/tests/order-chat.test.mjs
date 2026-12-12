@@ -5,7 +5,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createServer } from 'vite'
-import { getChatCsrfToken, getChatThreads, getChatMessages, sendChatMessage } from '../src/features/order-chat/api.ts'
+import {
+  getChatCsrfToken,
+  getChatThreads,
+  getChatMessages,
+  getChatUnreadCount,
+  markChatRead,
+  sendChatMessage,
+} from '../src/features/order-chat/api.ts'
 import { prepareChatMessage, chatStatusAllowsSend } from '../src/features/order-chat/validation.ts'
 import { mergeChatMessages } from '../src/features/order-chat/messages.ts'
 import { captureAccountScope, resetAccountState } from '../src/features/auth/session.ts'
@@ -53,6 +60,28 @@ test('conversation list sends only keyword and paging, preserving literal search
   assert.equal(url.searchParams.size, 3)
   assert.throws(() => getChatThreads('가'.repeat(101), 0))
   assert.throws(() => getChatThreads('', -1))
+})
+
+test('unread room count and read position use the server contract with string sequences', async () => {
+  const requests = []
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url, method: init.method ?? 'GET', body: init.body })
+    if (url === '/api/auth/csrf')
+      return new Response(JSON.stringify({ token: 't', headerName: 'X-CSRF-TOKEN' }), {
+        headers: { 'Content-Type': 'application/json' },
+      })
+    if (url === '/api/me/order-chats/unread-count')
+      return new Response(JSON.stringify({ count: 3 }), { headers: { 'Content-Type': 'application/json' } })
+    return new Response(null, { status: 204 })
+  }
+  assert.deepEqual(await getChatUnreadCount(), { count: 3 })
+  await markChatRead('11', '9223372036854775807')
+  const write = requests.find((request) => request.method === 'PUT')
+  assert.equal(write.url, '/api/orders/11/chat/read')
+  assert.deepEqual(JSON.parse(write.body), { sequence: '9223372036854775807' })
+  assert.throws(() => markChatRead('11', '0'))
+  assert.throws(() => markChatRead('0', '1'))
+  assert.throws(() => markChatRead('11', '1.5'))
 })
 
 test('account switch while CSRF is pending prevents the old chat from being sent', async () => {

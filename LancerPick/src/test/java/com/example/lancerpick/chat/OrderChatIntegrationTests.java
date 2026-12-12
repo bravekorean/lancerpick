@@ -120,6 +120,7 @@ class OrderChatIntegrationTests {
     @AfterEach
     void cleanup() {
         for (long id : orderIds) {
+            jdbc.update("DELETE FROM order_chat_reads WHERE order_id=?", id);
             jdbc.update("DELETE FROM order_chat_messages WHERE order_id=?", id);
             jdbc.update("DELETE FROM orders WHERE id=?", id);
         }

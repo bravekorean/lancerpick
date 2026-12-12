@@ -4,6 +4,7 @@ import { prepareChatMessage, validChatSequence } from './validation.ts'
 import type {
   ChatCsrfToken,
   ChatThread,
+  ChatUnreadCount,
   ChatMessage,
   ChatMessagesOptions,
   ChatMessagesPage,
@@ -18,6 +19,21 @@ export function getChatThreads(q: string, page: number, signal?: AbortSignal) {
   return apiRequest<PageResponse<ChatThread>>(`/me/order-chats?${params}`, {
     signal,
     cache: 'no-store',
+  })
+}
+
+/** 상대방의 안 읽은 메시지가 있는 대화방 수. 메시지 개수가 아니다. */
+export function getChatUnreadCount(signal?: AbortSignal) {
+  return apiRequest<ChatUnreadCount>('/me/order-chats/unread-count', { signal, cache: 'no-store' })
+}
+
+/** 화면에 표시한 마지막 순번까지 읽음 처리한다. 서버는 읽음 위치를 앞으로만 옮기므로 다시 보내도 안전하다. */
+export function markChatRead(orderId: string, sequence: string, isCurrentAccount?: () => boolean) {
+  if (!validChatSequence(orderId) || !validChatSequence(sequence)) throw new Error('읽음 처리 조건을 확인해 주세요.')
+  return apiRequest<void>(`/orders/${orderId}/chat/read`, {
+    method: 'PUT',
+    json: { sequence },
+    isCurrentAccount,
   })
 }
 

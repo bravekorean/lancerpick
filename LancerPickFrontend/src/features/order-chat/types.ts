@@ -11,6 +11,8 @@ export interface ChatThread {
   lastSenderId: string | null
   lastMessageAt: string | null
   activityAt: string
+  /** 상대방 메시지가 내 읽음 위치보다 뒤에 있으면 true(서버 기준). */
+  hasUnread: boolean
 }
 
 export interface ChatMessage {
@@ -59,4 +61,8 @@ export interface ChatSendError {
   message: string
   fieldErrors: FieldError[]
   traceId: string
+}
+
+export interface ChatUnreadCount {
+  count: number
 }

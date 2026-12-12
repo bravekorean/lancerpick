@@ -12,6 +12,7 @@ public record ChatThreadResponse(
         String lastMessagePreview,
         String lastSenderId,
         OffsetDateTime lastMessageAt,
-        OffsetDateTime activityAt) {
+        OffsetDateTime activityAt,
+        boolean hasUnread) {
     public record Counterparty(String id, String displayName) {}
 }
