@@ -93,7 +93,9 @@ export function createLiveRefresh(client: QueryClient, isCurrent: () => boolean,
     running = true
     nextFlushAt = Date.now() + 1000
     try {
-      await client.invalidateQueries({ predicate: ({ queryKey }) => matches(queryKey, everything, ids, alerts, chatLists) })
+      await client.invalidateQueries({
+        predicate: ({ queryKey }) => matches(queryKey, everything, ids, alerts, chatLists),
+      })
     } finally {
       running = false
       schedule()
