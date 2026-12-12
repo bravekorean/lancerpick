@@ -228,7 +228,7 @@ class FullFundingTradeIntegrationTests {
 
     @AfterEach
     void cleanup() throws Exception {
-        // G1 금액 불변식: 지우기 전에 확인하고, 정리는 항상 끝낸 뒤 판정한다.
+        // V3 금액 불변식: 지우기 전에 확인하고, 정리는 항상 끝낸 뒤 판정한다.
         var violations = V3FundsInvariant.violations(jdbc, ids);
         for (long order : ids) {
             var keys = jdbc.queryForList(

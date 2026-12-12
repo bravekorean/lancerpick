@@ -113,7 +113,7 @@ public class TopupRecoveryJobService {
      * Job만 STARTED로 남은 실행도 판단과 펜스가 같은 결론을 낸다.
      *
      * <p>펜스가 필요한 이유: Spring Batch의 {@code JobRepository.update(JobExecution)}·recover는 저장 전에 DB의 최신 버전을 읽어 맞추므로
-     * 버전 검사만으로는 그 사이의 갱신을 막지 못한다(Codex 재현). 반면 Step 실행 저장은 메모리의 버전을 조건으로 쓰므로, 펜스 뒤에 살아 있던 작업자가
+     * 버전 검사만으로는 그 사이의 갱신을 막지 못한다(AdminInterruptedRecoveryRaceTests에서 재현). 반면 Step 실행 저장은 메모리의 버전을 조건으로 쓰므로, 펜스 뒤에 살아 있던 작업자가
      * Step을 저장하면 낙관적 잠금으로 실패한다. 펜스 전에 작업자가 먼저 저장했다면 버전이 달라져 펜스가 실패하고 아무것도 바꾸지 않는다.
      */
     public JobExecution recoverInterrupted(long executionId, Snapshot expected) throws Exception {
