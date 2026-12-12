@@ -2252,7 +2252,7 @@ V5에 이미 있는 `wallet_topups`의 재시도 수·다음 시각·처리권·
 | SUBSCRIBE | `/user/queue/chat`, `/user/queue/chat-errors` | 연결별로 두 종류만, 중복/임의 destination 거부. 회원 ID를 넣는 공개 topic은 제공하지 않음 |
 | SEND | `/app/orders/{orderId}/chat/messages` | JSON `{clientMessageId, content}`. 발신자는 서버 연결에서 결정. HTTP와 같은 저장 서비스의 권한·상태·멱등 검증 |
 | 저장 메시지/재확인 응답 | `/user/queue/chat` | 기존 `ChatMessage` JSON. 문자열 BIGINT ID/순번. 새 메시지는 커밋 이후 양측 회원의 유효한 연결에 전달. 동일 키 재확인은 요청 연결에 응답 |
-| 업무 오류 | `/user/queue/chat-errors` | `{orderId, clientMessageId, status, code, message, fieldErrors, traceId}`(C1, [공통 계약](architecture.md#b-425-0)). `CHAT_CLOSED`, `RESOURCE_NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED` 등 저장 서비스 오류는 그 HTTP 상태, 형식 오류는 400 `INVALID_REQUEST`, 예상치 못한 실패는 503 `CHAT_SEND_FAILED`로 원문 숨김 |
+| 업무 오류 | `/user/queue/chat-errors` | `{orderId, clientMessageId, status, code, message, fieldErrors, traceId}`(C1, [공통 계약](architecture.md#b-425-0)). `CHAT_CLOSED`, `RESOURCE_NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED` 등 저장 서비스 오류는 그 HTTP 상태, 형식 오류(본문 변환·검증 실패, 숫자가 아닌 주문 번호)만 400 `INVALID_REQUEST`·로그 `Chat frame malformed`, 인증 DB 장애는 503 `CHAT_SEND_FAILED`·로그 `Chat send unavailable`(이 오류 프레임도 인증 확인을 거치므로 장애가 풀리기 전에는 전달되지 않고, 클라이언트는 8초 결과 불명확 규칙으로 처리), 그 밖의 예상치 못한 실패는 503 `CHAT_SEND_FAILED`·로그 `Chat send failed`로 원문 숨김. 인증 거절은 연결 종료(4401)로만 알림 |
 
 구독·전송은 승인 목록 외 기본 거부한다. STOMP의 login/passcode나 클라이언트 senderId로 인증하지 않는다. 서버 연결별 임의 라우팅 ID를 사용하고 HTTP 세션 ID를 메시지/클라이언트에 노출하지 않는다.
 
@@ -2321,7 +2321,7 @@ Spring의 순서 보존 채널은 인터셉터 예외를 내부에서 처리할 
 4. 재연결 시 개인 큐를 구독한 뒤 `GET .../messages?afterSequence=마지막복구순번&limit=100`을 끝까지 조회한다. 실시간 프레임의 큰 순번만 보고 cursor를 건너뛰지 않는다.
 5. 마지막 한 건의 전달 누락과 구독 준비 경쟁도 회복하도록 15초마다 보충 조회한다. 메시지 ID 중복 제거·정확한 BIGINT 순번 정렬을 적용한다. 전송 중 보충 조회에서 같은 UUID가 발견되어도 저장 확인으로 처리한다.
 
-화면은 실시간 연결이 끊겨도 기존 REST 조회/전송을 사용할 수 있다. 소켓 SEND 후 응답이 8초 내 확인되지 않으면 결과 불명확으로 유지한다. 자동으로 다른 UUID를 만들거나 쓰기를 재시도하지 않는다. 재연결은 1~30초 지수 지연·jitter, 연속 실패 최대 8회 후 수동 재연결이다. 소켓 연결마다 현재 회원·새 CSRF를 다시 확인한다.
+화면은 실시간 연결이 끊겨도 기존 REST 조회/전송을 사용할 수 있다. 소켓 SEND 후 응답이 8초 내 확인되지 않으면 결과 불명확으로 유지한다. 자동으로 다른 UUID를 만들거나 쓰기를 재시도하지 않는다. 재연결은 1~30초 지수 지연·jitter, 연속 실패 8회 뒤에는 오프라인으로 표시하고 수동 재연결과 함께 보이는 탭에서만 60~90초마다 한 번씩 다시 시도한다. 탭이 다시 보이면 0~2초 안에 한 번 시도한다. 인증·권한 거절(4401·4403)과 연결 제한(4429) 뒤에는 자동으로 시도하지 않는다. 공유 소켓이 끊겼다가 다시 연결되면 전체 재조회를 5~10초 무작위로 미뤄 서버 재시작 직후 조회가 몰리지 않게 한다(첫 연결·인증 복구 알림·화면 복귀는 바로 재조회). 소켓 연결마다 현재 회원·새 CSRF를 다시 확인한다.
 
 ##### DB·트랜잭션
 

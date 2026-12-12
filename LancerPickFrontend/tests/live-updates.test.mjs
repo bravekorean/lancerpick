@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createLiveRefresh, readLiveUpdate } from '../src/features/live-updates/refresh.ts'
+import { createLiveRefresh, readLiveUpdate, reconnectReconcileDelay } from '../src/features/live-updates/refresh.ts'
 import { createMemberSocket } from '../src/features/order-chat/realtime.ts'
 
 const update = (ids, notifications = false) => ({ orderIds: ids, allOrders: false, notifications })
@@ -187,4 +187,185 @@ test('live frames preserve string IDs and reject invalid or oversized payloads',
   })
   assert.equal(readLiveUpdate(JSON.stringify({ ...valid, authorizationRestored: 'yes' })), undefined)
   assert.equal(readLiveUpdate('invalid'), undefined)
+})
+
+function failingSocket({ visible = () => true } = {}) {
+  const states = []
+  const timers = []
+  const clients = []
+  let closeCode = 1006
+  const socket = createMemberSocket('3', {
+    createClient() {
+      const client = {
+        configure(options) {
+          Object.assign(this, options)
+        },
+        activate() {
+          if (closeCode === undefined) this.onConnect()
+          else this.onWebSocketClose({ code: closeCode })
+        },
+        async deactivate() {},
+      }
+      clients.push(client)
+      return client
+    },
+    session: async () => ({ id: '3' }),
+    csrf: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'test' }),
+    socketUrl: () => 'ws://test.invalid/ws',
+    random: () => 0.5,
+    visible,
+    delay(callback, ms) {
+      const timer = { callback, ms }
+      timers.push(timer)
+      return timer
+    },
+    cancel(timer) {
+      if (timer) timer.cancelled = true
+    },
+  })
+  socket.observe((state) => states.push(state))
+  const pending = () => timers.filter((timer) => !timer.cancelled && !timer.ran)
+  async function runNext() {
+    const [timer] = pending()
+    timer.ran = true
+    timer.callback()
+    await tick()
+    return timer
+  }
+  return {
+    socket,
+    states,
+    clients,
+    pending,
+    runNext,
+    succeed() {
+      closeCode = undefined
+    },
+    failWith(code) {
+      closeCode = code
+    },
+  }
+}
+
+async function exhaust(harness) {
+  harness.socket.start()
+  await tick()
+  for (let attempt = 0; attempt < 8; attempt++) await harness.runNext()
+  assert.equal(harness.states.at(-1), 'offline')
+}
+
+test('after eight failed reconnects a visible tab keeps probing every 60 to 90 seconds', async () => {
+  const harness = failingSocket()
+  try {
+    await exhaust(harness)
+    assert.deepEqual(
+      harness.pending().map(({ ms }) => ms),
+      [75_000],
+    )
+    const before = harness.clients.length
+    await harness.runNext()
+    assert.equal(harness.clients.length, before + 1, 'probe opens one new connection')
+    assert.equal(harness.states.at(-1), 'offline')
+    assert.deepEqual(
+      harness.pending().map(({ ms }) => ms),
+      [75_000],
+      'a failed probe schedules the next slow probe',
+    )
+    harness.succeed()
+    await harness.runNext()
+    assert.equal(harness.states.at(-1), 'connected')
+    assert.equal(harness.pending().length, 0)
+  } finally {
+    harness.socket.stop()
+  }
+})
+
+test('hidden tabs postpone the probe and becoming visible retries within two seconds', async () => {
+  let visible = false
+  const harness = failingSocket({ visible: () => visible })
+  try {
+    await exhaust(harness)
+    const before = harness.clients.length
+    await harness.runNext()
+    assert.equal(harness.clients.length, before, 'hidden tab does not connect')
+    assert.deepEqual(
+      harness.pending().map(({ ms }) => ms),
+      [75_000],
+    )
+    visible = true
+    harness.succeed()
+    harness.socket.retryWhenVisible()
+    assert.deepEqual(
+      harness.pending().map(({ ms }) => ms),
+      [1_000],
+      'visible retry replaces the slow probe',
+    )
+    await harness.runNext()
+    assert.equal(harness.states.at(-1), 'connected')
+  } finally {
+    harness.socket.stop()
+  }
+})
+
+test('authorization rejection and connection limits never start automatic probes', async () => {
+  for (const code of [4401, 4403, 4429]) {
+    const harness = failingSocket()
+    try {
+      harness.failWith(code)
+      harness.socket.start()
+      await tick()
+      assert.equal(harness.pending().length, 0, `close ${code}`)
+      harness.socket.retryWhenVisible()
+      assert.equal(harness.pending().length, 0, `visible retry after ${code}`)
+    } finally {
+      harness.socket.stop()
+    }
+  }
+})
+
+test('stopping the socket cancels a pending offline probe', async () => {
+  const harness = failingSocket()
+  await exhaust(harness)
+  harness.socket.stop()
+  assert.equal(harness.pending().length, 0)
+})
+
+test('reconnect reconciliation is spread over five to ten seconds and cancelled on stop', async () => {
+  assert.equal(reconnectReconcileDelay(0), 5_000)
+  assert.equal(reconnectReconcileDelay(0.5), 7_500)
+  assert.ok(reconnectReconcileDelay(1) < 10_000)
+  assert.ok(reconnectReconcileDelay(-1) >= 5_000)
+
+  const scopes = []
+  const client = {
+    invalidateQueries({ predicate }) {
+      scopes.push(predicate({ queryKey: ['notifications', 'unread'] }))
+      return Promise.resolve()
+    },
+  }
+  const refresh = createLiveRefresh(
+    client,
+    () => true,
+    () => true,
+  )
+  try {
+    refresh.reconcileLater(60)
+    refresh.reconcileLater(10)
+    await wait(30)
+    assert.equal(scopes.length, 0, 'second request does not shorten the pending delay')
+    await wait(250)
+    assert.deepEqual(scopes, [true])
+  } finally {
+    refresh.stop()
+  }
+
+  const stopped = createLiveRefresh(
+    client,
+    () => true,
+    () => true,
+  )
+  stopped.reconcileLater(20)
+  stopped.stop()
+  await wait(250)
+  assert.equal(scopes.length, 1)
 })

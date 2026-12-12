@@ -29,6 +29,7 @@ interface ChatRealtimeDependencies {
   delay: typeof setTimeout
   cancel: typeof clearTimeout
   random: () => number
+  visible: () => boolean
 }
 
 const defaults: ChatRealtimeDependencies = {
@@ -41,7 +42,14 @@ const defaults: ChatRealtimeDependencies = {
   delay: globalThis.setTimeout.bind(globalThis),
   cancel: globalThis.clearTimeout.bind(globalThis),
   random: Math.random,
+  visible: () => typeof document === 'undefined' || document.visibilityState === 'visible',
 }
+
+/** 재시도 8회를 다 쓴 뒤에도 서버만 멈췄던 경우를 위해 느리게 다시 시도한다(60~90초, 보이는 탭만). */
+export const OFFLINE_PROBE_MS = 60_000
+export const OFFLINE_PROBE_JITTER_MS = 30_000
+/** 탭이 다시 보일 때 오프라인이면 바로(0~2초) 한 번 시도한다. */
+export const VISIBLE_PROBE_JITTER_MS = 2_000
 
 /** 서버가 보낸 오류 상태를 쓴다. 상태가 없는 이전 형식 프레임은 기존처럼 저장 실패만 503, 나머지는 409로 본다. */
 export function chatErrorStatus(error: Pick<ChatSendError, 'status' | 'code'>) {
@@ -89,6 +97,9 @@ export function createMemberSocket(
   let generation = 0
   let client: Client | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let probeTimer: ReturnType<typeof setTimeout> | undefined
+  // 4429(연결 제한)로 끊긴 경우에는 자동으로 다시 시도하지 않는다.
+  let limited = false
   let recoveryNoticeTimer: ReturnType<typeof setTimeout> | undefined
   const observers = new Set<(value: ChatConnectionState) => void>()
   const listeners = new Map<SocketDestination, Set<FrameListener>>()
@@ -99,9 +110,31 @@ export function createMemberSocket(
     for (const observe of observers) observe(value)
   }
 
+  function cancelProbe() {
+    dependencies.cancel(probeTimer)
+    probeTimer = undefined
+  }
+
+  /** 오프라인 상태에서 한 번 다시 연결해 본다. 실패하면 disconnected가 다시 오프라인으로 두고 다음 시도를 잡는다. */
+  function scheduleProbe(wait: number) {
+    cancelProbe()
+    if (stopped || blocked || limited || !isCurrent()) return
+    probeTimer = dependencies.delay(() => {
+      probeTimer = undefined
+      if (stopped || blocked || limited || state !== 'offline' || !isCurrent()) return
+      if (!dependencies.visible()) {
+        scheduleProbe(OFFLINE_PROBE_MS + Math.floor(dependencies.random() * OFFLINE_PROBE_JITTER_MS))
+        return
+      }
+      setState('connecting')
+      void connect()
+    }, wait)
+  }
+
   function block() {
     if (stopped || blocked) return
     blocked = true
+    cancelProbe()
     dependencies.cancel(retryTimer)
     dependencies.cancel(recoveryNoticeTimer)
     setState('auth-required')
@@ -126,7 +159,9 @@ export function createMemberSocket(
       return
     }
     if (code === 4429 || attempts >= 8) {
+      limited = code === 4429
       setState('offline')
+      scheduleProbe(OFFLINE_PROBE_MS + Math.floor(dependencies.random() * OFFLINE_PROBE_JITTER_MS))
       return
     }
     setState('reconnecting')
@@ -167,6 +202,8 @@ export function createMemberSocket(
         onConnect: () => {
           if (stopped || blocked || client !== next || !isCurrent()) return
           attempts = 0
+          limited = false
+          cancelProbe()
           for (const destination of listeners.keys()) subscribe(destination, next)
           setState('connected')
         },
@@ -193,15 +230,23 @@ export function createMemberSocket(
       if (stopped || blocked || state === 'connected' || state === 'connecting') return
       dependencies.cancel(retryTimer)
       retryTimer = undefined
+      cancelProbe()
       attempts = 0
+      limited = false
       setState('connecting')
       void connect()
     },
     retryWhenOnline() {
       if (state === 'offline' && retryTimer === undefined) {
+        cancelProbe()
         attempts = 0
         disconnected()
       }
+    },
+    /** 탭이 다시 보일 때 부른다. 오프라인(연결 제한 제외)이면 0~2초 뒤 한 번 시도한다. */
+    retryWhenVisible() {
+      if (state === 'offline' && !limited && retryTimer === undefined)
+        scheduleProbe(Math.floor(dependencies.random() * VISIBLE_PROBE_JITTER_MS))
     },
     notifyAuthorizationRestored() {
       if (stopped || blocked || state !== 'connected' || recoveryNoticeTimer !== undefined) return
@@ -246,6 +291,7 @@ export function createMemberSocket(
     stop() {
       stopped = true
       abort.abort()
+      cancelProbe()
       dependencies.cancel(retryTimer)
       dependencies.cancel(recoveryNoticeTimer)
       void client?.deactivate({ force: true })
