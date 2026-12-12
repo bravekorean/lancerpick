@@ -188,3 +188,47 @@ test('live frames preserve string IDs and reject invalid or oversized payloads',
   assert.equal(readLiveUpdate(JSON.stringify({ ...valid, authorizationRestored: 'yes' })), undefined)
   assert.equal(readLiveUpdate('invalid'), undefined)
 })
+
+test('chat signals refresh only the unread badge and thread lists, and older frames without the field still parse', () => {
+  const base = update([], false)
+  assert.deepEqual(readLiveUpdate(JSON.stringify({ ...base, chats: true })), { ...base, chats: true })
+  assert.deepEqual(readLiveUpdate(JSON.stringify({ ...base, chats: false })), base)
+  assert.deepEqual(readLiveUpdate(JSON.stringify(base)), base)
+  assert.equal(readLiveUpdate(JSON.stringify({ ...base, chats: 'yes' })), undefined)
+})
+
+test('a chat signal invalidates unread and thread queries but not open messages, orders or notifications', async () => {
+  const scopes = []
+  const keys = [
+    ['order-chat', 'unread', '3'],
+    ['order-chat', 'threads', '3', '', 0],
+    ['order-chat', 'messages', '11', '3'],
+    ['order-chat', 'member', '3'],
+    ['notifications', 'unread'],
+    ['wallet', 'order', '11'],
+  ]
+  const refresh = createLiveRefresh(
+    {
+      async invalidateQueries({ predicate }) {
+        scopes.push(keys.filter((queryKey) => predicate({ queryKey })))
+      },
+    },
+    () => true,
+    () => true,
+  )
+  try {
+    refresh.enqueue({ ...update([]), chats: true })
+    await wait(200)
+    assert.deepEqual(scopes, [[keys[0], keys[1]]])
+    // 주문 신호만 오면 대화 배지는 다시 조회하지 않는다.
+    refresh.enqueue(update(['11']))
+    await wait(1100)
+    assert.deepEqual(scopes[1], [keys[5]])
+    // 재접속·화면 복귀 확인은 배지와 목록도 함께 맞춘다.
+    refresh.reconcile()
+    await wait(1100)
+    assert.deepEqual(scopes[2], [keys[0], keys[1], keys[4], keys[5]])
+  } finally {
+    refresh.stop()
+  }
+})
