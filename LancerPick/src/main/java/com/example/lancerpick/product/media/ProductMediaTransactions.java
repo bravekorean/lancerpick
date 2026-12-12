@@ -69,19 +69,6 @@ public class ProductMediaTransactions {
                 == 1;
     }
 
-    /** 저장소 업로드가 확실히 실패했을 때. 청소 작업이 남은 객체(있다면)와 행을 지운다. */
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public boolean markUploadFailed(String publicId) {
-        return em.createQuery("update ProductMedia m set m.status = :deleting, m.updatedAt = :now"
-                                + " where m.publicId = :id and m.status = :uploading")
-                        .setParameter("deleting", ProductMediaStatus.DELETING)
-                        .setParameter("now", now())
-                        .setParameter("id", publicId)
-                        .setParameter("uploading", ProductMediaStatus.UPLOADING)
-                        .executeUpdate()
-                == 1;
-    }
-
     @Transactional(readOnly = true)
     public java.util.Optional<MediaViewRow> findForView(String publicId) {
         var rows = em.createQuery(

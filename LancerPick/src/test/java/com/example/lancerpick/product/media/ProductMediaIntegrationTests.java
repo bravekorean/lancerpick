@@ -430,24 +430,35 @@ class ProductMediaIntegrationTests {
     @Autowired
     ProductMediaTransactions transactions;
 
+    /**
+     * 연결 끊김이든 S3 오류 응답(재시도 마지막의 503 등)이든 행을 UPLOADING으로 남긴다. 앞선 시도가 늦게 저장돼도 행이 남아 있어 청소가
+     * 1시간 뒤 객체와 함께 지운다.
+     */
     @Test
-    void unknownStoreOutcomeStaysUploadingButRejectedStoreIsDeleting() throws Exception {
+    void everyStoreFailureStaysUploadingUntilTheCleanupWindow() throws Exception {
         var file = new MockMultipartFile("file", "a.png", "image/png", MediaInspectorTests.png(4, 4));
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> uploadsFailingWith(
-                                new com.example.lancerpick.common.file.StorageOutcomeUnknownException("reset", null))
-                        .upload(seller, "IMAGE", file))
-                .isInstanceOf(com.example.lancerpick.common.exception.BusinessException.class);
-        org.assertj.core.api.Assertions.assertThatThrownBy(
-                        () -> uploadsFailingWith(new java.io.IOException("403")).upload(seller, "IMAGE", file))
-                .isInstanceOf(com.example.lancerpick.common.exception.BusinessException.class);
-        var statuses = jdbc.queryForList(
-                "SELECT status FROM product_media WHERE owner_member_id=? ORDER BY id", String.class, seller);
-        assertThat(statuses).containsExactly("UPLOADING", "DELETING");
+        for (var failure :
+                new java.io.IOException[] {new java.io.IOException("reset"), new java.io.IOException("503")}) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> uploadsFailingWith(failure).upload(seller, "IMAGE", file))
+                    .isInstanceOfSatisfying(
+                            com.example.lancerpick.common.exception.BusinessException.class,
+                            e -> assertThat(e.code()).isEqualTo("FILE_STORAGE_UNAVAILABLE"));
+        }
+        assertThat(jdbc.queryForList("SELECT status FROM product_media WHERE owner_member_id=?", String.class, seller))
+                .containsExactly("UPLOADING", "UPLOADING");
 
-        // 결과 불명 행은 1시간 안에는 청소하지 않는다(늦게 끝난 저장을 지우지 않게). 확정 실패 행만 지운다.
         cleanup.cleanup(50);
         assertThat(jdbc.queryForList("SELECT status FROM product_media WHERE owner_member_id=?", String.class, seller))
-                .containsExactly("UPLOADING");
+                .containsExactly("UPLOADING", "UPLOADING");
+
+        jdbc.update(
+                "UPDATE product_media SET updated_at = UTC_TIMESTAMP(6) - INTERVAL 61 MINUTE, created_at = UTC_TIMESTAMP(6) - INTERVAL 61 MINUTE WHERE owner_member_id=?",
+                seller);
+        cleanup.cleanup(50);
+        assertThat(jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM product_media WHERE owner_member_id=?", Integer.class, seller))
+                .isZero();
     }
 
     // ---- 청소 ----

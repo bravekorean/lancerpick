@@ -19,8 +19,8 @@ public interface FileStorage {
     Pattern KEY = Pattern.compile("product-media/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
     /**
-     * 검사를 마친 로컬 임시 파일을 저장한다. 같은 키가 이미 있으면 실패한다. 저장되지 않은 것이 확실하면 {@link IOException}, 결과를 알 수
-     * 없으면 {@link StorageOutcomeUnknownException}을 던진다.
+     * 검사를 마친 로컬 임시 파일을 저장한다. 같은 키가 이미 있으면 실패한다. 실패해도 저장되지 않았다고 단정할 수 없으므로(재시도 중 앞선 시도가
+     * 늦게 저장될 수 있음) 호출자는 키를 추적 대상으로 남겨 두고 나중에 {@link #delete}로 정리한다.
      */
     void put(String key, Path source, long size, String contentType, String cacheControl) throws IOException;
 

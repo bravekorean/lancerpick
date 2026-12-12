@@ -6,7 +6,6 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
-import software.amazon.awssdk.awscore.exception.AwsServiceException;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -47,12 +46,9 @@ public class S3FileStorage implements FileStorage {
                 .build();
         try {
             client.putObject(request, RequestBody.fromFile(source));
-        } catch (AwsServiceException failure) {
-            // S3가 오류 응답(4xx·5xx)을 줬다: 객체는 저장되지 않았다.
-            throw new IOException("S3 put rejected", failure);
         } catch (SdkException failure) {
-            // 응답을 받지 못했다(연결 끊김·타임아웃): 저장 여부를 알 수 없다.
-            throw new StorageOutcomeUnknownException("S3 put outcome unknown", failure);
+            // 마지막 응답이 오류여도 SDK 재시도 중 앞선 시도가 저장됐을 수 있다. 호출자는 저장 여부를 단정하지 않는다.
+            throw new IOException("S3 put failed", failure);
         }
     }
 

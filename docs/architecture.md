@@ -1847,7 +1847,7 @@ TOSS_SECRET_KEY=CHANGE_ME
 1. 업로드 슬롯(서버 전체 4개, `PRODUCT_MEDIA_UPLOAD_SLOTS`): `ProductMediaUploadLimitFilter`가 Spring Security 체인 바로 뒤, DispatcherServlet(멀티파트 파싱) 앞에서 잡는다. 범위는 멀티파트 수신(임시 디스크)부터 검사·저장소 업로드·DB 기록까지 전체다. 본문을 읽기 전에 Content-Length 없음 411, 21MB 초과 413, 슬롯 없음 409 RESOURCE_BUSY(대기 없음). 로그인·CSRF 실패는 보안 체인에서 끝나 슬롯을 쓰지 않는다. 멀티파트 요청의 CSRF 토큰은 헤더에서만 읽는다(`HeaderOnlyMultipartCsrfTokenRequestHandler`, 본문 파라미터를 찾느라 슬롯 밖에서 파싱하지 않게).
 2. 검사: 임시 파일로 옮겨 매직 바이트·사진 헤더 크기(전체 디코딩 없음)·SHA-256을 확인한다.
 3. 짧은 트랜잭션: 회원 행 잠금, 미연결 한도 확인, `UPLOADING` 행 저장.
-4. 트랜잭션 밖: 저장소 업로드. 저장소가 오류 응답을 준 확정 실패(S3 4xx·5xx, 로컬 이동 실패)만 행을 DELETING으로 바꾸고 503. 응답을 받지 못한 결과 불명(연결 끊김·타임아웃, `StorageOutcomeUnknownException`)은 UPLOADING으로 남겨 1시간 뒤 청소한다. S3 클라이언트는 호출 하나(재시도 포함)를 2분(`apiCallTimeout`) 안에 끝내므로 청소 시점에 늦게 끝나는 PUT이 남지 않는다.
+4. 트랜잭션 밖: 저장소 업로드. 실패하면 종류(S3 오류 응답·연결 끊김·타임아웃, 로컬 이동 실패)와 관계없이 행을 UPLOADING으로 남기고 503 `FILE_STORAGE_UNAVAILABLE`. SDK 재시도의 마지막 응답이 오류(503 SlowDown 등)여도 앞선 시도가 저장됐을 수 있어 저장 여부를 단정하지 않는다. 1시간 뒤 청소가 객체(있다면)와 행을 함께 지운다. S3 클라이언트는 호출 하나(재시도 포함)를 2분(`apiCallTimeout`) 안에 끝내므로 청소 시점에 늦게 끝나는 PUT이 남지 않는다(2026-12-12 Codex 2차 검증 반영).
 5. 짧은 트랜잭션: `UPLOADING → TEMP`.
 
 행을 먼저 만들므로 저장소에 행 없는 파일이 남지 않고, 저장소 목록을 뒤지는 고아 파일 검사가 필요 없다.

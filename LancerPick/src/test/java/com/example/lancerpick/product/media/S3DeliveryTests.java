@@ -86,7 +86,7 @@ class S3DeliveryTests {
     }
 
     @Test
-    void putFailuresAreSplitIntoRejectedAndUnknown() throws Exception {
+    void anyPutFailureIsReportedAsIoFailure() throws Exception {
         var client = mock(S3Client.class);
         var storage = new S3FileStorage(client, presigner(), "lancerpick-media");
         var file = Files.createTempFile("s3-put", ".webp");
@@ -97,13 +97,12 @@ class S3DeliveryTests {
                         .message("Slow Down")
                         .build());
         assertThatThrownBy(() -> storage.put("product-media/" + ID, file, 1, "image/webp", "no-store"))
-                .isInstanceOf(java.io.IOException.class)
-                .isNotInstanceOf(com.example.lancerpick.common.file.StorageOutcomeUnknownException.class);
+                .isInstanceOf(java.io.IOException.class);
         reset(client);
         when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
                 .thenThrow(software.amazon.awssdk.core.exception.SdkClientException.create("Connection reset"));
         assertThatThrownBy(() -> storage.put("product-media/" + ID, file, 1, "image/webp", "no-store"))
-                .isInstanceOf(com.example.lancerpick.common.file.StorageOutcomeUnknownException.class);
+                .isInstanceOf(java.io.IOException.class);
         Files.deleteIfExists(file);
     }
 
