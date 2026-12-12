@@ -1,7 +1,8 @@
 package com.example.lancerpick.chat.service;
 
 import com.example.lancerpick.chat.dto.ChatUnreadCountResponse;
-import com.example.lancerpick.chat.repository.OrderChatReads;
+import com.example.lancerpick.chat.repository.OrderChatReadRepository;
+import com.example.lancerpick.chat.repository.OrderChatThreadQueries;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.time.UtcTimes;
@@ -20,12 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OrderChatReadService {
     private final OrderRepository orders;
-    private final OrderChatReads reads;
+    private final OrderChatReadRepository reads;
+    private final OrderChatThreadQueries threads;
     private final Clock clock;
 
     /**
      * 화면에 표시한 순번까지 읽음 처리한다. 주문의 마지막 순번은 잠금 없이 확인한다. 순번은 줄지 않으므로 그보다 큰 값은
-     * 마지막 순번까지만 반영하고, 0(메시지 없음)은 저장하지 않는다.
+     * 마지막 순번까지만 반영하고, 0(메시지 없음)은 저장하지 않는다. 행을 만들지 않고 조건부 UPDATE 한 문장만 실행한다.
+     * 메시지가 있는 주문의 읽음 행은 전송 트랜잭션(또는 V16 이관)이 이미 만들었다.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void markRead(long memberId, long orderId, String sequenceText) {
@@ -41,7 +44,7 @@ public class OrderChatReadService {
 
     @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
     public ChatUnreadCountResponse unreadCount(long memberId) {
-        return new ChatUnreadCountResponse(reads.unreadRooms(memberId));
+        return new ChatUnreadCountResponse(threads.unreadRooms(memberId));
     }
 
     private static long parseSequence(String text) {

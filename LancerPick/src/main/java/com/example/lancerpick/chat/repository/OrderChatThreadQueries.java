@@ -9,6 +9,7 @@ import com.example.lancerpick.order.entity.OrderStatus;
 import com.example.lancerpick.order.entity.QOrder;
 import com.example.lancerpick.order.entity.QOrderSnapshot;
 import com.querydsl.core.BooleanBuilder;
+import com.querydsl.core.types.Predicate;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
@@ -69,6 +70,24 @@ public class OrderChatThreadQueries {
                 .on(counterpart(c.memberId()))
                 .where(where(c))
                 .fetchOne();
+    }
+
+    /**
+     * 상대방 메시지가 읽음 위치보다 뒤에 있는 대화방 수. 잠금 없는 조회이며 메시지 테이블은 읽지 않는다.
+     * 구매자·판매자 조건을 OR로 묶지 않고 나눠 세어 각각의 주문 인덱스를 쓰게 한다. 읽음 행이 없으면 0으로 본다.
+     */
+    public long unreadRooms(long member) {
+        return countUnread(o.buyerId.eq(member), member) + countUnread(o.sellerId.eq(member), member);
+    }
+
+    private long countUnread(Predicate side, long member) {
+        Long count = query.select(o.id.count())
+                .from(o)
+                .leftJoin(read)
+                .on(read.memberId.eq(member).and(read.orderId.eq(o.id)))
+                .where(side, o.chatSequence.gt(read.lastReadSequence.coalesce(0L)))
+                .fetchOne();
+        return count == null ? 0L : count;
     }
 
     public List<Row> find(Condition c, int size, long offset) {

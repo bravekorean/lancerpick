@@ -4,10 +4,11 @@ import com.example.lancerpick.chat.dto.ChatMessageResponse;
 import com.example.lancerpick.chat.dto.ChatMessagesResponse;
 import com.example.lancerpick.chat.dto.SendChatMessageRequest;
 import com.example.lancerpick.chat.entity.OrderChatMessage;
+import com.example.lancerpick.chat.entity.OrderChatRead;
 import com.example.lancerpick.chat.event.ChatMessageStored;
 import com.example.lancerpick.chat.repository.OrderChatMessageQueries;
 import com.example.lancerpick.chat.repository.OrderChatMessageRepository;
-import com.example.lancerpick.chat.repository.OrderChatReads;
+import com.example.lancerpick.chat.repository.OrderChatReadRepository;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
@@ -18,6 +19,7 @@ import com.example.lancerpick.order.entity.OrderStatus;
 import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Set;
@@ -42,7 +44,7 @@ public class OrderChatService {
     private final OrderCommandLocks locks;
     private final OrderChatMessageRepository messageRepository;
     private final OrderChatMessageQueries messageQueries;
-    private final OrderChatReads reads;
+    private final OrderChatReadRepository reads;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -116,10 +118,24 @@ public class OrderChatService {
         long sequence = order.nextChatSequence();
         var message = messageRepository.saveAndFlush(
                 OrderChatMessage.create(orderId, sequence, memberId, clientMessageId, content, occurredAt));
-        reads.advance(memberId, orderId, sequence, occurredAt);
+        recordSenderRead(order, memberId, sequence, occurredAt);
         eventPublisher.publishEvent(
                 new ChatMessageStored(ChatMessageResponse.from(message), order.getBuyerId(), order.getSellerId()));
         return new Sent(ChatMessageResponse.from(message), true);
+    }
+
+    /**
+     * 주문 배타 잠금 아래에서만 호출한다. 같은 주문의 전송은 직렬화되므로 읽음 행 생성이 겹치지 않는다.
+     * 양측 행이 없으면 만들고(상대방은 0부터), 보낸 사람의 위치를 이번 순번까지 올린다.
+     */
+    private void recordSenderRead(Order order, long senderId, long sequence, LocalDateTime at) {
+        long orderId = order.getId();
+        for (long participant : new long[] {order.getBuyerId(), order.getSellerId()}) {
+            if (!reads.existsById(new OrderChatRead.Key(participant, orderId))) {
+                reads.save(OrderChatRead.start(participant, orderId, participant == senderId ? sequence : 0L, at));
+            }
+        }
+        reads.advance(senderId, orderId, sequence, at);
     }
 
     private static boolean isParticipant(Order order, long memberId) {
