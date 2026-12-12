@@ -236,8 +236,9 @@ class OrderChatWebSocketIntegrationTests {
 
         assertThat(put(buyerTab, readPath(), Map.of("sequence", "1")).statusCode())
                 .isEqualTo(204);
-        // 같은 회원의 다른 기기만 받는다. 상대방의 배지는 내 읽음 처리로 바뀌지 않는다.
+        // 같은 회원의 모든 소켓(읽은 탭 포함)이 받는다. 상대방의 배지는 내 읽음 처리로 바뀌지 않는다.
         assertThat(nextLive(phone, 8_000)).contains("\"chats\":true");
+        assertThat(nextLive(tab, 8_000)).contains("\"chats\":true");
         assertThat(nextLive(sellerSocket, 400)).isNull();
 
         // 위치가 그대로인 재요청은 행을 바꾸지 않으므로 신호도 만들지 않는다.
