@@ -317,9 +317,27 @@ test('authorization rejection and connection limits never start automatic probes
       assert.equal(harness.pending().length, 0, `close ${code}`)
       harness.socket.retryWhenVisible()
       assert.equal(harness.pending().length, 0, `visible retry after ${code}`)
+      // 네트워크 복구(online 이벤트)도 숨은 탭·보이는 탭 모두 자동 재접속하지 않는다. 사용자가 다시 연결을 눌러야 한다.
+      harness.socket.retryWhenOnline()
+      assert.equal(harness.pending().length, 0, `online retry after ${code}`)
+      assert.equal(harness.clients.length, 1, `no new connection after ${code}`)
     } finally {
       harness.socket.stop()
     }
+  }
+})
+
+test('network recovery still reconnects after the eight automatic attempts are exhausted', async () => {
+  const harness = failingSocket()
+  try {
+    await exhaust(harness)
+    harness.socket.retryWhenOnline()
+    assert.equal(harness.states.at(-1), 'reconnecting')
+    harness.succeed()
+    await harness.runNext()
+    assert.equal(harness.states.at(-1), 'connected')
+  } finally {
+    harness.socket.stop()
   }
 })
 
