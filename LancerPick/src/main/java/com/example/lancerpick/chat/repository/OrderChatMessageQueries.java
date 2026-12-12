@@ -29,4 +29,15 @@ public class OrderChatMessageQueries {
         }
         return query.orderBy(message.sequence.desc()).limit(limit).fetch();
     }
+
+    /** 회원이 이 주문에서 마지막으로 보낸 메시지 순번. 보낸 적이 없으면 0. */
+    public long lastSentSequence(long orderId, long senderId) {
+        var message = QOrderChatMessage.orderChatMessage;
+        Long sequence = queryFactory
+                .select(message.sequence.max())
+                .from(message)
+                .where(message.orderId.eq(orderId), message.senderId.eq(senderId))
+                .fetchOne();
+        return sequence == null ? 0L : sequence;
+    }
 }

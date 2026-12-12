@@ -7,6 +7,7 @@ import com.example.lancerpick.chat.entity.OrderChatMessage;
 import com.example.lancerpick.chat.event.ChatMessageStored;
 import com.example.lancerpick.chat.repository.OrderChatMessageQueries;
 import com.example.lancerpick.chat.repository.OrderChatMessageRepository;
+import com.example.lancerpick.chat.repository.OrderChatReadRepository;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
 import com.example.lancerpick.common.text.TextNormalizer;
@@ -41,6 +42,8 @@ public class OrderChatService {
     private final OrderCommandLocks locks;
     private final OrderChatMessageRepository messageRepository;
     private final OrderChatMessageQueries messageQueries;
+    private final OrderChatReadRepository reads;
+    private final OrderChatReadRows readRows;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -80,7 +83,10 @@ public class OrderChatService {
                 canSend(order.getStatus()));
     }
 
-    /** 회원 공유 잠금 → 주문 배타 잠금. 순번 증가와 메시지를 한 트랜잭션에 저장하며 외부 전달은 하지 않는다. */
+    /**
+     * 회원 공유 잠금 → 주문 배타 잠금 → 보낸 사람의 읽음 행. 순번 증가·메시지·보낸 사람의 읽음 위치를 한 트랜잭션에 저장하며
+     * 외부 전달은 하지 않는다. 내 메시지 때문에 내 대화방이 안 읽음으로 세어지지 않게 한다.
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Sent send(long memberId, long orderId, SendChatMessageRequest request) {
         if (orderId < 1 || request == null || request.content() == null || request.clientMessageId() == null) {
@@ -111,6 +117,8 @@ public class OrderChatService {
         long sequence = order.nextChatSequence();
         var message = messageRepository.saveAndFlush(
                 OrderChatMessage.create(orderId, sequence, memberId, clientMessageId, content, occurredAt));
+        readRows.ensure(order, occurredAt);
+        reads.advance(memberId, orderId, sequence, occurredAt);
         eventPublisher.publishEvent(
                 new ChatMessageStored(ChatMessageResponse.from(message), order.getBuyerId(), order.getSellerId()));
         return new Sent(ChatMessageResponse.from(message), true);

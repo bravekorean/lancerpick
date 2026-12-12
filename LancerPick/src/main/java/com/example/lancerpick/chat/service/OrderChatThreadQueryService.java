@@ -50,7 +50,8 @@ public class OrderChatThreadQueryService {
                                         ? null
                                         : row.lastSenderId().toString(),
                                 at(row.lastAt()),
-                                at(row.activityAt())))
+                                at(row.activityAt()),
+                                row.hasUnread()))
                         .toList();
         return new PageResponse<>(items, page, size, count, PageResponse.totalPages(count, size));
     }

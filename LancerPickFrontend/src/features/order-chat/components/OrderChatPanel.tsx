@@ -77,16 +77,17 @@ function ChatConversation({ orderId, orderStatus, memberId, floating = false, ac
   const realtime = useChatRealtime(orderId, memberId, query.data?.pages[0]?.lastSequence)
   const messages = mergeChatMessages(query.data?.pages ?? [])
   const workspace = useChatWorkspace()
-  const latest = messages.at(-1)?.createdAt
-  const acknowledge = workspace?.acknowledge
+  // 실제로 불러와 화면에 표시한 마지막 메시지 순번(보낸 사람 무관). 보이는 동안에만 읽음 처리한다.
+  const latest = messages.at(-1)?.sequence
+  const markRead = workspace?.markRead
   useEffect(() => {
     const viewed = () => {
-      if (active && latest && !query.isError && document.visibilityState === 'visible') acknowledge?.(orderId, latest)
+      if (active && latest && !query.isError && document.visibilityState === 'visible') markRead?.(orderId, latest)
     }
     viewed()
     document.addEventListener('visibilitychange', viewed)
     return () => document.removeEventListener('visibilitychange', viewed)
-  }, [active, latest, orderId, acknowledge, query.isError])
+  }, [active, latest, orderId, markRead, query.isError])
   const canSend = Boolean(query.data?.pages[0]?.canSend) && chatStatusAllowsSend(orderStatus)
   const { content, setDraft, busy, uncertain, failure, length, send, refresh } = useChatSend({
     orderId,

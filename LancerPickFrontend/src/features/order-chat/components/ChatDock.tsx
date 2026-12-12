@@ -7,7 +7,6 @@ import { isUnauthorized } from '../../../shared/api/client'
 import { formatDateTime } from '../../../shared/lib/format'
 import { useOrder } from '../../orders/queries'
 import { orderStatusLabel } from '../../orders/status'
-import { useChatWorkspace } from '../workspace'
 import { useChatThreads } from '../queries'
 import type { ChatWorkspaceState } from './ChatWorkspaceProvider'
 import { OrderChatPanel } from './OrderChatPanel'
@@ -102,7 +101,6 @@ function ThreadList({
   selected: string | null
   onSelect: (id: string) => void
 }) {
-  const workspace = useChatWorkspace()
   const [draft, setDraft] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
@@ -169,9 +167,7 @@ function ThreadList({
                       onClick={() => onSelect(thread.orderId)}
                     >
                       <strong>
-                        {workspace?.newOrderIds.includes(thread.orderId) && (
-                          <span className={styles.newLabel}>새 메시지</span>
-                        )}
+                        {thread.hasUnread && <span className={styles.newLabel}>새 메시지</span>}
                         {thread.counterparty.displayName}{' '}
                         <small>
                           {thread.side === 'BUYER' ? '구매' : '판매'} · 주문 #{thread.orderId}

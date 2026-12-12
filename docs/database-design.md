@@ -23,8 +23,9 @@
 | V13(#167) | admin_action_logs: K6 관리자 재처리 요청·결과·멱등 키·대상별 진행 중 UNIQUE | 33 |
 | V14 | admin_action_logs 명령·대상 CHECK(`ck_admin_action_pair`)에 `TOPUP_RECOVERY_RECOVER_RESTART`·`BATCH_JOB_EXECUTION` 쌍 추가, 진행 중 UNIQUE 생성 열 `in_progress_key`를 명령별에서 대상별(`target_type:target_id`)로 변경(`uk_admin_action_in_progress` 재생성, 모두 한 `ALTER TABLE` 문). 신규 테이블/컬럼 없음, 기존 행은 생성 열 재계산만([중단 실행 정리](change-history.md#topup-recovery-interrupted-recover), DB 담당 검토 필요) | 33 |
 | V15(작업 브랜치, 미병합) | wallet_topups 관리자 충전 목록 정렬용 `ix_wallet_topups_created(created_at DESC,id DESC)`·`ix_wallet_topups_status_created(status,created_at DESC,id DESC)` 추가(한 `ALTER TABLE`, `ALGORITHM=INPLACE, LOCK=NONE`). 신규 테이블/컬럼·데이터 변경 없음([근거](change-history.md#topup-admin-list-indexes), DB 담당 검토 필요) | 33 |
+| V16(작업 브랜치, 미병합) | order_chat_reads: 회원·주문별 마지막 읽은 채팅 순번(PK `(member_id, order_id)`, 주문 FK 인덱스, `last_read_sequence >= 0`). 배포 시점까지의 대화는 양측 모두 `orders.chat_sequence`까지 읽은 것으로 채운다(2026-12-12 사용자 결정). 기존 테이블 변경 없음([안 읽은 대화방 수](features.md#communication-chat-unread), DB 담당 검토 필요) | 34 |
 
-V13 포함 업무 33개 + Batch 시스템 9개 = 42개이며 Flyway 이력 테이블은 제외한다(V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
+V16 포함 업무 34개 + Batch 시스템 9개 = 43개이며 Flyway 이력 테이블은 제외한다(V13~V15는 42개, V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
 
 ## 관계·제약·서비스 책임
 

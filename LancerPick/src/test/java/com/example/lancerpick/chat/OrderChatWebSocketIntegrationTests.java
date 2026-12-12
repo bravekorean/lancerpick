@@ -142,6 +142,7 @@ class OrderChatWebSocketIntegrationTests {
     void cleanup() {
         for (SocketClient socket : sockets) socket.socket.abort();
         for (HttpClient client : clients) client.close();
+        jdbc.update("DELETE FROM order_chat_reads WHERE order_id=?", orderId);
         jdbc.update("DELETE FROM order_chat_messages WHERE order_id=?", orderId);
         jdbc.update("DELETE FROM notifications WHERE order_id=?", orderId);
         jdbc.update("DELETE FROM outbox_events WHERE aggregate_type='ORDER' AND aggregate_id=?", orderId);

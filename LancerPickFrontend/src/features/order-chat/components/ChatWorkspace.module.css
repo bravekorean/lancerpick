@@ -266,15 +266,20 @@
   position: relative;
   display: flex;
 }
-.newDot {
+.unreadBadge {
   position: absolute;
-  top: -3px;
-  right: -5px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #111;
-  border: 2px solid white;
+  top: -7px;
+  left: 13px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--ink);
+  color: white;
+  font-size: 9px;
+  font-weight: 650;
 }
 .newLabel {
   display: inline-block;
