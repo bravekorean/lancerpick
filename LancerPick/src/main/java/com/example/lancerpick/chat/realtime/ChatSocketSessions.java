@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -196,8 +197,22 @@ public class ChatSocketSessions {
 
     @Scheduled(fixedDelayString = "${lancerpick.chat.session-check-ms:5000}")
     public void reapExpired() {
-        for (var connection : List.copyOf(connections.values()))
-            if (!valid(connection)) close(connection.socket.getId());
+        var snapshot = List.copyOf(connections.values());
+        if (snapshot.isEmpty()) return;
+        var memberIds = new HashSet<Long>();
+        for (var connection : snapshot) memberIds.add(connection.identity.memberId());
+        Map<Long, Long> versions;
+        try {
+            versions = authVersionLookup.currentAuthVersions(memberIds);
+        } catch (RuntimeException unavailable) {
+            versions = Map.of();
+        }
+        for (var connection : snapshot) {
+            var identity = connection.identity;
+            if (!validSession(connection)
+                    || !Long.valueOf(identity.authVersion()).equals(versions.get(identity.memberId())))
+                close(connection.socket.getId());
+        }
     }
 
     @PreDestroy
@@ -206,6 +221,19 @@ public class ChatSocketSessions {
     }
 
     private boolean valid(Connection connection) {
+        if (!validSession(connection)) return false;
+        var identity = connection.identity;
+        try {
+            return authVersionLookup
+                    .currentAuthVersion(identity.memberId())
+                    .filter(version -> version == identity.authVersion())
+                    .isPresent();
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    private boolean validSession(Connection connection) {
         try {
             if (!connection.socket.isOpen() || !connection.sessionId.equals(connection.session.getId())) return false;
             int interval = connection.session.getMaxInactiveInterval();
@@ -220,10 +248,7 @@ public class ChatSocketSessions {
                     || !member.memberId().equals(connection.identity.memberId())
                     || member.authVersion() == null
                     || member.authVersion() != connection.identity.authVersion()) return false;
-            return authVersionLookup
-                    .currentAuthVersion(member.memberId())
-                    .filter(version -> version == connection.identity.authVersion())
-                    .isPresent();
+            return true;
         } catch (RuntimeException unavailable) {
             return false;
         }

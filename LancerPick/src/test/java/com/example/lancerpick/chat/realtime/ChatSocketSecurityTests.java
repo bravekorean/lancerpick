@@ -16,6 +16,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.Message;
@@ -77,8 +78,9 @@ class ChatSocketSecurityTests {
 
     @Test
     void changedPasswordVersionClosesIdleSocketOnSweep() throws Exception {
-        when(versions.currentAuthVersion(7L)).thenReturn(Optional.of(1L));
+        when(versions.currentAuthVersions(Set.of(7L))).thenReturn(Map.of(7L, 1L));
         sessions.reapExpired();
+        verify(versions).currentAuthVersions(Set.of(7L));
         verify(socket).close(any());
         assertThat(sessions.allowOutbound("socket")).isFalse();
     }
@@ -91,7 +93,7 @@ class ChatSocketSecurityTests {
     }
 
     @Test
-    void onlyTwoPrivateSubscriptionsAndValidApplicationSendAreAllowed() {
+    void onlyRegisteredPrivateSubscriptionsAndValidApplicationSendAreAllowed() {
         connect();
         assertThat(guard.preSend(frame(StompCommand.SUBSCRIBE, "/user/queue/chat", "messages"), null))
                 .isNotNull();

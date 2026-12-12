@@ -3,13 +3,28 @@ package com.example.lancerpick.member.repository;
 import com.example.lancerpick.member.entity.Member;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface MemberRepository extends JpaRepository<Member, Long> {
+
+    interface AuthVersion {
+        Long getMemberId();
+
+        Long getVersion();
+    }
+
+    @Query("select m.id as memberId, m.authVersion as version from Member m where m.id in :memberIds"
+            + " and not exists (select 1 from MemberSanction s where s.memberId=m.id"
+            + " and s.kind=com.example.lancerpick.member.entity.SanctionKind.SECURITY_LOCK"
+            + " and s.revokedAt is null and s.startsAt<=:now and s.endsAt>:now)")
+    List<AuthVersion> findUnlockedAuthVersions(
+            @Param("memberIds") Set<Long> memberIds, @Param("now") LocalDateTime now);
 
     interface PasswordTiming {
         LocalDateTime getPasswordChangedAt();
