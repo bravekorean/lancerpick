@@ -5,9 +5,11 @@ import { chatKeys } from './queries'
 import { createChatRealtime } from './realtime'
 import { mergeChatMessages } from './messages'
 import type { ChatConnectionState, ChatMessagesPage } from './types'
+import { useLiveConnection } from '../live-updates/context'
 
 export function useChatRealtime(orderId: string, memberId: string, initialSequence?: string) {
   const client = useQueryClient()
+  const shared = useLiveConnection()?.socket
   const connection = useRef<ReturnType<typeof createChatRealtime> | null>(null)
   const [state, setState] = useState<ChatConnectionState>('connecting')
   const [generation, setGeneration] = useState(0)
@@ -18,7 +20,7 @@ export function useChatRealtime(orderId: string, memberId: string, initialSequen
     sequence.current = initialSequence
   }, [initialSequence])
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || !shared) return
     const transport = createChatRealtime({
       orderId,
       memberId,
@@ -47,17 +49,20 @@ export function useChatRealtime(orderId: string, memberId: string, initialSequen
           }
         })
       },
-    })
+    }, {}, shared)
     connection.current = transport
     transport.start()
     return () => {
       connection.current = null
       transport.stop()
     }
-  }, [client, orderId, memberId, enabled, generation])
+  }, [client, orderId, memberId, enabled, generation, shared])
   return {
     connection,
     state,
-    reconnect: () => setGeneration((value) => value + 1),
+    reconnect: () => {
+      shared?.reconnect()
+      setGeneration((value) => value + 1)
+    },
   }
 }

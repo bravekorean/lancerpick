@@ -153,16 +153,16 @@ test('access failures still hide cached order data', () => {
 })
 
 test('contract polling continues while the contract is not created and stops on auth failures', () => {
-  assert.equal(contractRefetchInterval(null), 3000)
-  assert.equal(contractRefetchInterval(apiError(404)), 3000)
-  assert.equal(contractRefetchInterval(apiError(502)), 3000)
-  assert.equal(contractRefetchInterval(apiError(401)), false)
-  assert.equal(contractRefetchInterval(apiError(403)), false)
+  assert.equal(contractRefetchInterval(null, 60_000), 60_000)
+  assert.equal(contractRefetchInterval(apiError(404), 15_000), 15_000)
+  assert.equal(contractRefetchInterval(apiError(502), 15_000), 15_000)
+  assert.equal(contractRefetchInterval(apiError(401), 15_000), false)
+  assert.equal(contractRefetchInterval(apiError(403), 15_000), false)
 })
 
 test('order polling is off while the chat dock is minimized', () => {
-  assert.equal(orderRefetchInterval(true), 3000)
-  assert.equal(orderRefetchInterval(false), false)
+  assert.equal(orderRefetchInterval(true, 60_000), 60_000)
+  assert.equal(orderRefetchInterval(false, 60_000), false)
 })
 
 test('terminal rejection, cancellation and unknown states never appear as a completed progress bar', () => {

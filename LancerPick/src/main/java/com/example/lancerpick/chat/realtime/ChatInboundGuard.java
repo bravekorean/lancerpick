@@ -14,7 +14,8 @@ import org.springframework.security.access.AccessDeniedException;
 @RequiredArgsConstructor
 public class ChatInboundGuard implements ChannelInterceptor {
     private final ChatSocketSessions sessions;
-    private static final Set<String> SUBSCRIPTIONS = Set.of("/user/queue/chat", "/user/queue/chat-errors");
+    static final Set<String> SUBSCRIPTIONS =
+            Set.of("/user/queue/chat", "/user/queue/chat-errors", "/user" + LiveUpdateDelivery.DESTINATION);
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {

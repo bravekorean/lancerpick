@@ -59,11 +59,19 @@ public class ChatWebSocketConfiguration implements WebSocketMessageBrokerConfigu
                 .setHeartbeatValue(new long[] {10000, 10000});
     }
 
-    @Bean
+    @Bean({"chatHeartbeatScheduler", "taskScheduler"})
     public ThreadPoolTaskScheduler chatHeartbeatScheduler() {
         var scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);
         scheduler.setThreadNamePrefix("chat-heartbeat-");
+        return scheduler;
+    }
+
+    @Bean
+    public ThreadPoolTaskScheduler liveUpdateScheduler() {
+        var scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(1);
+        scheduler.setThreadNamePrefix("live-update-");
         return scheduler;
     }
 

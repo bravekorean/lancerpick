@@ -108,7 +108,7 @@ public class ChatSocketSessions {
         var connection = connections.get(socketId);
         if (connection == null || subscriptionId == null || subscriptionId.length() > 100) throw denied();
         synchronized (connection) {
-            if (connection.subscriptions.size() >= 2
+            if (connection.subscriptions.size() >= ChatInboundGuard.SUBSCRIPTIONS.size()
                     || connection.subscriptions.containsKey(subscriptionId)
                     || connection.subscriptions.containsValue(destination)) throw denied();
             connection.subscriptions.put(subscriptionId, destination);
@@ -153,6 +153,14 @@ public class ChatSocketSessions {
         for (var connection : List.copyOf(connections.values())) {
             if (memberIds.contains(connection.identity.memberId()) && allowOutbound(connection.socket.getId()))
                 action.accept(connection.identity);
+        }
+    }
+
+    /** 발송 경로의 outbound 인터셉터가 세션을 검증하므로 그 전에 같은 DB 검사를 반복하지 않는다. */
+    void forSubscribers(Set<Long> memberIds, String destination, Consumer<ChatSocketIdentity> action) {
+        for (var connection : connections.values()) {
+            if (memberIds.contains(connection.identity.memberId())
+                    && connection.subscriptions.containsValue(destination)) action.accept(connection.identity);
         }
     }
 

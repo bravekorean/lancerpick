@@ -1,5 +1,6 @@
 package com.example.lancerpick.notification.service;
 
+import com.example.lancerpick.common.realtime.LiveChange;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.member.repository.MemberRepository;
 import com.example.lancerpick.notification.entity.Notification;
@@ -15,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,7 @@ public class OutboxDispatcher {
     private final JsonMapper mapper;
     private final Clock clock;
     private final TransactionTemplate tx;
+    private final ApplicationEventPublisher publisher;
 
     public OutboxDispatcher(
             OutboxEventRepository events,
@@ -49,13 +52,15 @@ public class OutboxDispatcher {
             MemberRepository members,
             JsonMapper mapper,
             Clock clock,
-            PlatformTransactionManager transactions) {
+            PlatformTransactionManager transactions,
+            ApplicationEventPublisher publisher) {
         this.events = events;
         this.notifications = notifications;
         this.orders = orders;
         this.members = members;
         this.mapper = mapper;
         this.clock = clock;
+        this.publisher = publisher;
         this.tx = new TransactionTemplate(transactions);
         tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -99,8 +104,10 @@ public class OutboxDispatcher {
         if (event == null || !event.isDue(at)) return false;
         for (Notification notification : toNotifications(event)) {
             if (!notifications.existsByRecipientIdAndEventIdAndType(
-                    notification.getRecipientId(), notification.getEventId(), notification.getType()))
+                    notification.getRecipientId(), notification.getEventId(), notification.getType())) {
                 notifications.save(notification);
+                publisher.publishEvent(LiveChange.notifications(notification.getRecipientId()));
+            }
         }
         event.complete(at);
         events.flush();
