@@ -5,18 +5,22 @@ import com.example.lancerpick.chat.repository.OrderChatReadRepository;
 import com.example.lancerpick.chat.repository.OrderChatThreadQueries;
 import com.example.lancerpick.common.exception.BusinessException;
 import com.example.lancerpick.common.exception.ErrorCode;
+import com.example.lancerpick.common.realtime.LiveChange;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.order.service.OrderCommandLocks;
 import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.HashSet;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 주문 대화 읽음 처리와 안 읽은 대화방 수. 주문·회원 잠금을 잡지 않아 메시지 전송·주문 상태 변경과 대기하지 않는다.
- * 나중에 실시간 푸시를 붙이면 개수가 바뀌는 지점은 메시지 저장({@code ChatMessageStored})과 {@link #markRead}이다.
+ * 개수가 바뀌는 지점은 메시지 저장({@code ChatMessageStored})과 {@link #markRead}이며, 둘 다 커밋 뒤 실시간 갱신 신호를 남긴다.
  */
 @Service
 @RequiredArgsConstructor
@@ -26,6 +30,7 @@ public class OrderChatReadService {
     private final OrderChatThreadQueries threads;
     private final OrderCommandLocks locks;
     private final OrderChatReadRows readRows;
+    private final ApplicationEventPublisher publisher;
     private final Clock clock;
 
     /**
@@ -45,16 +50,30 @@ public class OrderChatReadService {
         long effective = Math.min(sequence, order.getChatSequence());
         if (effective < 1) return;
         var at = UtcTimes.nowMicros(clock);
-        if (reads.advance(memberId, orderId, effective, at) > 0) return;
+        if (advance(memberId, orderId, effective, at)) {
+            publishChats(memberId);
+            return;
+        }
         var position = reads.findPosition(memberId, orderId);
         if (position.isPresent()) {
             // 이미 같거나 앞에 있으면 끝. 첫 UPDATE와 이 조회 사이에 전송이 행을 만들었다면 한 번 더 올린다.
-            if (position.get() < effective) reads.advance(memberId, orderId, effective, at);
+            if (position.get() < effective && advance(memberId, orderId, effective, at)) publishChats(memberId);
             return;
         }
         var locked = locks.lockParticipantOrder(memberId, orderId, OrderChatReadService::notFound);
-        readRows.ensure(locked, at);
-        reads.advance(memberId, orderId, effective, at);
+        // 복구로 상태가 바뀐 회원(행 생성으로 읽음이 된 양측 + 이어서 위치가 오른 본인)에게 한 번씩만 알린다.
+        var changed = new HashSet<>(readRows.ensure(locked, at));
+        if (advance(memberId, orderId, effective, at)) changed.add(memberId);
+        changed.forEach(this::publishChats);
+    }
+
+    private boolean advance(long memberId, long orderId, long sequence, LocalDateTime at) {
+        return reads.advance(memberId, orderId, sequence, at) > 0;
+    }
+
+    /** 커밋 뒤 그 회원의 모든 탭·기기에 배지 갱신 신호를 보낸다. 롤백되면 보내지 않는다(TransactionalEventListener). */
+    private void publishChats(long memberId) {
+        publisher.publishEvent(LiveChange.chats(memberId));
     }
 
     @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
