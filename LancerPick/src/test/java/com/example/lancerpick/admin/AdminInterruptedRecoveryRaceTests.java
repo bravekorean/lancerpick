@@ -46,7 +46,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
- * 중단 실행 정리 명령의 경쟁·실패 주입. Codex 검토에서 미검증으로 남은 항목을 재현한다.
+ * 중단 실행 정리 명령의 경쟁·실패 주입. 단위 검사로 확인하기 어려운 경쟁 상황을 재현한다.
  *
  * <ul>
  *   <li>재검사 뒤 실행이 갱신되면(버전·마지막 갱신 시각) recover가 덮어쓰지 않는다

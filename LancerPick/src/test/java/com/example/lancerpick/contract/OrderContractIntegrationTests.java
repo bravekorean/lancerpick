@@ -304,7 +304,7 @@ class OrderContractIntegrationTests {
         em.flush();
         em.clear();
         var order = orders.findById(orderId).orElseThrow();
-        // 선금 결제 경로(J4)가 아직 없어 엔티티 전이로 결제 후 상태를 만든다.
+        // 선금 결제 경로가 아직 없어 엔티티 전이로 결제 후 상태를 만든다.
         order.pay(LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
         orders.saveAndFlush(order);
         em.clear();

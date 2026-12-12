@@ -237,7 +237,7 @@ export function createMemberSocket(
       void connect()
     },
     retryWhenOnline() {
-      if (state === 'offline' && retryTimer === undefined) {
+      if (state === 'offline' && !limited && retryTimer === undefined) {
         cancelProbe()
         attempts = 0
         disconnected()

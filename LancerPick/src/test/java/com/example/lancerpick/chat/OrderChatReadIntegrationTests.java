@@ -15,6 +15,7 @@ import com.example.lancerpick.chat.service.OrderChatReadService;
 import com.example.lancerpick.chat.service.OrderChatService;
 import com.example.lancerpick.chat.service.OrderChatThreadQueryService;
 import com.example.lancerpick.common.exception.BusinessException;
+import com.example.lancerpick.common.realtime.LiveChange;
 import com.example.lancerpick.common.security.AuthenticatedMember;
 import com.example.lancerpick.member.entity.Member;
 import com.example.lancerpick.member.repository.MemberRepository;
@@ -41,12 +42,18 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** 커밋된 데이터로 읽음 위치의 단조 증가·보낸 사람 자동 읽음·안 읽은 대화방 수·동시 요청을 검사한다. */
 @IntegrationTest
 @AutoConfigureMockMvc
+@RecordApplicationEvents
 class OrderChatReadIntegrationTests {
+    @Autowired
+    ApplicationEvents events;
+
     @Autowired
     MemberRepository members;
 
@@ -315,6 +322,61 @@ class OrderChatReadIntegrationTests {
                     .isEqualTo(2);
             assertThat(hasUnread(seller, order)).as("아직 표시하지 않은 2번 메시지는 안 읽음").isTrue();
         }
+    }
+
+    /** 배지 갱신 신호를 받은 회원 목록(발행 순서대로). 같은 회원이 두 번 나오면 중복 발행이다. */
+    List<Long> chatSignals() {
+        var signals = events.stream(LiveChange.class)
+                .filter(LiveChange::chats)
+                .map(LiveChange::memberId)
+                .toList();
+        events.clear();
+        return signals;
+    }
+
+    @Test
+    void readSignalsOnlyWhenThePositionMovesAndSendingLeavesBadgeSignalsToTheMessageEvent() {
+        send(seller, first);
+        assertThat(chatSignals()).as("전송의 배지 신호는 ChatMessageStored가 맡는다").isEmpty();
+        reads.markRead(buyer, first, "1");
+        assertThat(chatSignals()).containsExactly(buyer);
+        reads.markRead(buyer, first, "1");
+        assertThat(chatSignals()).as("같은 순번 재요청").isEmpty();
+    }
+
+    @Test
+    void recoveringOwnLastMessageSignalsTheReaderOnceEvenThoughThePositionDidNotMove() {
+        send(buyer, first);
+        dropReadRows(first);
+        events.clear();
+        assertThat(reads.unreadCount(buyer).count()).isEqualTo(1);
+
+        reads.markRead(buyer, first, "1");
+        assertThat(readPosition(buyer, first)).isEqualTo(1L);
+        assertThat(reads.unreadCount(buyer).count()).isZero();
+        assertThat(chatSignals()).as("행 생성으로 읽음이 된 본인만. 상대방은 0부터라 안 읽음 그대로").containsExactly(buyer);
+        assertThat(reads.unreadCount(seller).count()).isEqualTo(1);
+
+        reads.markRead(buyer, first, "1");
+        assertThat(chatSignals()).as("복구 뒤 같은 순번 재요청").isEmpty();
+    }
+
+    @Test
+    void counterpartReadRecoveringBothRowsSignalsEveryMemberWhoseStateChangedOnce() {
+        send(seller, first);
+        send(buyer, first);
+        dropReadRows(first);
+        events.clear();
+        assertThat(reads.unreadCount(buyer).count()).isEqualTo(1);
+
+        reads.markRead(seller, first, "2");
+        assertThat(readPosition(seller, first)).isEqualTo(2L);
+        assertThat(readPosition(buyer, first)).isEqualTo(2L);
+        assertThat(chatSignals())
+                .as("판매자는 위치가 올라서, 구매자는 행 생성으로 읽음이 되어서. 각자 한 번")
+                .containsExactlyInAnyOrder(seller, buyer);
+        assertThat(reads.unreadCount(buyer).count()).isZero();
+        assertThat(reads.unreadCount(seller).count()).isZero();
     }
 
     @Test

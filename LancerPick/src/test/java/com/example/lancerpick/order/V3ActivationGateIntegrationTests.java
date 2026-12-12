@@ -58,7 +58,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * G1 활성화 게이트 추가 검사(docs/v3-activation-gate.md 3절). 실제 설정 {@code
+ * V3 활성화 게이트 추가 검사(docs/v3-activation-gate.md 3절). 실제 설정 {@code
  * lancerpick.order.full-funding-creation-enabled=true}로 신규 주문을 만들고, 실제 커밋·잠금·PDF로 검사한다. 48시간·7일
  * 경과는 납품·타이머 시각을 같은 폭으로 과거로 옮겨 재현한다(DB CHECK의 시각 관계 유지). 모든 검사 뒤 금액 불변식을 확인한다.
  */

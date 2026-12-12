@@ -7,7 +7,7 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * G1 금액 불변식(docs/v3-activation-gate.md 4절)을 지정한 주문에만 적용한다. 결제된 CONTRACT_V3 주문마다 결제액 = 미해결 보관액 +
+ * V3 금액 불변식(docs/v3-activation-gate.md 4절)을 지정한 주문에만 적용한다. 결제된 CONTRACT_V3 주문마다 결제액 = 미해결 보관액 +
  * 구매자 반환액 + 판매자 지급액 + 수수료이고, 보관 상태와 종료 기록·원장 소유자가 맞아야 한다. 보관금·원장·종료 기록 누락(NULL)도
  * 위반이다. 문서의 조회를 바꾸면 이 조회도 함께 고친다.
  */

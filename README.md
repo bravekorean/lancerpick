@@ -2,6 +2,8 @@
 
 프리랜서의 고정 가격 서비스를 주문하고, 결제부터 납품·구매 확정·정산까지 진행하는 4인 팀 프로젝트입니다.
 
+[현재 구현과 검증 범위](docs/project-progress.md#current-status) · [서비스 구조](docs/project-overview.md) · [주문·알림·채팅 실시간 갱신](docs/features.md#member-live-updates)
+
 **황준범 · 결제 · 적립금 지갑 · 환불 · 정산**
 
 결제 영역의 백엔드와 화면 연동을 맡았고, DB 스키마·Flyway 마이그레이션과 React 공통 API·캐시 구성에 기여했습니다.
