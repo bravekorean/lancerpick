@@ -78,7 +78,8 @@ function OrderDetail({ id }: { id: string }) {
     } catch (error) {
       // 사진 연결 실패는 서버가 전체를 되돌린 확정 결과다. 입력을 지우거나 잠그지 않고 표시된 사진만 다시 올리게 한다.
       if (error instanceof ApiError && error.code === 'MEDIA_UNAVAILABLE') {
-        setMessage(orderCommandFailureMessage(error))
+        // 주문 상태는 바뀌지 않았으므로 현재 상태에 묶어 상태가 바뀌면 안내를 감춘다.
+        if (query.data) setMessage({ status: query.data.status, text: orderCommandFailureMessage(error) })
         return false
       }
       setResets((value) => ({ ...value, failure: value.failure + 1 }))
