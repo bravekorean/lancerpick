@@ -1,6 +1,7 @@
 import type { PageResponse } from '../../shared/api/types'
 
 interface PublicReview {
+  photoIds: string[]
   id: string
   authorDisplayName: string
   rating: number
@@ -12,6 +13,7 @@ export interface Review extends PublicReview {
   orderId: string
 }
 export interface ReviewInput {
+  photoIds?: string[]
   rating: number
   content: string | null
 }

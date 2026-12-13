@@ -40,10 +40,16 @@ export const rejectOrder = (id: string, reason: string) =>
     method: 'POST',
     json: { reason },
   })
-export const deliverOrder = (id: string, description: string, resultUrl: string, expectedSequenceNo: 1 | 2) =>
+export const deliverOrder = (
+  id: string,
+  description: string,
+  resultUrl: string,
+  expectedSequenceNo: 1 | 2,
+  photoIds?: string[],
+) =>
   apiRequest<OrderDetail>(`${orderPath(id)}/deliveries`, {
     method: 'POST',
-    json: { description, resultUrl, expectedSequenceNo },
+    json: { description, resultUrl, expectedSequenceNo, photoIds },
   })
 export const requestOrderRevision = (id: string, deliveryId: string, reason: string) => {
   orderPath(deliveryId)

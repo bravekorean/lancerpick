@@ -6,6 +6,7 @@ import com.example.lancerpick.member.entity.QMember;
 import com.example.lancerpick.order.dto.OrderDetailResponse;
 import com.example.lancerpick.order.dto.OrderDetailResponse.*;
 import com.example.lancerpick.order.entity.*;
+import com.example.lancerpick.order.media.OrderMediaLinker;
 import com.example.lancerpick.payment.entity.QPayment;
 import com.example.lancerpick.review.entity.QReview;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -16,10 +17,12 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class OrderDetailQueries {
+    private final OrderMediaLinker linker;
     private final JPAQueryFactory query;
     private final EntityManager em;
 
-    public OrderDetailQueries(EntityManager em) {
+    public OrderDetailQueries(EntityManager em, OrderMediaLinker linker) {
+        this.linker = linker;
         this.em = em;
         query = new JPAQueryFactory(em);
     }
@@ -58,20 +61,21 @@ public class OrderDetailQueries {
         var vendor = row.get(seller);
         if (snap == null) throw new BusinessException(ErrorCode.DATA_INTEGRITY_ERROR, "주문 조건 기록을 확인해야 합니다.");
         var d = QDelivery.delivery;
-        var deliveries =
-                query
-                        .selectFrom(d)
-                        .where(d.orderId.eq(orderId))
-                        .orderBy(d.sequenceNo.asc(), d.id.asc())
-                        .fetch()
-                        .stream()
-                        .map(v -> new OrderDetailResponse.Delivery(
-                                id(v.getId()),
-                                v.getSequenceNo(),
-                                v.getDescription(),
-                                v.getResultUrl(),
-                                at(v.getSubmittedAt())))
-                        .toList();
+        var deliveryRows = query.selectFrom(d)
+                .where(d.orderId.eq(orderId))
+                .orderBy(d.sequenceNo.asc(), d.id.asc())
+                .fetch();
+        var photos =
+                linker.deliveryPhotos(deliveryRows.stream().map(v -> v.getId()).toList());
+        var deliveries = deliveryRows.stream()
+                .map(v -> new OrderDetailResponse.Delivery(
+                        id(v.getId()),
+                        v.getSequenceNo(),
+                        v.getDescription(),
+                        v.getResultUrl(),
+                        at(v.getSubmittedAt()),
+                        photos.getOrDefault(v.getId(), List.of())))
+                .toList();
         var revision = row.get(r);
         OrderDetailResponse.RevisionRequest revisionResponse = revision == null
                 ? null
@@ -133,7 +137,8 @@ public class OrderDetailQueries {
                         buyer.getDisplayName(),
                         review.getRating(),
                         review.getContent(),
-                        at(review.getCreatedAt()));
+                        at(review.getCreatedAt()),
+                        linker.reviewPhotos(List.of(review.getId())).getOrDefault(review.getId(), List.of()));
         var revisionDue = revision == null ? null : revision.getDueAt();
         var due = order.getPaidAt() == null ? null : revisionDue != null ? revisionDue : order.getDueAt();
         return new OrderDetailResponse(
@@ -152,6 +157,7 @@ public class OrderDetailQueries {
                 order.getPriceAmount(),
                 order.getDurationDaysSnapshot(),
                 snap.getRequirements(),
+                linker.requestPhotos(orderId),
                 at(order.getCreatedAt()),
                 at(order.getAcceptedAt()),
                 at(order.getBuyerConfirmedTermsAt()),

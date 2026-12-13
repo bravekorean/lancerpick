@@ -84,7 +84,7 @@ class OrderAllowedActionsTests {
         var revision = new RevisionRequest("1", "2", "reason", null, null);
         assertThat(OrderAllowedActions.actions("LEGACY_V1", "AWAITING_CONFIRMATION", true, revision, List.of(), null))
                 .containsExactlyInAnyOrder("REQUEST_CANCELLATION", "CONFIRM");
-        var review = new Review("1", "2", "buyer", 5, null, null);
+        var review = new Review("1", "2", "buyer", 5, null, null, java.util.List.of());
         assertThat(OrderAllowedActions.actions("LEGACY_V1", "COMPLETED", true, null, List.of(), review))
                 .isEmpty();
     }

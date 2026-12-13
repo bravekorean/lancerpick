@@ -1,3 +1,4 @@
+import { PhotoGrid } from '../../orders/components/PhotoPicker'
 import { formatWon, formatDateTime } from '../../../shared/lib/format'
 import { orderDeadlineView } from '../deadlines'
 import type { OrderDetail } from '../types'
@@ -26,6 +27,7 @@ export function OrderDeliveries({ order }: { order: OrderDetail }) {
                 </span>
               </div>
               <p className={styles.text}>{delivery.description}</p>
+              <PhotoGrid ids={delivery.photoIds} />
               {/^https:\/\//i.test(delivery.resultUrl) && (
                 <a className={styles.outlineLink} href={delivery.resultUrl} target="_blank" rel="noopener noreferrer">
                   결과물 확인 ↗
@@ -63,7 +65,10 @@ export function OrderConditions({ order }: { order: OrderDetail }) {
         </div>
         <div>
           <dt>제출한 요구사항</dt>
-          <dd>{order.requirements}</dd>
+          <dd>
+            {order.requirements}
+            <PhotoGrid ids={order.requestPhotoIds} />
+          </dd>
         </div>
         <div>
           <dt>거래 규칙</dt>

@@ -1,3 +1,4 @@
+import { PhotoGrid } from '../../orders/components/PhotoPicker'
 import { useRef, useState } from 'react'
 import { BackLink } from '../../../shared/components/BackLink'
 import { useQueryClient } from '@tanstack/react-query'
@@ -291,6 +292,7 @@ function OrderDetail({ id }: { id: string }) {
                   {order.review.authorDisplayName} · 별점 {order.review.rating} / 5
                 </p>
                 <p className={styles.meta}>{formatDateTime(order.review.createdAt)}</p>
+                <PhotoGrid ids={order.review.photoIds} />
                 {order.review.content && <p className={styles.text}>{order.review.content}</p>}
               </section>
             )}

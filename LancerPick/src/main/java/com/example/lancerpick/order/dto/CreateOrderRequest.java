@@ -22,7 +22,14 @@ public record CreateOrderRequest(
         String requirements,
 
         @NotBlank @JsonDeserialize(using = StrictJson.StringValue.class)
-        String requestKey) {
+        String requestKey,
+
+        @JsonDeserialize(contentUsing = StrictJson.StringValue.class)
+        java.util.List<String> photoIds) {
+    public CreateOrderRequest(String productId, Long expectedProductVersion, String requirements, String requestKey) {
+        this(productId, expectedProductVersion, requirements, requestKey, null);
+    }
+
     public Long productIdAsLong() {
         if (productId == null || !productId.matches("[0-9]+")) {
             throw invalidProductId();

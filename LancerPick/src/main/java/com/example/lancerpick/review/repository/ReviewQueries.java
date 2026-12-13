@@ -2,6 +2,7 @@ package com.example.lancerpick.review.repository;
 
 import com.example.lancerpick.member.entity.QMember;
 import com.example.lancerpick.order.entity.QOrder;
+import com.example.lancerpick.order.media.OrderMediaLinker;
 import com.example.lancerpick.product.entity.QProduct;
 import com.example.lancerpick.review.dto.PublicReviewResponse;
 import com.example.lancerpick.review.entity.QReview;
@@ -16,13 +17,15 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class ReviewQueries {
+    private final OrderMediaLinker linker;
     private final JPAQueryFactory query;
     private static final QReview r = QReview.review;
     private static final QOrder o = QOrder.order;
     private static final QMember m = QMember.member;
     private static final QProduct p = QProduct.product;
 
-    public ReviewQueries(EntityManager em) {
+    public ReviewQueries(EntityManager em, OrderMediaLinker linker) {
+        this.linker = linker;
         query = new JPAQueryFactory(em);
     }
 
@@ -45,13 +48,19 @@ public class ReviewQueries {
         if (rating != null) {
             list.where(r.rating.eq(rating));
         }
-        return list.orderBy(r.createdAt.desc(), r.id.desc()).limit(size).offset(offset).fetch().stream()
+        var rows = list.orderBy(r.createdAt.desc(), r.id.desc())
+                .limit(size)
+                .offset(offset)
+                .fetch();
+        var photos = linker.reviewPhotos(rows.stream().map(row -> row.get(r.id)).toList());
+        return rows.stream()
                 .map(row -> new PublicReviewResponse(
                         row.get(r.id).toString(),
                         row.get(m.displayName),
                         row.get(r.rating),
                         row.get(r.content),
-                        row.get(r.createdAt).atOffset(ZoneOffset.UTC)))
+                        row.get(r.createdAt).atOffset(ZoneOffset.UTC),
+                        photos.getOrDefault(row.get(r.id), List.of())))
                 .toList();
     }
 

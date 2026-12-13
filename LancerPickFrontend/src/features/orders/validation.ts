@@ -1,3 +1,4 @@
+import { isPhotoId, photoLimits } from './orderMedia.ts'
 import { normalizeText, codePointLength } from '../../shared/lib/text.ts'
 import type { CreateOrderInput } from './types'
 
@@ -16,7 +17,16 @@ export function prepareOrderInput(input: CreateOrderInput): CreateOrderInput {
     throw new Error('요구사항은 1~5,000자로 입력해 주세요.')
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(input.requestKey))
     throw new Error('주문 요청 키를 확인해 주세요.')
+  if (
+    input.photoIds !== undefined &&
+    (!Array.isArray(input.photoIds) ||
+      input.photoIds.length > photoLimits.REQUEST ||
+      new Set(input.photoIds).size !== input.photoIds.length ||
+      input.photoIds.some((id) => !isPhotoId(id)))
+  )
+    throw new Error('구매 요청 사진을 확인해 주세요.')
   return {
+    ...(input.photoIds ? { photoIds: input.photoIds } : {}),
     productId: input.productId,
     expectedProductVersion: input.expectedProductVersion,
     requirements,

@@ -22,7 +22,7 @@ public class ProductMediaWebConfiguration {
             ConcurrencySlots productMediaUploadSlots, SecurityErrorWriter errors) {
         var registration = new FilterRegistrationBean<>(new ProductMediaUploadLimitFilter(
                 productMediaUploadSlots, errors, ProductMediaPolicy.REQUEST_MAX_BYTES));
-        registration.addUrlPatterns(ProductMediaUploadLimitFilter.PATH);
+        registration.addUrlPatterns(ProductMediaUploadLimitFilter.PATH, "/api/orders/*", "/api/order-media");
         // Spring Security 필터 체인(Boot 기본 등록 순서 -100) 바로 뒤. DispatcherServlet보다 앞이라 멀티파트 파싱 전이다.
         registration.setOrder(SECURITY_FILTER_ORDER + 1);
         return registration;

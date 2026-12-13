@@ -6,6 +6,9 @@ import com.example.lancerpick.common.text.TextNormalizer;
 import com.example.lancerpick.common.time.UtcTimes;
 import com.example.lancerpick.common.web.PageResponse;
 import com.example.lancerpick.order.entity.OrderStatus;
+import com.example.lancerpick.order.media.OrderMediaIds;
+import com.example.lancerpick.order.media.OrderMediaLinker;
+import com.example.lancerpick.order.media.OrderMediaPurpose;
 import com.example.lancerpick.order.repository.OrderRepository;
 import com.example.lancerpick.review.dto.*;
 import com.example.lancerpick.review.entity.Review;
@@ -25,11 +28,13 @@ public class ReviewService {
     private final OrderRepository orders;
     private final ReviewRepository reviews;
     private final ReviewQueries queries;
+    private final OrderMediaLinker linker;
     private final Clock clock;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReviewResponse write(long memberId, String id, ReviewRequest request) {
         long orderId = parseId(id);
+        var ids = OrderMediaIds.parse(request.photoIds(), OrderMediaPurpose.REVIEW);
         if (request.rating() == null || request.rating() < 1 || request.rating() > 5) throw invalid();
         String content = request.content() == null ? null : TextNormalizer.normalize(request.content());
         if (content != null && (content.isEmpty() || content.codePointCount(0, content.length()) > 2000)) {
@@ -51,13 +56,15 @@ public class ReviewService {
         }
         var now = UtcTimes.nowMicros(clock);
         var review = reviews.saveAndFlush(Review.create(orderId, request.rating(), content, now));
+        linker.linkReview(orderId, memberId, review.getId(), ids, now);
         return new ReviewResponse(
                 review.getId().toString(),
                 idOf(orderId),
                 actor.getDisplayName(),
                 review.getRating(),
                 review.getContent(),
-                now.atOffset(ZoneOffset.UTC));
+                now.atOffset(ZoneOffset.UTC),
+                ids);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

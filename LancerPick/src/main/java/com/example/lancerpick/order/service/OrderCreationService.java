@@ -10,6 +10,9 @@ import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.order.entity.OrderHistory;
 import com.example.lancerpick.order.entity.OrderSnapshot;
 import com.example.lancerpick.order.entity.OrderTradeTerms;
+import com.example.lancerpick.order.media.OrderMediaIds;
+import com.example.lancerpick.order.media.OrderMediaLinker;
+import com.example.lancerpick.order.media.OrderMediaPurpose;
 import com.example.lancerpick.order.repository.OrderCreationQueries;
 import com.example.lancerpick.order.repository.OrderHistoryRepository;
 import com.example.lancerpick.order.repository.OrderRepository;
@@ -27,6 +30,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Service
 @RequiredArgsConstructor
 public class OrderCreationService {
+    private final OrderMediaLinker media;
     private final OrderCreationQueries source;
     private final OrderRepository orders;
     private final OrderSnapshotRepository snapshots;
@@ -71,6 +75,7 @@ public class OrderCreationService {
             return new Result(order.getId(), false);
         }
         // 같은 요청 키 재전송은 이미 만든 주문을 돌려준다(위). 새 주문만 회원 잠금 뒤 제재를 검사한다.
+        var photos = OrderMediaIds.parse(request.photoIds(), OrderMediaPurpose.REQUEST);
         restrictions.requireBuyerCanOrder(buyerId);
         if (sellerIdForLock != null) restrictions.requireSellerCanReceiveOrder(sellerIdForLock);
 
@@ -107,6 +112,7 @@ public class OrderCreationService {
                 product.durationDays(),
                 now,
                 policy));
+        media.linkRequest(order.getId(), buyerId, photos, now);
         if (policy == TradePolicyVersion.CONTRACT_V3) {
             tradeTerms.saveAndFlush(OrderTradeTerms.fullFunding(order.getId()));
         } else if (policy == TradePolicyVersion.CONTRACT_V2) {

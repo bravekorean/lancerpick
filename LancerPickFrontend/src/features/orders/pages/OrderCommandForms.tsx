@@ -1,3 +1,5 @@
+import { usePhotos } from '../../orders/usePhotos'
+import { PhotoPicker } from '../components/PhotoPicker'
 import { useState } from 'react'
 import { formatWon } from '../../../shared/lib/format'
 import { normalizeText, codePointLength, normalizedLength } from '../../../shared/lib/text'
@@ -32,16 +34,21 @@ function deliverySequence(order: OrderDetail): 1 | 2 | null {
 
 export function DeliveryForm({ orderId, order, disabled, run }: FormProps) {
   const [description, setDescription] = useState('')
+  const photos = usePhotos()
   const [resultUrl, setResultUrl] = useState('')
   const sequence = deliverySequence(order)
   const descriptionLength = textLength(description)
   const cleanUrl = normalizeText(resultUrl)
   const valid =
-    descriptionLength > 0 && descriptionLength <= 5000 && cleanUrl.length > 0 && codePointLength(cleanUrl) <= 2048
+    !photos.pending &&
+    descriptionLength > 0 &&
+    descriptionLength <= 5000 &&
+    cleanUrl.length > 0 &&
+    codePointLength(cleanUrl) <= 2048
   if (!order.allowedActions.includes('DELIVER') || sequence === null) return null
   function submit() {
     if (disabled || !order.allowedActions.includes('DELIVER') || !valid || sequence === null) return
-    void run(() => deliverOrder(orderId, description, resultUrl, sequence))
+    void run(() => deliverOrder(orderId, description, resultUrl, sequence, photos.ids))
   }
   return (
     <fieldset disabled={disabled}>
@@ -56,6 +63,7 @@ export function DeliveryForm({ orderId, order, disabled, run }: FormProps) {
         <input type="url" value={resultUrl} onChange={(e) => setResultUrl(e.target.value)} />
       </label>
       <p>구매자가 열 수 있는 링크를 입력해 주세요. 제출 후 해당 회차를 덮어쓸 수 없어요.</p>
+      <PhotoPicker targetId={orderId} purpose="DELIVERY" photos={photos} disabled={disabled} />
       <button disabled={!valid} onClick={submit}>
         {sequence}차 납품 제출
       </button>

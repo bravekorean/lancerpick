@@ -15,6 +15,7 @@ public record OrderDetailResponse(
         long priceAmount,
         int durationDays,
         String requirements,
+        List<String> requestPhotoIds,
         OffsetDateTime createdAt,
         OffsetDateTime acceptedAt,
         OffsetDateTime buyerConfirmedTermsAt,
@@ -45,6 +46,7 @@ public record OrderDetailResponse(
                 priceAmount,
                 durationDays,
                 requirements,
+                requestPhotoIds,
                 createdAt,
                 acceptedAt,
                 buyerConfirmedTermsAt,
@@ -74,7 +76,12 @@ public record OrderDetailResponse(
             long productVersion) {}
 
     public record Delivery(
-            String id, int sequenceNo, String description, String resultUrl, OffsetDateTime submittedAt) {}
+            String id,
+            int sequenceNo,
+            String description,
+            String resultUrl,
+            OffsetDateTime submittedAt,
+            List<String> photoIds) {}
 
     public record RevisionRequest(
             String id, String deliveryId, String reason, OffsetDateTime requestedAt, OffsetDateTime dueAt) {}
@@ -108,5 +115,6 @@ public record OrderDetailResponse(
             String authorDisplayName,
             int rating,
             String content,
-            OffsetDateTime createdAt) {}
+            OffsetDateTime createdAt,
+            List<String> photoIds) {}
 }
