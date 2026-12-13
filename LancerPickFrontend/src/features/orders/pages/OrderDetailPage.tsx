@@ -1,4 +1,5 @@
 import { PhotoGrid } from '../../orders/components/PhotoPicker'
+import { usePhotos } from '../usePhotos'
 import { useRef, useState } from 'react'
 import { BackLink } from '../../../shared/components/BackLink'
 import { useQueryClient } from '@tanstack/react-query'
@@ -55,6 +56,7 @@ function OrderDetail({ id }: { id: string }) {
   // 기존 입력 초기화 경계를 유지하고 탭 전환으로 폼을 폐기하지 않는다.
   const [resets, setResets] = useState({ success: 0, failure: 0, refresh: 0 })
   const lock = useRef(false)
+  const deliveryPhotos = usePhotos()
   // 사용자가 누른 재확인만 폼을 잠근다. 3초 주기 조회는 입력·포커스를 건드리지 않는다.
   const [refreshing, setRefreshing] = useState(false)
 
@@ -70,6 +72,11 @@ function OrderDetail({ id }: { id: string }) {
       setResets((value) => ({ ...value, success: value.success + 1 }))
       return true
     } catch (error) {
+      // 사진 연결 실패는 서버가 전체를 되돌린 확정 결과다. 입력을 지우거나 잠그지 않고 표시된 사진만 다시 올리게 한다.
+      if (error instanceof ApiError && error.code === 'MEDIA_UNAVAILABLE') {
+        setMessage(orderCommandFailureMessage(error))
+        return false
+      }
       setResets((value) => ({ ...value, failure: value.failure + 1 }))
       setFailure(orderCommandFailureMessage(error))
       return false
@@ -262,7 +269,7 @@ function OrderDetail({ id }: { id: string }) {
             {hasPrimaryAction && (
               <section className={`${styles.card} ${styles.commands}`} aria-label="거래 처리">
                 <h2>거래 처리</h2>
-                <DeliveryForm key={`deliver-${resets.success}-${resets.failure}`} {...forms} />
+                <DeliveryForm key={`deliver-${resets.success}-${resets.failure}`} {...forms} photos={deliveryPhotos} />
                 <RevisionForm key={`revision-${resets.success}`} {...forms} />
                 <AcceptForm {...forms} />
                 <PayForm key={`pay-${resets.success}-${resets.refresh}`} {...forms} />
@@ -286,8 +293,8 @@ function OrderDetail({ id }: { id: string }) {
                   {order.review.authorDisplayName} · 별점 {order.review.rating} / 5
                 </p>
                 <p className={styles.meta}>{formatDateTime(order.review.createdAt)}</p>
-                <PhotoGrid ids={order.review.photoIds} />
                 {order.review.content && <p className={styles.text}>{order.review.content}</p>}
+                <PhotoGrid ids={order.review.photoIds} />
               </section>
             )}
             <details

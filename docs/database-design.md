@@ -629,8 +629,8 @@ created_at
 #### 구매 요청·납품·후기 사진 / order_media (V18)
 
 - 공개 UUID인 public_id는 고유하며 저장소 키는 `order-media/{public_id}`다. 주문과 업로더, 목적(REQUEST, DELIVERY, REVIEW), MIME 유형, 파일 크기, SHA-256, 생성·갱신 시각을 기록한다.
-- UPLOADING → TEMP → ATTACHED 순서로 진행한다. ATTACHED만 display_order가 있다. REQUEST는 연결되기 전까지만 order_id가 NULL이고 delivery_id와 review_id는 항상 NULL이다. 나머지 목적은 order_id가 필수이며 연결되면 목적에 맞는 delivery_id 또는 review_id를 가진다. 각각 order_id와 묶은 복합 외래 키가 다른 주문에 연결되는 것을 차단한다. reviews에는 이를 위해 uk_reviews_id_order를 추가한다.
-- 회원 행 배타 잠금으로 미제출 한도를 확인한다. 주문·회원 외래 키 인덱스에서 status를 분리해 삭제 확정 시 상위 행을 다시 잠그지 않도록 한다. 주문당 사진 수는 제한되며 회원 단위 미제출 건수는 (purpose, uploader_member_id, status)로 조회한다. 제출과 삭제는 TEMP 조건으로 갱신하며 먼저 바꾼 요청만 성공한다. 미제출 파일 삭제 시 DELETING으로 전환하고 실패 횟수와 마지막 실패 시각을 기록한다.
+- UPLOADING → TEMP → ATTACHED 순서로 진행한다. ATTACHED만 display_order가 있다. REQUEST는 업로드 때 고른 상품(product_id, FK)을 기록하고 그 상품의 주문에만 연결된다. 연결되기 전까지만 order_id가 NULL이고 delivery_id와 review_id는 항상 NULL이다. 나머지 목적은 product_id가 NULL이다. 나머지 목적은 order_id가 필수이며 연결되면 목적에 맞는 delivery_id 또는 review_id를 가진다. 각각 order_id와 묶은 복합 외래 키가 다른 주문에 연결되는 것을 차단한다. reviews에는 이를 위해 uk_reviews_id_order를 추가한다.
+- 회원 행 배타 잠금으로 미제출 한도를 확인한다. 주문·회원 외래 키 인덱스에서 status를 분리해 삭제 확정 시 상위 행을 다시 잠그지 않도록 한다. 주문당 사진 수는 제한되며 회원 단위 미제출 건수는 (purpose, uploader_member_id, status)로 조회한다. 제출과 삭제는 TEMP 조건으로 갱신하며 먼저 바꾼 요청만 성공한다. 청소는 기한이 지난 행(TEMP 24시간, 미연결 REQUEST TEMP 2시간, UPLOADING 1시간)을 한 행씩 따로 커밋해 DELETING으로 확정한다(여러 장 연결과 잠금 순서가 엇갈리지 않게). 미제출 파일 삭제 시 DELETING으로 전환하고 실패 횟수와 마지막 실패 시각을 기록한다.
 
 #### 트랜잭션·동시성 기준 / 상품 수정과 주문 생성
 

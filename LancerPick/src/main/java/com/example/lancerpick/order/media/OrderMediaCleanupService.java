@@ -30,7 +30,7 @@ public class OrderMediaCleanupService {
         int failed = 0;
         var pending = transactions.deleting(batchSize);
         if (pending.size() < batchSize) {
-            transactions.claimExpired(batchSize - pending.size());
+            for (long id : transactions.expiredCandidates(batchSize - pending.size())) transactions.claimExpired(id);
             pending = transactions.deleting(batchSize);
         }
         for (var row : pending) {

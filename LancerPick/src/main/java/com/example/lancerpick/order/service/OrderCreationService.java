@@ -112,7 +112,7 @@ public class OrderCreationService {
                 product.durationDays(),
                 now,
                 policy));
-        media.linkRequest(order.getId(), buyerId, photos, now);
+        media.linkRequest(order.getId(), buyerId, product.id(), photos, now);
         if (policy == TradePolicyVersion.CONTRACT_V3) {
             tradeTerms.saveAndFlush(OrderTradeTerms.fullFunding(order.getId()));
         } else if (policy == TradePolicyVersion.CONTRACT_V2) {
