@@ -8,6 +8,7 @@ import com.example.lancerpick.member.entity.MemberRole;
 import com.example.lancerpick.member.service.MemberSanctionQuery;
 import com.example.lancerpick.order.entity.Order;
 import com.example.lancerpick.order.entity.OrderStatus;
+import com.example.lancerpick.product.entity.Product;
 import com.example.lancerpick.review.repository.ReviewRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -22,7 +23,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 납품·후기 사진의 짧은 DB 트랜잭션. 저장소 입출력은 이 트랜잭션 밖에서 한다. 상태 변경은 모두 "현재 상태가 맞을 때만" 바꾸는 조건부
+ * 구매 요청·납품·후기 사진의 짧은 DB 트랜잭션. 저장소 입출력은 이 트랜잭션 밖에서 한다. 상태 변경은 모두 "현재 상태가 맞을 때만" 바꾸는 조건부
  * UPDATE이며 바뀐 행 수로 성공 여부를 판단한다.
  */
 @Service
@@ -34,32 +35,44 @@ public class OrderMediaTransactions {
     private final ReviewRepository reviews;
 
     /**
-     * 업로드 행을 UPLOADING으로 먼저 만든다. 회원 행 배타 잠금 아래에서 주문·목적별 미제출 한도를 세므로 같은 회원의 동시 업로드가 한도를 넘지 않는다.
+     * 업로드 행을 UPLOADING으로 먼저 만든다. 회원 행 배타 잠금 아래에서 구매 요청은 회원별, 납품·후기는 주문·목적별 미제출 한도를 세므로 같은 회원의 동시 업로드가 한도를 넘지 않는다.
      * 주문은 잠그지 않고 읽기만 한다. 상태는 납품·후기 제출 때 주문 잠금 아래에서 다시 확인되므로, 그사이 상태가 바뀌면 제출이 거절되고 사진은
      * TEMP로 남았다가 청소된다.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public String reserve(
-            long memberId, long orderId, OrderMediaPurpose purpose, String contentType, long size, byte[] sha256) {
+            long memberId, long targetId, OrderMediaPurpose purpose, String contentType, long size, byte[] sha256) {
         if (em.find(Member.class, memberId, LockModeType.PESSIMISTIC_WRITE) == null)
             throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
         if (sanctions.restriction(memberId).securityLocked())
             throw new BusinessException(ErrorCode.MEMBER_LOCKED, "보안 잠금 중인 계정입니다.");
-        Order order = em.find(Order.class, orderId);
-        // 당사자가 아니면 주문 존재 여부를 드러내지 않는다.
-        if (order == null
-                || (!order.getBuyerId().equals(memberId) && !order.getSellerId().equals(memberId)))
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다.");
-        requireUploadable(order, memberId, purpose);
-        long pending = em.createQuery(
-                        "select count(m) from OrderMedia m where m.orderId = :order and m.purpose = :purpose"
-                                + " and m.uploaderMemberId = :uploader and m.status in :statuses",
+        boolean request = purpose == OrderMediaPurpose.REQUEST;
+        Long orderId = request ? null : targetId;
+        if (request) {
+            var product = em.find(Product.class, targetId);
+            if (product == null || product.isHidden() || !"ON_SALE".equals(product.getSaleStatus()))
+                throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "상품을 찾을 수 없습니다.");
+            if (product.getSellerId().equals(memberId))
+                throw new BusinessException(ErrorCode.SELF_PURCHASE_NOT_ALLOWED, "자신의 상품은 주문할 수 없습니다.");
+        } else {
+            Order order = em.find(Order.class, orderId);
+            // 당사자가 아니면 주문 존재 여부를 드러내지 않는다.
+            if (order == null
+                    || (!order.getBuyerId().equals(memberId)
+                            && !order.getSellerId().equals(memberId)))
+                throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문을 찾을 수 없습니다.");
+            requireUploadable(order, memberId, purpose);
+        }
+        var pendingQuery = em.createQuery(
+                        "select count(m) from OrderMedia m where m.purpose = :purpose"
+                                + " and m.uploaderMemberId = :uploader and m.status in :statuses"
+                                + (request ? "" : " and m.orderId = :order"),
                         Long.class)
-                .setParameter("order", orderId)
                 .setParameter("purpose", purpose)
                 .setParameter("uploader", memberId)
-                .setParameter("statuses", List.of(OrderMediaStatus.UPLOADING, OrderMediaStatus.TEMP))
-                .getSingleResult();
+                .setParameter("statuses", List.of(OrderMediaStatus.UPLOADING, OrderMediaStatus.TEMP));
+        if (!request) pendingQuery.setParameter("order", orderId);
+        long pending = pendingQuery.getSingleResult();
         if (pending >= OrderMediaPolicy.maxPending(purpose))
             throw new BusinessException(
                     ErrorCode.MEDIA_QUOTA_EXCEEDED, "아직 제출하지 않은 사진이 너무 많아요. 필요 없는 사진을 지운 뒤 다시 올려 주세요.");
@@ -105,7 +118,7 @@ public class OrderMediaTransactions {
                         "select new com.example.lancerpick.order.media.OrderMediaViewRow("
                                 + "m.publicId, m.orderId, m.uploaderMemberId, m.purpose, m.status, o.buyerId,"
                                 + " o.sellerId, p.hidden, p.saleStatus, m.contentType, m.fileSize)"
-                                + " from OrderMedia m join Order o on o.id = m.orderId"
+                                + " from OrderMedia m left join Order o on o.id = m.orderId"
                                 + " left join Product p on p.id = o.productId where m.publicId = :id",
                         OrderMediaViewRow.class)
                 .setParameter("id", publicId)

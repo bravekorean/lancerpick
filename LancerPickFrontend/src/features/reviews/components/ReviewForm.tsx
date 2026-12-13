@@ -92,7 +92,7 @@ export function ReviewForm({ orderId, productId }: { orderId: string; productId:
           <textarea value={content} disabled={busy || blocked} onChange={(event) => setContent(event.target.value)} />
         </label>
         <span>{length} / 2,000자</span>
-        <PhotoPicker orderId={orderId} purpose="REVIEW" photos={photos} disabled={busy || blocked} />
+        <PhotoPicker targetId={orderId} purpose="REVIEW" photos={photos} disabled={busy || blocked} />
         <button disabled={busy || blocked || photos.pending || length > 2000} type="submit">
           {busy ? '처리 중…' : '후기 등록'}
         </button>

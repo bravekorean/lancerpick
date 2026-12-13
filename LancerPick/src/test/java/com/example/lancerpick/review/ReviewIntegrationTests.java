@@ -62,7 +62,9 @@ class ReviewIntegrationTests {
             long member, String purpose) throws Exception {
         var bytes = new java.io.ByteArrayOutputStream();
         javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(3, 3, 1), "png", bytes);
-        var builder = multipart("/api/orders/{id}/media", order);
+        var builder =
+                purpose.equals("REQUEST") ? multipart("/api/order-media") : multipart("/api/orders/{id}/media", order);
+        if (purpose.equals("REQUEST")) builder.param("productId", "" + product);
         builder.file(
                 new org.springframework.mock.web.MockMultipartFile("file", "a.png", "image/png", bytes.toByteArray()));
         builder.param("purpose", purpose).with(authentication(auth(member))).with(req -> {
@@ -242,6 +244,113 @@ class ReviewIntegrationTests {
         }
     }
 
+    CreateOrderRequest request(String key, List<String> photos) {
+        return new CreateOrderRequest("" + product, 0L, "참고 사진", key, photos);
+    }
+
+    @Test
+    void requestPhotosAttachOnceAndStayPrivate() throws Exception {
+        mvc.perform(upload(seller, "REQUEST").with(csrf().asHeader())).andExpect(status().isConflict());
+        jdbc.update("UPDATE products SET is_hidden=1 WHERE id=?", product);
+        mvc.perform(upload(buyer, "REQUEST").with(csrf().asHeader())).andExpect(status().isNotFound());
+        jdbc.update("UPDATE products SET is_hidden=0 WHERE id=?", product);
+        String a = photo(buyer, "REQUEST"), b = photo(buyer, "REQUEST");
+        mvc.perform(get(PHOTO + a).with(authentication(auth(buyer)))).andExpect(status().isOk());
+        mvc.perform(get(PHOTO + a).with(authentication(auth(seller)))).andExpect(status().isNotFound());
+        mvc.perform(get(PHOTO + a).with(authentication(auth(stranger)))).andExpect(status().isNotFound());
+        String key = UUID.randomUUID().toString();
+        long created = creation.create(buyer, request(key, List.of(b, a))).orderId();
+        orderIds.add(created);
+        assertThat(creation.create(buyer, request(key, List.of(a))).orderId()).isEqualTo(created);
+        for (long participant : List.of(buyer, seller)) {
+            mvc.perform(get(PHOTO + a).with(authentication(auth(participant)))).andExpect(status().isOk());
+            mvc.perform(get("/api/orders/" + created).with(authentication(auth(participant))))
+                    .andExpect(jsonPath("$.requestPhotoIds[0]").value(b))
+                    .andExpect(jsonPath("$.requestPhotoIds[1]").value(a));
+        }
+        mvc.perform(get(PHOTO + a)).andExpect(status().isNotFound());
+        mvc.perform(get(PHOTO + a).with(authentication(auth(stranger)))).andExpect(status().isNotFound());
+        jdbc.update("UPDATE members SET role='ADMIN' WHERE id=?", stranger);
+        mvc.perform(get(PHOTO + a).with(authentication(auth(stranger)))).andExpect(status().isOk());
+        assertThatThrownBy(
+                        () -> creation.create(buyer, request(UUID.randomUUID().toString(), List.of(a))))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void unavailableReferenceRollsBackOrderAndAllLinks() throws Exception {
+        complete(order);
+        String first = photo(buyer, "REQUEST"),
+                foreign = photo(stranger, "REQUEST"),
+                deleting = photo(buyer, "REQUEST"),
+                review = photo(buyer, "REVIEW");
+        jdbc.update("UPDATE order_media SET status='DELETING' WHERE public_id=?", deleting);
+        assertThatThrownBy(() -> jdbc.update("UPDATE order_media SET order_id=NULL WHERE public_id=?", review))
+                .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        for (String invalid : List.of(foreign, deleting, review, first)) {
+            String key = UUID.randomUUID().toString();
+            assertThatThrownBy(() -> creation.create(buyer, request(key, List.of(first, invalid))))
+                    .isInstanceOf(BusinessException.class);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE buyer_id=?", Long.class, buyer))
+                    .isEqualTo(1L);
+            assertThat(jdbc.queryForObject("SELECT status FROM order_media WHERE public_id=?", String.class, first))
+                    .isEqualTo("TEMP");
+        }
+    }
+
+    @Test
+    void requestQuotaDeletionAndExpiry() throws Exception {
+        String first = photo(buyer, "REQUEST");
+        for (int i = 1; i < 10; i++) photo(buyer, "REQUEST");
+        mvc.perform(upload(buyer, "REQUEST").with(csrf().asHeader())).andExpect(status().isConflict());
+        mvc.perform(delete(PHOTO + first).with(authentication(auth(buyer))).with(csrf()))
+                .andExpect(status().isNoContent());
+        String last = photo(buyer, "REQUEST");
+        jdbc.update(
+                "UPDATE order_media SET created_at=created_at-INTERVAL 2 DAY,updated_at=updated_at-INTERVAL 2 DAY WHERE public_id=?",
+                last);
+        mediaCleanup.cleanup(50);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM order_media WHERE public_id=?", Long.class, last))
+                .isZero();
+    }
+
+    @Test
+    void requestPhotoHttpContract() throws Exception {
+        mvc.perform(upload(buyer, "REQUEST").with(csrf())).andExpect(status().isForbidden());
+        String id = photo(buyer, "REQUEST");
+        String key = UUID.randomUUID().toString();
+        for (var ids : List.of(List.of(id, id), List.of(1), List.of(id, id, id, id, id, id))) {
+            var payload = Map.of(
+                    "productId",
+                    "" + product,
+                    "expectedProductVersion",
+                    0,
+                    "requestKey",
+                    key,
+                    "requirements",
+                    "참고 사진",
+                    "photoIds",
+                    ids);
+            mvc.perform(post("/api/orders")
+                            .with(authentication(auth(buyer)))
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(payload)))
+                    .andExpect(status().isBadRequest());
+        }
+        var result = mvc.perform(post("/api/orders")
+                        .with(authentication(auth(buyer)))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(request(key, List.of(id)))))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse();
+        var body = json.readTree(result.getContentAsString());
+        orderIds.add(Long.parseLong(body.get("id").asString()));
+        assertThat(body.get("requestPhotoIds").get(0).asString()).isEqualTo(id);
+    }
+
     @BeforeEach
     void setup() {
         buyer = member();
@@ -279,6 +388,17 @@ class ReviewIntegrationTests {
 
     @AfterEach
     void cleanup() throws Exception {
+        for (String id : jdbc.queryForList(
+                "SELECT public_id FROM order_media WHERE order_id IS NULL AND uploader_member_id IN (?,?,?)",
+                String.class,
+                buyer,
+                seller,
+                stranger)) storage.delete("order-media/" + id);
+        jdbc.update(
+                "DELETE FROM order_media WHERE order_id IS NULL AND uploader_member_id IN (?,?,?)",
+                buyer,
+                seller,
+                stranger);
         for (long id : orderIds) {
             for (String idValue :
                     jdbc.queryForList("SELECT public_id FROM order_media WHERE order_id=?", String.class, id))

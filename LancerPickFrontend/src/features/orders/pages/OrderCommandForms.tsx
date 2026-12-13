@@ -63,7 +63,7 @@ export function DeliveryForm({ orderId, order, disabled, run }: FormProps) {
         <input type="url" value={resultUrl} onChange={(e) => setResultUrl(e.target.value)} />
       </label>
       <p>구매자가 열 수 있는 링크를 입력해 주세요. 제출 후 해당 회차를 덮어쓸 수 없어요.</p>
-      <PhotoPicker orderId={orderId} purpose="DELIVERY" photos={photos} disabled={disabled} />
+      <PhotoPicker targetId={orderId} purpose="DELIVERY" photos={photos} disabled={disabled} />
       <button disabled={!valid} onClick={submit}>
         {sequence}차 납품 제출
       </button>

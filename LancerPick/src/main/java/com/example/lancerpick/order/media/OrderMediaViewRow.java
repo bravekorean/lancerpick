@@ -3,12 +3,12 @@ package com.example.lancerpick.order.media;
 /** 조회 권한 판단에 필요한 값. productHidden·productSaleStatus는 주문 상품이 없으면 null. */
 public record OrderMediaViewRow(
         String publicId,
-        long orderId,
+        Long orderId,
         long uploaderMemberId,
         OrderMediaPurpose purpose,
         OrderMediaStatus status,
-        long buyerId,
-        long sellerId,
+        Long buyerId,
+        Long sellerId,
         Boolean productHidden,
         String productSaleStatus,
         String contentType,
@@ -22,7 +22,7 @@ public record OrderMediaViewRow(
     }
 
     public boolean isParticipant(long memberId) {
-        return memberId == buyerId || memberId == sellerId;
+        return Long.valueOf(memberId).equals(buyerId) || Long.valueOf(memberId).equals(sellerId);
     }
 
     public String storageKey() {

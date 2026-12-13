@@ -33,6 +33,7 @@ public class ProductMediaUploadLimitFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return !"POST".equals(request.getMethod())
                 || !(PATH.equals(request.getRequestURI())
+                        || "/api/order-media".equals(request.getRequestURI())
                         || request.getRequestURI().matches("^/api/orders/[^/]+/media$"));
     }
 

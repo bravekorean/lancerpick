@@ -1,3 +1,5 @@
+import { saveOrderAttempt, readOrderAttempt } from '../src/features/orders/attempt.ts'
+import { prepareOrderInput } from '../src/features/orders/validation.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { uploadPhoto, deletePhoto, photoUrl } from '../src/features/orders/orderMedia.ts'
@@ -20,7 +22,7 @@ test('납품·후기 업로드와 삭제는 CSRF 헤더를 사용한다', async 
     assert.equal(init.body.get('file').name, 'x.png')
     return Response.json({ id, size: 1, contentType: 'image/png' }, { status: 201 })
   })
-  for (const purpose of ['DELIVERY', 'REVIEW']) {
+  for (const purpose of ['DELIVERY', 'REVIEW', 'REQUEST']) {
     const photo = await uploadPhoto('42', purpose, new Blob(['x']), 'x.png')
     assert.equal(photo.id, id)
   }
@@ -28,6 +30,18 @@ test('납품·후기 업로드와 삭제는 CSRF 헤더를 사용한다', async 
   assert.deepEqual(calls, [
     '/api/orders/42/media?purpose=DELIVERY',
     '/api/orders/42/media?purpose=REVIEW',
+    '/api/order-media?purpose=REQUEST&productId=42',
     '/api/order-media/' + id,
   ])
+})
+
+test('구매 요청 재확인 시 사진 순서를 유지하고 잘못된 저장값은 거절한다', () => {
+  const input = { productId: '42', expectedProductVersion: 0, requirements: '요청', requestKey: id, photoIds: [id] }
+  assert.deepEqual(prepareOrderInput(input), input)
+  const values = new Map()
+  const storage = { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) }
+  saveOrderAttempt(storage, '7', input)
+  assert.deepEqual(readOrderAttempt(storage, '7', '42'), input)
+  assert.throws(() => prepareOrderInput({ ...input, photoIds: [id, id] }))
+  assert.throws(() => prepareOrderInput({ ...input, photoIds: ['bad'] }))
 })

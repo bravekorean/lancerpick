@@ -35,9 +35,24 @@ public class OrderMediaController {
             @PathVariable long orderId,
             @RequestParam("purpose") OrderMediaPurpose purpose,
             @RequestPart("file") MultipartFile file) {
+        if (purpose == OrderMediaPurpose.REQUEST)
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "납품 또는 후기 사진만 올릴 수 있습니다.");
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
                 .body(uploads.upload(current.require(auth), orderId, purpose, file));
+    }
+
+    @PostMapping(value = "/order-media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<OrderMediaUploadService.Uploaded> requestPhoto(
+            Authentication auth,
+            @RequestParam long productId,
+            @RequestParam OrderMediaPurpose purpose,
+            @RequestPart("file") MultipartFile file) {
+        if (purpose != OrderMediaPurpose.REQUEST)
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "구매 요청 사진만 올릴 수 있습니다.");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .cacheControl(CacheControl.noStore())
+                .body(uploads.upload(current.require(auth), productId, purpose, file));
     }
 
     @GetMapping("/order-media/{mediaId}")

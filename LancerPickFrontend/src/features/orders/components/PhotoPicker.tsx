@@ -16,8 +16,8 @@ export function PhotoGrid({ ids = [] }: { ids?: string[] }) {
     </div>
   )
 }
-type Props = { orderId: string; purpose: Purpose; disabled: boolean; photos: ReturnType<typeof usePhotos> }
-export function PhotoPicker({ orderId, purpose, disabled, photos }: Props) {
+type Props = { targetId: string; purpose: Purpose; disabled: boolean; photos: ReturnType<typeof usePhotos> }
+export function PhotoPicker({ targetId, purpose, disabled, photos }: Props) {
   const { items, setItems, busy, setBusy } = photos
   const limit = photoLimits[purpose]
   const input = useRef<HTMLInputElement>(null)
@@ -31,7 +31,7 @@ export function PhotoPicker({ orderId, purpose, disabled, photos }: Props) {
       setItems([...next])
       try {
         const { blob, name } = await prepareImage(file)
-        const { id } = await uploadPhoto(orderId, purpose, blob, name)
+        const { id } = await uploadPhoto(targetId, purpose, blob, name)
         next[index] = { file, id }
       } catch (e) {
         next[index] = { file, error: e instanceof Error ? e.message : '업로드 실패' }

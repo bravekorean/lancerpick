@@ -1846,7 +1846,7 @@ TOSS_SECRET_KEY=CHANGE_ME
 
 ### 처리 순서·동시성 (메시지 큐 없음)
 
-1. 업로드 슬롯(판매글·납품·후기가 서버 전체 4개 공유, `PRODUCT_MEDIA_UPLOAD_SLOTS`): `ProductMediaUploadLimitFilter`가 Spring Security 체인 바로 뒤, DispatcherServlet(멀티파트 파싱) 앞에서 잡는다. 범위는 멀티파트 수신(임시 디스크)부터 검사·저장소 업로드·DB 기록까지 전체다. 본문을 읽기 전에 Content-Length 없음 411, 21MB 초과 413, 슬롯 없음 409 RESOURCE_BUSY(대기 없음). 로그인·CSRF 실패는 보안 체인에서 끝나 슬롯을 쓰지 않는다. 멀티파트 요청의 CSRF 토큰은 헤더에서만 읽는다(`HeaderOnlyMultipartCsrfTokenRequestHandler`, 본문 파라미터를 찾느라 슬롯 밖에서 파싱하지 않게).
+1. 업로드 슬롯(판매글·구매 요청·납품·후기가 서버 전체 4개 공유, `PRODUCT_MEDIA_UPLOAD_SLOTS`): `ProductMediaUploadLimitFilter`가 Spring Security 체인 바로 뒤, DispatcherServlet(멀티파트 파싱) 앞에서 잡는다. 범위는 멀티파트 수신(임시 디스크)부터 검사·저장소 업로드·DB 기록까지 전체다. 본문을 읽기 전에 Content-Length 없음 411, 21MB 초과 413, 슬롯 없음 409 RESOURCE_BUSY(대기 없음). 로그인·CSRF 실패는 보안 체인에서 끝나 슬롯을 쓰지 않는다. 멀티파트 요청의 CSRF 토큰은 헤더에서만 읽는다(`HeaderOnlyMultipartCsrfTokenRequestHandler`, 본문 파라미터를 찾느라 슬롯 밖에서 파싱하지 않게).
 2. 검사: 임시 파일로 옮겨 매직 바이트·사진 헤더 크기(전체 디코딩 없음)·SHA-256을 확인한다.
 3. 짧은 트랜잭션: 회원 행 잠금, 미연결 한도 확인, `UPLOADING` 행 저장.
 4. 트랜잭션 밖: 저장소 업로드. 실패하면 종류(S3 오류 응답·연결 끊김·타임아웃, 로컬 이동 실패)와 관계없이 행을 UPLOADING으로 남기고 503 `FILE_STORAGE_UNAVAILABLE`. SDK 재시도의 마지막 응답이 오류(503 SlowDown 등)여도 앞선 시도가 저장됐을 수 있어 저장 여부를 단정하지 않는다. 1시간 뒤 청소가 객체(있다면)와 행을 함께 지운다. S3 클라이언트는 호출 하나(재시도 포함)를 2분(`apiCallTimeout`) 안에 끝내므로 청소 시점에 늦게 끝나는 PUT이 남지 않는다(2026-12-12 Codex 2차 검증 반영).
@@ -1854,10 +1854,11 @@ TOSS_SECRET_KEY=CHANGE_ME
 
 행을 먼저 만들므로 저장소에 행 없는 파일이 남지 않고, 저장소 목록을 뒤지는 고아 파일 검사가 필요 없다.
 
+- 구매 요청 사진은 회원 잠금 아래 미제출 한도를 확인하고 주문 생성 시 구매자 본인의 미연결 TEMP만 조건부 UPDATE로 연결한다.
 - 납품·후기 사진은 판매글과 같은 검사·저장 절차를 거친다. 주문 잠금 아래 제출과 사진 연결을 한 트랜잭션으로 처리한다. 미제출 TEMP는 24시간, UPLOADING은 1시간이 지나면 매시간 최대 50건씩 정리한다. DELETING 재시도를 우선하며 저장소 삭제는 트랜잭션 밖에서 수행한다.
 - 첨부 다운로드 슬롯(8개, `PRODUCT_MEDIA_DOWNLOAD_SLOTS`): `AttachmentStreamer`가 요청 스레드에서 동기로 8KB씩 복사한다. 슬롯은 복사가 끝나거나 클라이언트 연결이 끊기거나 저장소 오류가 날 때까지 유지되고 finally에서 반환된다.
 - 청소(`ProductMediaCleanupConfiguration`, 1시간마다 50개): 먼저 이전 실행의 DELETING 행을 다시 처리하고, 남은 몫만큼 24시간 지난 TEMP·DETACHED와 1시간 지난 UPLOADING을 조건부 UPDATE로 DELETING 확정한다. 그다음 저장소 삭제 → 행 삭제. 저장소 삭제가 실패하면 `delete_attempts`만 늘리고 다음 실행에서 다시 시도한다(10회 이상이면 경고 로그). 행 삭제가 실패해도 다음 실행에서 저장소 삭제가 "없음=성공"으로 끝나고 행을 지운다.
-- nginx: `/api/product-media`와 `/api/orders/{id}/media`에만 `client_max_body_size 21m`. 요청 버퍼링(기본 on)으로 느린 업로드가 백엔드 슬롯을 오래 잡지 않는다.
+- nginx: `/api/product-media`, `/api/order-media`, `/api/orders/{id}/media`에만 `client_max_body_size 21m`. 요청 버퍼링(기본 on)으로 느린 업로드가 백엔드 슬롯을 오래 잡지 않는다.
 
 ### 운영 S3 준비 (배포 전 수동 작업, 확인 필요)
 

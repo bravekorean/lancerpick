@@ -1,3 +1,5 @@
+import { PhotoGrid, PhotoPicker } from '../components/PhotoPicker'
+import { usePhotos } from '../usePhotos'
 import { loginPath } from '../../auth/session'
 import { BackLink } from '../../../shared/components/BackLink'
 import { useOrderEntryMember } from '../queries'
@@ -70,6 +72,7 @@ export function OrderCreatePage() {
 
 function OrderForm({ member, product, checking }: { member: Member; product: ProductDetail; checking: boolean }) {
   const navigate = useNavigate()
+  const photos = usePhotos()
   const [requirements, setRequirements] = useState('')
   const [restored] = useState(() => {
     try {
@@ -93,7 +96,7 @@ function OrderForm({ member, product, checking }: { member: Member; product: Pro
   const active = useMountedRef()
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (inFlight.current || checking || blocked || belowMinimum) return
+    if (photos.pending || inFlight.current || checking || blocked || belowMinimum) return
     let input: CreateOrderInput
     try {
       input =
@@ -102,6 +105,7 @@ function OrderForm({ member, product, checking }: { member: Member; product: Pro
           productId: product.id,
           expectedProductVersion: product.version,
           requirements,
+          photoIds: photos.ids,
           requestKey: crypto.randomUUID(),
         })
     } catch (cause) {
@@ -127,6 +131,20 @@ function OrderForm({ member, product, checking }: { member: Member; product: Pro
       navigate(`/orders/${order.id}`, { replace: true })
     } catch (cause) {
       if (cause instanceof ApiError && [400, 401, 403, 404, 409].includes(cause.status)) {
+        if (cause.status === 409 && cause.code === 'MEDIA_UNAVAILABLE') {
+          // 주문 전체가 롤백된 경우에만 재확인 잠금을 풀어 사진을 교체한다.
+          try {
+            clearOrderAttempt(sessionStorage, member.id, input.productId)
+            setAttempt(null)
+            setRequirements(input.requirements)
+            setError('사진을 다시 올려 주세요.')
+          } catch {
+            setBlocked(true)
+            setRejected(true)
+            setError('저장된 요청을 정리하지 못했어요. 주문 내역을 확인해 주세요.')
+          }
+          return
+        }
         setBlocked(true)
         setRejected(isDefinitiveOrderRejection(cause.status, cause.code))
         setError(`${cause.message} 상품과 주문 내역을 다시 확인해 주세요.`)
@@ -160,6 +178,16 @@ function OrderForm({ member, product, checking }: { member: Member; product: Pro
         disabled={pending || !!attempt || checking || blocked || belowMinimum}
         rows={8}
       />
+      {attempt ? (
+        <PhotoGrid ids={attempt.photoIds} />
+      ) : (
+        <PhotoPicker
+          targetId={product.id}
+          purpose="REQUEST"
+          photos={photos}
+          disabled={pending || checking || blocked || belowMinimum}
+        />
+      )}
       <p>판매자 수락 후 거래 조건을 확인하고 결제해요. 지금은 주문 요청만 보내요.</p>
       {minimumNotice && <p>{minimumNotice}</p>}
       {restored.failed && <p role="alert">저장된 요청을 읽지 못했어요. 새 주문 전 내 주문 내역을 확인해 주세요.</p>}
@@ -186,7 +214,7 @@ function OrderForm({ member, product, checking }: { member: Member; product: Pro
         </p>
       )}
       <div className={styles.actions}>
-        <Button type="submit" disabled={pending || checking || blocked || belowMinimum}>
+        <Button type="submit" disabled={photos.pending || pending || checking || blocked || belowMinimum}>
           {pending ? '주문 확인 중…' : attempt ? '같은 요청으로 재확인' : '주문 요청 보내기'}
         </Button>
         <Link to="/orders?side=BUYER">내 주문 확인</Link>

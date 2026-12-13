@@ -65,7 +65,10 @@ export function OrderConditions({ order }: { order: OrderDetail }) {
         </div>
         <div>
           <dt>제출한 요구사항</dt>
-          <dd>{order.requirements}</dd>
+          <dd>
+            {order.requirements}
+            <PhotoGrid ids={order.requestPhotoIds} />
+          </dd>
         </div>
         <div>
           <dt>거래 규칙</dt>

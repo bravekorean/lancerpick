@@ -6,7 +6,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * 납품·후기 사진 메타데이터. 상태 변경은 {@link OrderMediaTransactions}·{@link OrderMediaLinker}의 조건부 UPDATE로만 한다(엔티티
+ * 구매 요청·납품·후기 사진 메타데이터. 상태 변경은 {@link OrderMediaTransactions}·{@link OrderMediaLinker}의 조건부 UPDATE로만 한다(엔티티
  * 필드를 바꿔 저장하지 않는다).
  */
 @lombok.Getter
@@ -72,7 +72,7 @@ public class OrderMedia {
 
     static OrderMedia uploading(
             String publicId,
-            long orderId,
+            Long orderId,
             long uploaderMemberId,
             OrderMediaPurpose purpose,
             String contentType,

@@ -18,6 +18,7 @@ export interface OrderDetail {
   status: string
   priceAmount: number
   requirements: string
+  requestPhotoIds: string[]
   buyer: { id: string; displayName: string }
   seller: { id: string; displayName: string }
   productSnapshot: {
@@ -88,6 +89,7 @@ export interface CancellationResult {
 }
 
 export interface CreateOrderInput {
+  photoIds?: string[]
   productId: string
   expectedProductVersion: number
   requirements: string

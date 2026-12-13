@@ -157,6 +157,7 @@ public class OrderDetailQueries {
                 order.getPriceAmount(),
                 order.getDurationDaysSnapshot(),
                 snap.getRequirements(),
+                linker.requestPhotos(orderId),
                 at(order.getCreatedAt()),
                 at(order.getAcceptedAt()),
                 at(order.getBuyerConfirmedTermsAt()),
