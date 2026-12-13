@@ -60,6 +60,6 @@ public class OrderMediaCleanupService {
                         failure.getClass().getSimpleName());
             return false;
         }
-        return transactions.remove(row.id());
+        return transactions.remove(row.publicId());
     }
 }

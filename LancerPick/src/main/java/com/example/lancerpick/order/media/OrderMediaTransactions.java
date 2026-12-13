@@ -209,11 +209,11 @@ public class OrderMediaTransactions {
         return claimed;
     }
 
-    /** 저장소 삭제가 끝난 DELETING 행을 지운다. */
+    /** 저장소 삭제가 끝난 DELETING 행을 지운다. 연결 UPDATE와 같은 public_id 고유 인덱스부터 잠가 PK와의 잠금 순서 역전을 피한다. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public boolean remove(long id) {
-        return em.createQuery("delete from OrderMedia m where m.id = :id and m.status = :deleting")
-                        .setParameter("id", id)
+    public boolean remove(String publicId) {
+        return em.createQuery("delete from OrderMedia m where m.publicId = :id and m.status = :deleting")
+                        .setParameter("id", publicId)
                         .setParameter("deleting", OrderMediaStatus.DELETING)
                         .executeUpdate()
                 == 1;

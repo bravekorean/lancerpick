@@ -188,7 +188,7 @@ class ReviewIntegrationTests {
         mvc.perform(upload(seller, "DELIVERY").with(csrf().asHeader())).andExpect(status().isConflict());
     }
 
-    @Test
+    @RepeatedTest(10)
     void concurrentDeleteAndSubmitHaveExactlyOneWinner() throws Exception {
         complete(order);
         String id = photo(buyer, "REVIEW");
