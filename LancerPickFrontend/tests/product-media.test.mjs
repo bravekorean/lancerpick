@@ -56,7 +56,7 @@ test('urls reject anything but server ids', () => {
   assert.equal(media.attachmentUrl('12', a), `/api/products/12/attachments/${a}`)
 })
 
-test('detail page shows inline photo and downloadable attachments', () => {
+test('detail page shows inline photo and attachments only when enabled', () => {
   const id = '42'
   const client = new QueryClient()
   client.setQueryData(['products', 'detail', id], {
@@ -93,10 +93,17 @@ test('detail page shows inline photo and downloadable attachments', () => {
       ),
     )
     assert.match(html, new RegExp(`/api/product-media/${a}`))
-    assert.match(html, /첨부 파일/)
-    assert.match(html, new RegExp(`href="/api/products/42/attachments/${b}"`))
-    assert.match(html, /견적서 &lt;최종&gt;\.pdf/)
-    assert.match(html, /2\.3MB/)
+    if (media.productAttachmentsEnabled) {
+      assert.match(html, /첨부 파일/)
+      assert.match(html, new RegExp(`href="/api/products/42/attachments/${b}"`))
+      assert.match(html, /견적서 &lt;최종&gt;\.pdf/)
+      assert.match(html, /2\.3MB/)
+    } else {
+      // 첨부 화면을 숨긴 동안은 서버가 첨부를 내려줘도 목록을 그리지 않는다.
+      assert.doesNotMatch(html, /첨부 파일/)
+      assert.doesNotMatch(html, /\/attachments\//)
+      assert.doesNotMatch(html, /견적서/)
+    }
   } finally {
     client.clear()
   }

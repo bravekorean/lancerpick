@@ -32,6 +32,7 @@ import {
   imageIds,
   insertImageToken,
   mediaLimits,
+  productAttachmentsEnabled,
   prepareImage,
   uploadProductMedia,
   type ProductAttachment,
@@ -261,7 +262,9 @@ function ProductForm({
         const patch = Object.fromEntries(
           Object.entries(input).filter(([field, value]) => before[field as keyof ProductInput] !== value),
         )
+        // 첨부 화면을 숨긴 동안은 첨부를 바꿀 수 없으므로 항상 생략(=기존 유지)한다.
         const attachmentsChanged =
+          productAttachmentsEnabled &&
           (baseline.attachments ?? []).map((attachment) => attachment.id).join() !== attachmentIds.join()
         if (Object.keys(patch).length === 0 && !attachmentsChanged) {
           setError('수정할 내용을 입력해 주세요.')
@@ -274,7 +277,7 @@ function ProductForm({
           baseline.version,
           attachmentsChanged ? attachmentIds : undefined,
         )
-      } else result = await createProduct(input, attachmentIds)
+      } else result = await createProduct(input, productAttachmentsEnabled ? attachmentIds : [])
       if (!active.current) return
       setBaseline(result)
       setDraft(toInput(result))
@@ -525,7 +528,7 @@ function ProductForm({
                   {mediaError}
                 </p>
               )}
-              {attachmentField()}
+              {productAttachmentsEnabled && attachmentField()}
               {textField('scopeDescription')}
               {textField('preparationDescription')}
             </section>
