@@ -13,6 +13,7 @@ const server = await createServer({
 })
 const { ProductEditorPage } = await server.ssrLoadModule('/src/features/products/pages/ProductEditorPage.tsx')
 const { ApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
+const { productAttachmentsEnabled } = await server.ssrLoadModule('/src/features/products/media.ts')
 after(() => server.close())
 function render(client, url, path) {
   try {
@@ -68,4 +69,33 @@ test('owner editor loads the private version and values while escaping text', ()
   assert.match(html, /&lt;script&gt;test&lt;\/script&gt;/)
   assert.match(html, /value="50000"/)
   assert.match(html, /상품 저장/)
+})
+
+test('owner editor hides the attachment field while attachments are turned off', () => {
+  const client = new QueryClient()
+  client.setQueryData(['product-editor-session'], { id: '3' })
+  client.setQueryData(['categories'], [{ id: '2', name: '분류', displayOrder: 0 }])
+  client.setQueryData(['product-editor', '3', '123'], {
+    id: '123',
+    category: { id: '2', name: '분류' },
+    title: '첨부 있는 상품',
+    description: '설명',
+    scopeDescription: '범위',
+    preparationDescription: '준비',
+    priceAmount: 50000,
+    durationDays: 3,
+    version: 4,
+    saleStatus: 'ON_SALE',
+    isHidden: false,
+    attachments: [{ id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: '견적서.pdf', size: 1000, contentType: 'application/pdf' }],
+  })
+  const html = render(client, '/mypage/products/123/edit', '/mypage/products/:id/edit')
+  assert.match(html, /사진 넣기/)
+  if (productAttachmentsEnabled) {
+    assert.match(html, /파일 첨부/)
+    assert.match(html, /견적서\.pdf/)
+  } else {
+    assert.doesNotMatch(html, /파일 첨부/)
+    assert.doesNotMatch(html, /견적서\.pdf/)
+  }
 })

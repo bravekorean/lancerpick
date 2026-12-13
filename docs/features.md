@@ -600,6 +600,8 @@ Service와 Queries는 demo에서 제외한다. 실제 DB가 없는 공통 HTTP �
 
 판매글 등록·수정 화면의 "상품 설명"에 사진을 넣고, 본문과 별도로 첨부 파일을 단다. 상세 화면과 관리자 상품 상세에서 본문 안 사진을 그대로 보여 준다.
 
+> 2026-12-13: 첨부 파일은 화면에서 숨겼다(`productAttachmentsEnabled = false`, `LancerPickFrontend/src/features/products/media.ts`). 등록·수정 화면의 첨부 입력과 상세 화면의 첨부 목록이 보이지 않고, 수정 저장은 `attachmentIds`를 생략해 기존 첨부를 유지한다. 백엔드·DB·API는 그대로이며 값을 `true`로 바꾸면 되살아난다.
+
 - 본문 형식: HTML이 아닌 일반 텍스트다. 한 줄 전체가 `[사진:UUID]`인 줄만 사진으로 출력하고 나머지는 지금처럼 글자 그대로 출력한다(`dangerouslySetInnerHTML` 없음). 서버(`ImageTokens`)와 화면(`features/products/media.ts`)이 같은 규칙을 쓴다. 저장 시 서버는 표시줄의 사진이 작성자 본인이 올린 사진인지 확인한다.
 - 편집 화면: 설명 입력란 위 "사진 넣기"가 사진을 브라우저에서 긴 변 1600px로 줄여 WebP(미지원 시 JPEG)로 올리고 커서 위치에 사진 줄을 넣는다. "미리보기"로 실제 모습을 확인한다. "첨부 파일" 영역에서 파일을 추가·빼기 한다. 업로드는 자동 재전송하지 않는다.
 - 제한: 사진 JPEG·PNG·WebP, 장당 5MB, 가로·세로 4000px 이하, 글당 10장. 첨부 pdf·zip·docx·xlsx·pptx·hwp·hwpx·txt·jpg·png(확장자와 내용 매직 바이트가 모두 맞아야 함), 하나에 20MB, 글당 5개. 회원당 아직 글에 연결하지 않은 업로드 30개. SVG·GIF·HTML·실행 파일은 받지 않는다.

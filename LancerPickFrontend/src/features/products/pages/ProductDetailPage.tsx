@@ -11,6 +11,7 @@ import styles from './ProductDetailPage.module.css'
 import { ProductReviews } from '../../reviews/components/ProductReviews'
 import { ProductFavoriteButton } from '../components/ProductFavoriteButton'
 import { ProductAttachmentList, ProductDescription } from '../components/ProductDescription'
+import { productAttachmentsEnabled } from '../media'
 
 export function ProductDetailPage() {
   const { id = '' } = useParams()
@@ -74,7 +75,7 @@ export function ProductDetailPage() {
                 <h2>서비스 소개</h2>
                 <ProductDescription text={product.data.description} />
               </section>
-              {(product.data.attachments ?? []).length > 0 && (
+              {productAttachmentsEnabled && (product.data.attachments ?? []).length > 0 && (
                 <section className={styles.block}>
                   <h2>첨부 파일</h2>
                   <ProductAttachmentList productId={product.data.id} attachments={product.data.attachments} />

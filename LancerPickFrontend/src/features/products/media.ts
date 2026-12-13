@@ -10,6 +10,13 @@ export const mediaLimits = {
   imageMaxEdge: 1600,
 } as const
 
+/**
+ * 판매글 첨부 파일 화면 표시 여부. 2026-12-13 결정으로 화면에서만 숨긴다(사진으로 충분, 내려받기 파일의 위험 대비 이점 작음).
+ * 백엔드·DB·API는 그대로라 true로 바꾸면 등록·수정 입력과 상세 목록이 다시 보인다.
+ * false인 동안 수정 저장은 attachmentIds를 생략해 기존 첨부를 서버에 그대로 둔다.
+ */
+export const productAttachmentsEnabled = false
+
 export const attachmentAccept = '.pdf,.zip,.docx,.xlsx,.pptx,.hwp,.hwpx,.txt,.jpg,.jpeg,.png'
 export const imageAccept = 'image/jpeg,image/png,image/webp'
 
