@@ -113,12 +113,12 @@ export function ProductReviews({ productId }: { productId: string }) {
                     </div>
                     <time dateTime={review.createdAt}>{formatDateTime(review.createdAt)}</time>
                   </div>
-                  <PhotoGrid ids={review.photoIds} />
                   {review.content !== null ? (
                     <p className={styles.content}>{review.content}</p>
                   ) : (
                     <p className={styles.ratingOnly}>별점만 남긴 후기예요.</p>
                   )}
+                  <PhotoGrid ids={review.photoIds} />
                 </li>
               ))}
             </ul>

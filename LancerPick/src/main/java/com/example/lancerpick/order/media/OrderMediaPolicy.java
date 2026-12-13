@@ -11,6 +11,9 @@ public final class OrderMediaPolicy {
     public static final int MAX_REVIEW_PHOTOS = 5;
 
     public static final Duration TEMP_RETENTION = ProductMediaPolicy.TEMP_RETENTION;
+    /** 구매 요청 사진은 주문서를 쓰는 동안만 필요하고 회원 단위 한도를 쓰므로, 화면을 떠나 남은 사진이 한도를 오래 막지 않게 짧게 둔다. */
+    public static final Duration REQUEST_TEMP_RETENTION = Duration.ofHours(2);
+
     public static final Duration UPLOADING_RETENTION = ProductMediaPolicy.UPLOADING_RETENTION;
 
     private OrderMediaPolicy() {}

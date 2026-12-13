@@ -77,7 +77,8 @@ public class OrderMediaTransactions {
             throw new BusinessException(
                     ErrorCode.MEDIA_QUOTA_EXCEEDED, "아직 제출하지 않은 사진이 너무 많아요. 필요 없는 사진을 지운 뒤 다시 올려 주세요.");
         String publicId = UUID.randomUUID().toString();
-        em.persist(OrderMedia.uploading(publicId, orderId, memberId, purpose, contentType, size, sha256, now()));
+        em.persist(OrderMedia.uploading(
+                publicId, orderId, request ? targetId : null, memberId, purpose, contentType, size, sha256, now()));
         em.flush();
         return publicId;
     }
@@ -176,37 +177,46 @@ public class OrderMediaTransactions {
                 .getResultList();
     }
 
-    /** 기한이 지난 TEMP(24시간)와 UPLOADING(1시간)을 DELETING으로 확정한다. 행마다 같은 조건을 다시 건 조건부 UPDATE다. */
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public int claimExpired(int limit) {
-        LocalDateTime now = now();
-        LocalDateTime tempCutoff = now.minus(OrderMediaPolicy.TEMP_RETENTION);
-        LocalDateTime uploadingCutoff = now.minus(OrderMediaPolicy.UPLOADING_RETENTION);
-        var candidates = em.createQuery(
-                        "select m.id from OrderMedia m where (m.status = :temp and m.updatedAt < :tempCutoff)"
-                                + " or (m.status = :uploading and m.updatedAt < :uploadingCutoff) order by m.id",
-                        Long.class)
-                .setParameter("temp", OrderMediaStatus.TEMP)
-                .setParameter("tempCutoff", tempCutoff)
-                .setParameter("uploading", OrderMediaStatus.UPLOADING)
-                .setParameter("uploadingCutoff", uploadingCutoff)
+    /**
+     * 기한이 지난 TEMP(구매 요청 2시간, 납품·후기 24시간)와 UPLOADING(1시간) 후보. 확정은 {@link #claimExpired(long)}로 한 행씩 따로
+     * 커밋한다. 여러 행을 한 트랜잭션에서 잠그면 여러 장을 연결하는 제출과 행 잠금 순서가 엇갈려 교착할 수 있기 때문이다.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> expiredCandidates(int limit) {
+        var cutoffs = new Cutoffs(now());
+        return cutoffs.bind(em.createQuery(
+                        "select m.id from OrderMedia m where " + Cutoffs.EXPIRED + " order by m.id", Long.class))
                 .setMaxResults(limit)
                 .getResultList();
-        int claimed = 0;
-        for (Long id : candidates) {
-            claimed += em.createQuery("update OrderMedia m set m.status = :deleting, m.updatedAt = :now"
-                            + " where m.id = :id and ((m.status = :temp and m.updatedAt < :tempCutoff)"
-                            + " or (m.status = :uploading and m.updatedAt < :uploadingCutoff))")
-                    .setParameter("deleting", OrderMediaStatus.DELETING)
-                    .setParameter("now", now)
-                    .setParameter("id", id)
-                    .setParameter("temp", OrderMediaStatus.TEMP)
-                    .setParameter("tempCutoff", tempCutoff)
+    }
+
+    /** 후보 한 행을 같은 기한 조건으로 다시 확인해 DELETING으로 확정한다. 그사이 연결·삭제됐으면 바뀌지 않는다. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public boolean claimExpired(long id) {
+        var cutoffs = new Cutoffs(now());
+        return cutoffs.bind(em.createQuery("update OrderMedia m set m.status = :deleting, m.updatedAt = :now"
+                                + " where m.id = :id and " + Cutoffs.EXPIRED))
+                        .setParameter("deleting", OrderMediaStatus.DELETING)
+                        .setParameter("now", cutoffs.now)
+                        .setParameter("id", id)
+                        .executeUpdate()
+                == 1;
+    }
+
+    private record Cutoffs(LocalDateTime now) {
+        static final String EXPIRED = "((m.status = :temp and (m.updatedAt < :tempCutoff"
+                + " or (m.purpose = :request and m.updatedAt < :requestCutoff)))"
+                + " or (m.status = :uploading and m.updatedAt < :uploadingCutoff))";
+
+        <Q extends jakarta.persistence.Query> Q bind(Q query) {
+            query.setParameter("temp", OrderMediaStatus.TEMP)
+                    .setParameter("tempCutoff", now.minus(OrderMediaPolicy.TEMP_RETENTION))
+                    .setParameter("request", OrderMediaPurpose.REQUEST)
+                    .setParameter("requestCutoff", now.minus(OrderMediaPolicy.REQUEST_TEMP_RETENTION))
                     .setParameter("uploading", OrderMediaStatus.UPLOADING)
-                    .setParameter("uploadingCutoff", uploadingCutoff)
-                    .executeUpdate();
+                    .setParameter("uploadingCutoff", now.minus(OrderMediaPolicy.UPLOADING_RETENTION));
+            return query;
         }
-        return claimed;
     }
 
     /** 저장소 삭제가 끝난 DELETING 행을 지운다. 연결 UPDATE와 같은 public_id 고유 인덱스부터 잠가 PK와의 잠금 순서 역전을 피한다. */

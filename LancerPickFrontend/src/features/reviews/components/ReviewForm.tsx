@@ -24,13 +24,15 @@ export function ReviewForm({ orderId, productId }: { orderId: string; productId:
     lock.current = true
     setBusy(true)
     setMessage('')
+    const sent = photos.ids
     try {
-      await writeReview(orderId, { rating, photoIds: photos.ids, content: length === 0 ? null : content })
+      await writeReview(orderId, { rating, photoIds: sent, content: length === 0 ? null : content })
+      photos.reset()
       setBlocked(true)
       setMessage('후기를 등록했어요.')
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'MEDIA_UNAVAILABLE') {
-        setMessage('사진을 다시 올려 주세요.')
+      if (photos.markUnavailable(error, sent)) {
+        setMessage('사용할 수 없는 사진이 있어요. 표시된 사진을 지우거나 다시 올려 주세요.')
         return
       }
       setBlocked(true)

@@ -4,7 +4,7 @@
 
 ## 현재 스키마 기준
 
-실행 원본은 [백엔드 Flyway](../LancerPick/src/main/resources/db/migration)다. V17은 판매글 사진·첨부, V18은 구매 요청·납품·후기 사진을 추가한다. 연결된 개인/운영 DB의 실제 적용 이력은 확인 필요하며, V13 검증은 개인 DB와 분리된 테스트 DB에서만 진행한다.
+실행 원본은 [백엔드 Flyway](../LancerPick/src/main/resources/db/migration)다. V17은 판매글 사진·첨부, V18은 구매 요청·납품·후기 사진, V19는 구매 요청 사진의 상품 고정을 추가한다. 연결된 개인/운영 DB의 실제 적용 이력은 확인 필요하며, V13 검증은 개인 DB와 분리된 테스트 DB에서만 진행한다.
 
 | 단계 | 실제 파일의 범위 | 누적 업무 테이블 |
 | --- | --- | --- |
@@ -26,8 +26,9 @@
 | V16(#25) | order_chat_reads: 회원·주문별 마지막 읽은 채팅 순번(PK `(member_id, order_id)`, 주문 FK 인덱스, `last_read_sequence >= 0`). 배포 시점까지의 대화는 양측 모두 `orders.chat_sequence`까지 읽은 것으로 채운다(2026-12-12 사용자 결정). 기존 테이블 변경 없음([안 읽은 대화방 수](features.md#communication-chat-unread), DB 담당 검토 필요) | 34 |
 | V17(#30) | product_media: 판매글 본문 사진·첨부 파일(공개 UUID UNIQUE, 작성자·상품 FK, 상태 UPLOADING/TEMP/ATTACHED/DETACHED/DELETING, `ATTACHED`일 때만 상품 연결 CHECK, 크기 1~20MB, SHA-256). 기존 테이블 변경 없음([product_media](#product-media), DB 담당 검토 필요) | 35 |
 | V18 | order_media 구매 요청·납품·후기 사진 및 reviews(id, order_id) 고유 키 | 36 |
+| V19 | order_media.product_id(구매 요청 사진의 상품, FK)와 목적별 CHECK 갱신 | 36 |
 
-V18 포함 업무 36개 + Batch 시스템 9개 = 45개이며 Flyway 이력 테이블은 제외한다(V17은 44개, V16은 43개, V13~V15는 42개, V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
+V18·V19 포함 업무 36개 + Batch 시스템 9개 = 45개이며 Flyway 이력 테이블은 제외한다(V17은 44개, V16은 43개, V13~V15는 42개, V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
 
 ## 관계·제약·서비스 책임
 
@@ -626,11 +627,11 @@ created_at
 
 ### 처리 순서·동시성·재전송
 
-#### 구매 요청·납품·후기 사진 / order_media (V18)
+#### 구매 요청·납품·후기 사진 / order_media (V18, V19)
 
 - 공개 UUID인 public_id는 고유하며 저장소 키는 `order-media/{public_id}`다. 주문과 업로더, 목적(REQUEST, DELIVERY, REVIEW), MIME 유형, 파일 크기, SHA-256, 생성·갱신 시각을 기록한다.
-- UPLOADING → TEMP → ATTACHED 순서로 진행한다. ATTACHED만 display_order가 있다. REQUEST는 연결되기 전까지만 order_id가 NULL이고 delivery_id와 review_id는 항상 NULL이다. 나머지 목적은 order_id가 필수이며 연결되면 목적에 맞는 delivery_id 또는 review_id를 가진다. 각각 order_id와 묶은 복합 외래 키가 다른 주문에 연결되는 것을 차단한다. reviews에는 이를 위해 uk_reviews_id_order를 추가한다.
-- 회원 행 배타 잠금으로 미제출 한도를 확인한다. 주문·회원 외래 키 인덱스에서 status를 분리해 삭제 확정 시 상위 행을 다시 잠그지 않도록 한다. 주문당 사진 수는 제한되며 회원 단위 미제출 건수는 (purpose, uploader_member_id, status)로 조회한다. 제출과 삭제는 TEMP 조건으로 갱신하며 먼저 바꾼 요청만 성공한다. 미제출 파일 삭제 시 DELETING으로 전환하고 실패 횟수와 마지막 실패 시각을 기록한다.
+- UPLOADING → TEMP → ATTACHED 순서로 진행한다. ATTACHED만 display_order가 있다. REQUEST는 업로드 때 고른 상품(product_id, FK, V19)을 기록하고 그 상품의 주문에만 연결된다. 연결되기 전까지만 order_id가 NULL이고 delivery_id와 review_id는 항상 NULL이다. 나머지 목적은 product_id가 NULL이다. V19 적용 전에 올라와 상품을 알 수 없는 미연결 REQUEST 사진은 적용 시 DELETING으로 넘겨 청소한다(DELETING만 product_id NULL 허용). 나머지 목적은 order_id가 필수이며 연결되면 목적에 맞는 delivery_id 또는 review_id를 가진다. 각각 order_id와 묶은 복합 외래 키가 다른 주문에 연결되는 것을 차단한다. reviews에는 이를 위해 uk_reviews_id_order를 추가한다.
+- 회원 행 배타 잠금으로 미제출 한도를 확인한다. 주문·회원 외래 키 인덱스에서 status를 분리해 삭제 확정 시 상위 행을 다시 잠그지 않도록 한다. 주문당 사진 수는 제한되며 회원 단위 미제출 건수는 (purpose, uploader_member_id, status)로 조회한다. 제출과 삭제는 TEMP 조건으로 갱신하며 먼저 바꾼 요청만 성공한다. 청소는 기한이 지난 행(TEMP 24시간, 미연결 REQUEST TEMP 2시간, UPLOADING 1시간)을 한 행씩 따로 커밋해 DELETING으로 확정한다(여러 장 연결과 잠금 순서가 엇갈리지 않게). 미제출 파일 삭제 시 DELETING으로 전환하고 실패 횟수와 마지막 실패 시각을 기록한다.
 
 #### 트랜잭션·동시성 기준 / 상품 수정과 주문 생성
 

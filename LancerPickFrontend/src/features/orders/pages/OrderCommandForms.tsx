@@ -1,4 +1,4 @@
-import { usePhotos } from '../../orders/usePhotos'
+import type { usePhotos } from '../../orders/usePhotos'
 import { PhotoPicker } from '../components/PhotoPicker'
 import { useState } from 'react'
 import { formatWon } from '../../../shared/lib/format'
@@ -32,9 +32,15 @@ function deliverySequence(order: OrderDetail): 1 | 2 | null {
   return order.status === 'IN_PROGRESS' ? 1 : order.status === 'REVISION_IN_PROGRESS' ? 2 : null
 }
 
-export function DeliveryForm({ orderId, order, disabled, run }: FormProps) {
+// 사진 목록은 페이지가 가진다. 실패로 폼이 다시 마운트돼도 올린 사진(서버 임시 사진)을 잃지 않게 하기 위해서다.
+export function DeliveryForm({
+  orderId,
+  order,
+  disabled,
+  run,
+  photos,
+}: FormProps & { photos: ReturnType<typeof usePhotos> }) {
   const [description, setDescription] = useState('')
-  const photos = usePhotos()
   const [resultUrl, setResultUrl] = useState('')
   const sequence = deliverySequence(order)
   const descriptionLength = textLength(description)
@@ -48,7 +54,15 @@ export function DeliveryForm({ orderId, order, disabled, run }: FormProps) {
   if (!order.allowedActions.includes('DELIVER') || sequence === null) return null
   function submit() {
     if (disabled || !order.allowedActions.includes('DELIVER') || !valid || sequence === null) return
-    void run(() => deliverOrder(orderId, description, resultUrl, sequence, photos.ids))
+    const sent = photos.ids
+    void run(() =>
+      deliverOrder(orderId, description, resultUrl, sequence, sent).catch((error: unknown) => {
+        photos.markUnavailable(error, sent)
+        throw error
+      }),
+    ).then((done) => {
+      if (done) photos.reset()
+    })
   }
   return (
     <fieldset disabled={disabled}>

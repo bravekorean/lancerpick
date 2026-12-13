@@ -41,6 +41,7 @@ class ReviewIntegrationTests {
 
     long buyer, seller, stranger, product, category, order;
     List<Long> orderIds = new ArrayList<>();
+    List<Long> extraProducts = new ArrayList<>();
 
     record Principal(Long memberId) implements AuthenticatedMember {}
 
@@ -359,11 +360,134 @@ class ReviewIntegrationTests {
         category = insert(
                 "INSERT INTO categories(name,display_order) VALUES (?,0)",
                 UUID.randomUUID().toString());
-        product = insert("""
+        product = newProduct();
+        order = newOrder();
+    }
+
+    long newProduct() {
+        return insert("""
                 INSERT INTO products(seller_id,category_id,title,description,scope_description,preparation_description,
                 price,duration_days,created_at,updated_at) VALUES (?,?,'상품','설명','범위','준비',50000,3,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
                 """, seller, category);
-        order = newOrder();
+    }
+
+    void inProgress(long id) {
+        jdbc.update(
+                "UPDATE orders SET status='IN_PROGRESS',accepted_at=created_at,buyer_confirmed_terms_at=created_at,paid_at=created_at,due_at=DATE_ADD(created_at,INTERVAL 3 DAY) WHERE id=?",
+                id);
+    }
+
+    String postOrder(String key, List<String> photos) throws Exception {
+        return mvc.perform(post("/api/orders")
+                        .with(authentication(auth(buyer)))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(request(key, photos))))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+    }
+
+    @Test
+    void requestPhotoOnlyAttachesToTheProductItWasUploadedFor() throws Exception {
+        String own = photo(buyer, "REQUEST");
+        long original = product;
+        product = newProduct();
+        extraProducts.add(product);
+        String elsewhere = photo(buyer, "REQUEST");
+        product = original;
+        var failed = mvc.perform(post("/api/orders")
+                        .with(authentication(auth(buyer)))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(
+                                request(UUID.randomUUID().toString(), List.of(own, elsewhere)))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MEDIA_UNAVAILABLE"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("photoIds[1]"))
+                .andExpect(jsonPath("$.fieldErrors[0].code").value("MEDIA_UNAVAILABLE"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(failed).doesNotContain(elsewhere);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE buyer_id=?", Long.class, buyer))
+                .isEqualTo(1L);
+        assertThat(jdbc.queryForObject("SELECT status FROM order_media WHERE public_id=?", String.class, own))
+                .isEqualTo("TEMP");
+        var body = json.readTree(postOrder(UUID.randomUUID().toString(), List.of(own)));
+        orderIds.add(Long.parseLong(body.get("id").asString()));
+    }
+
+    @Test
+    void unlinkedRequestPhotosExpireAfterTwoHoursButOrderPhotosKeepADay() throws Exception {
+        String stale = photo(buyer, "REQUEST"), fresh = photo(buyer, "REQUEST");
+        complete(order);
+        String review = photo(buyer, "REVIEW");
+        jdbc.update(
+                "UPDATE order_media SET created_at=created_at-INTERVAL 3 HOUR,updated_at=updated_at-INTERVAL 3 HOUR WHERE public_id IN (?,?)",
+                stale,
+                review);
+        jdbc.update(
+                "UPDATE order_media SET created_at=created_at-INTERVAL 1 HOUR,updated_at=updated_at-INTERVAL 1 HOUR WHERE public_id=?",
+                fresh);
+        assertThat(mediaCleanup.cleanup(50).removed()).isEqualTo(1);
+        assertThat(jdbc.queryForList(
+                        "SELECT public_id FROM order_media WHERE uploader_member_id=?", String.class, buyer))
+                .containsExactlyInAnyOrder(fresh, review);
+    }
+
+    @Test
+    void unavailableDeliveryPhotoRollsBackTheWholeDelivery() throws Exception {
+        mvc.perform(upload(seller, "DELIVERY").with(csrf().asHeader())).andExpect(status().isConflict());
+        inProgress(order);
+        String first = photo(seller, "DELIVERY"), second = photo(seller, "DELIVERY");
+        jdbc.update("UPDATE order_media SET status='DELETING' WHERE public_id=?", second);
+        mvc.perform(post("/api/orders/{id}/deliveries", order)
+                        .with(authentication(auth(seller)))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "description",
+                                "완료",
+                                "resultUrl",
+                                "https://example.org",
+                                "expectedSequenceNo",
+                                1,
+                                "photoIds",
+                                List.of(first, second)))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MEDIA_UNAVAILABLE"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("photoIds[1]"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM deliveries WHERE order_id=?", Integer.class, order))
+                .isZero();
+        assertThat(jdbc.queryForObject("SELECT status FROM orders WHERE id=?", String.class, order))
+                .isEqualTo("IN_PROGRESS");
+        assertThat(jdbc.queryForObject("SELECT status FROM order_media WHERE public_id=?", String.class, first))
+                .isEqualTo("TEMP");
+    }
+
+    @Test
+    void databaseRejectsPhotosPointingAtAnotherOrdersRecords() throws Exception {
+        inProgress(order);
+        String id = photo(seller, "DELIVERY");
+        deliveries.submit(
+                seller,
+                "" + order,
+                new com.example.lancerpick.order.dto.CreateDeliveryRequest(
+                        "완료", "https://example.org", 1, List.of(id)));
+        long other = newOrder();
+        var violation = org.springframework.dao.DataAccessException.class;
+        // 복합 FK: 사진의 주문과 납품의 주문이 달라지면 거절한다.
+        assertThatThrownBy(() -> jdbc.update("UPDATE order_media SET order_id=? WHERE public_id=?", other, id))
+                .isInstanceOf(violation);
+        String temp = photo(buyer, "REQUEST");
+        for (String change : List.of("product_id=NULL", "purpose='DELIVERY'", "purpose='REVIEW'")) {
+            assertThatThrownBy(() -> jdbc.update("UPDATE order_media SET " + change + " WHERE public_id=?", temp))
+                    .as(change)
+                    .isInstanceOf(violation);
+        }
+        assertThatThrownBy(() -> jdbc.update("UPDATE order_media SET product_id=? WHERE public_id=?", product, id))
+                .isInstanceOf(violation);
     }
 
     long newOrder() {
@@ -410,6 +534,7 @@ class ReviewIntegrationTests {
             jdbc.update("DELETE FROM order_snapshots WHERE order_id=?", id);
             jdbc.update("DELETE FROM orders WHERE id=?", id);
         }
+        for (long id : extraProducts) jdbc.update("DELETE FROM products WHERE id=?", id);
         jdbc.update("DELETE FROM products WHERE id=?", product);
         jdbc.update("DELETE FROM categories WHERE id=?", category);
         for (long id : new long[] {buyer, seller, stranger}) jdbc.update("DELETE FROM members WHERE id=?", id);
