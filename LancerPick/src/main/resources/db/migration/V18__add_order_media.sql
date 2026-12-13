@@ -31,8 +31,10 @@ CREATE TABLE order_media (
     UNIQUE KEY uk_order_media_public_id (public_id),
     KEY ix_order_media_delivery (delivery_id, order_id, display_order),
     KEY ix_order_media_review (review_id, order_id, display_order),
-    KEY ix_order_media_order_pending (order_id, purpose, status),
-    KEY ix_order_media_uploader_pending (uploader_member_id, purpose, status),
+    -- 상태만 바꾸는 삭제 확정 시 부모 주문·회원 FK를 다시 잠그지 않도록 FK 인덱스에서 status를 분리한다.
+    KEY ix_order_media_order (order_id, purpose),
+    KEY ix_order_media_uploader (uploader_member_id),
+    KEY ix_order_media_uploader_pending (purpose, uploader_member_id, status),
     KEY ix_order_media_cleanup (status, updated_at),
     CONSTRAINT fk_order_media_order FOREIGN KEY (order_id) REFERENCES orders (id),
     CONSTRAINT fk_order_media_uploader FOREIGN KEY (uploader_member_id) REFERENCES members (id),
