@@ -36,7 +36,7 @@ public class ApiExceptionHandler {
                     .body(new ApiError(
                             exception.code(), exception.getMessage(), List.of(), TraceIdFilter.traceId(request)));
         }
-        return error(exception.status(), exception.code(), exception.getMessage(), List.of(), request);
+        return error(exception.status(), exception.code(), exception.getMessage(), exception.fieldErrors(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

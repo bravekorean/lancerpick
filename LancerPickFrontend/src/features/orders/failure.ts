@@ -12,6 +12,7 @@ export function orderCommandFailureMessage(error: unknown): string {
   if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) {
     return UNCLEAR_ORDER_RESULT
   }
-  if (error.code === 'MEDIA_UNAVAILABLE') return '사진을 다시 올려 주세요.'
+  if (error.code === 'MEDIA_UNAVAILABLE')
+    return '사용할 수 없는 사진이 있어요. 표시된 사진을 지우거나 다시 올려 주세요.'
   return `${error.message} (${error.code})`
 }

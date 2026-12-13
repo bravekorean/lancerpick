@@ -1855,7 +1855,7 @@ TOSS_SECRET_KEY=CHANGE_ME
 행을 먼저 만들므로 저장소에 행 없는 파일이 남지 않고, 저장소 목록을 뒤지는 고아 파일 검사가 필요 없다.
 
 - 구매 요청 사진은 회원 잠금 아래 미제출 한도를 확인하고 주문 생성 시 구매자 본인의 미연결 TEMP만 조건부 UPDATE로 연결한다.
-- 납품·후기 사진은 판매글과 같은 검사·저장 절차를 거친다. 주문 잠금 아래 제출과 사진 연결을 한 트랜잭션으로 처리한다. 미제출 TEMP는 24시간, UPLOADING은 1시간이 지나면 매시간 최대 50건씩 정리한다. DELETING 재시도를 우선하며 저장소 삭제는 트랜잭션 밖에서 수행한다.
+- 납품·후기 사진은 판매글과 같은 검사·저장 절차를 거친다. 주문 잠금 아래 제출과 사진 연결을 한 트랜잭션으로 처리한다. 미제출 TEMP는 24시간(연결되지 않은 구매 요청 사진은 2시간), UPLOADING은 1시간이 지나면 매시간 최대 50건씩 정리한다. DELETING 재시도를 우선하며 저장소 삭제는 트랜잭션 밖에서 수행한다.
 - 첨부 다운로드 슬롯(8개, `PRODUCT_MEDIA_DOWNLOAD_SLOTS`): `AttachmentStreamer`가 요청 스레드에서 동기로 8KB씩 복사한다. 슬롯은 복사가 끝나거나 클라이언트 연결이 끊기거나 저장소 오류가 날 때까지 유지되고 finally에서 반환된다.
 - 청소(`ProductMediaCleanupConfiguration`, 1시간마다 50개): 먼저 이전 실행의 DELETING 행을 다시 처리하고, 남은 몫만큼 24시간 지난 TEMP·DETACHED와 1시간 지난 UPLOADING을 조건부 UPDATE로 DELETING 확정한다. 그다음 저장소 삭제 → 행 삭제. 저장소 삭제가 실패하면 `delete_attempts`만 늘리고 다음 실행에서 다시 시도한다(10회 이상이면 경고 로그). 행 삭제가 실패해도 다음 실행에서 저장소 삭제가 "없음=성공"으로 끝나고 행을 지운다.
 - nginx: `/api/product-media`, `/api/order-media`, `/api/orders/{id}/media`에만 `client_max_body_size 21m`. 요청 버퍼링(기본 on)으로 느린 업로드가 백엔드 슬롯을 오래 잡지 않는다.

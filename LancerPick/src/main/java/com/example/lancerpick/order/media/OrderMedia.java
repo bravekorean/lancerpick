@@ -24,6 +24,10 @@ public class OrderMedia {
     @Column(name = "order_id")
     private Long orderId;
 
+    /** 구매 요청 사진만: 업로드 때 고른 상품. 그 상품의 주문에만 연결된다. */
+    @Column(name = "product_id")
+    private Long productId;
+
     @Column(name = "uploader_member_id")
     private Long uploaderMemberId;
 
@@ -73,6 +77,7 @@ public class OrderMedia {
     static OrderMedia uploading(
             String publicId,
             Long orderId,
+            Long productId,
             long uploaderMemberId,
             OrderMediaPurpose purpose,
             String contentType,
@@ -82,6 +87,7 @@ public class OrderMedia {
         var media = new OrderMedia();
         media.publicId = publicId;
         media.orderId = orderId;
+        media.productId = productId;
         media.uploaderMemberId = uploaderMemberId;
         media.purpose = purpose;
         media.status = OrderMediaStatus.UPLOADING;

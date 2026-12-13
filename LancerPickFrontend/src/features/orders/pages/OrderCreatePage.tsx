@@ -125,6 +125,8 @@ function OrderForm({ member, product, checking }: { member: Member; product: Pro
       // 재확인 정보를 저장하지 못하면 주문 POST를 시작하지 않는다.
       saveOrderAttempt(sessionStorage, member.id, input)
       setAttempt(input)
+      // 결과가 불확실하면 같은 요청(같은 사진)으로 재확인하므로 화면을 떠나도 사진을 지우지 않는다.
+      photos.release()
       const order = await createOrder(input)
       clearOrderAttempt(sessionStorage, member.id, input.productId)
       if (!active.current) return
@@ -137,7 +139,9 @@ function OrderForm({ member, product, checking }: { member: Member; product: Pro
             clearOrderAttempt(sessionStorage, member.id, input.productId)
             setAttempt(null)
             setRequirements(input.requirements)
-            setError('사진을 다시 올려 주세요.')
+            photos.reclaim()
+            photos.markUnavailable(cause, input.photoIds ?? [])
+            setError('사용할 수 없는 사진이 있어요. 표시된 사진을 지우거나 다시 올려 주세요.')
           } catch {
             setBlocked(true)
             setRejected(true)
@@ -147,6 +151,8 @@ function OrderForm({ member, product, checking }: { member: Member; product: Pro
         }
         setBlocked(true)
         setRejected(isDefinitiveOrderRejection(cause.status, cause.code))
+        // 주문이 만들어지지 않은 것이 확정되면 남은 사진은 이 화면을 떠날 때 지운다.
+        if (isDefinitiveOrderRejection(cause.status, cause.code)) photos.reclaim()
         setError(`${cause.message} 상품과 주문 내역을 다시 확인해 주세요.`)
       } else
         setError(
