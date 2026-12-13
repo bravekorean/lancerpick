@@ -87,7 +87,9 @@ test('owner editor hides the attachment field while attachments are turned off',
     version: 4,
     saleStatus: 'ON_SALE',
     isHidden: false,
-    attachments: [{ id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: '견적서.pdf', size: 1000, contentType: 'application/pdf' }],
+    attachments: [
+      { id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: '견적서.pdf', size: 1000, contentType: 'application/pdf' },
+    ],
   })
   const html = render(client, '/mypage/products/123/edit', '/mypage/products/:id/edit')
   assert.match(html, /사진 넣기/)
