@@ -22,4 +22,15 @@ public final class AdminRequestJson {
             throw MismatchedInputException.from(parser, Boolean.class, "true 또는 false가 필요합니다.");
         }
     }
+
+    /** 정수 JSON만 받는다. 문자열·소수·불리언은 400. 범위는 DTO의 @Min·@Max가 검사한다. */
+    public static final class IntegerValue extends ValueDeserializer<Long> {
+        @Override
+        public Long deserialize(JsonParser parser, DeserializationContext context) {
+            if (!parser.hasToken(JsonToken.VALUE_NUMBER_INT)) {
+                throw MismatchedInputException.from(parser, Long.class, "정수가 필요합니다.");
+            }
+            return parser.getLongValue();
+        }
+    }
 }

@@ -22,6 +22,8 @@ class ErrorCodeTests {
             Map.entry("BUYER_SECURITY_LOCKED", HttpStatus.CONFLICT),
             Map.entry("CANCELLATION_PENDING", HttpStatus.CONFLICT),
             Map.entry("CANCELLATION_REQUEST_REQUIRED", HttpStatus.CONFLICT),
+            Map.entry("CATEGORY_IN_USE", HttpStatus.CONFLICT),
+            Map.entry("CATEGORY_NAME_DUPLICATE", HttpStatus.CONFLICT),
             Map.entry("CHAT_CLOSED", HttpStatus.CONFLICT),
             Map.entry("CONTRACT_CONFLICT", HttpStatus.CONFLICT),
             Map.entry("CONTRACT_FILE_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE),

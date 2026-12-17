@@ -32,6 +32,7 @@ import { AdminMemberDetailPage } from '../features/admin/pages/AdminMemberDetail
 import { AdminOrderFinancePage } from '../features/admin/pages/AdminOrderFinancePage'
 import { AdminOutboxPage } from '../features/admin/pages/AdminOutboxPage'
 import { AdminDashboardPage } from '../features/admin/pages/AdminDashboardPage'
+import { AdminCategoryPage } from '../features/admin/pages/AdminCategoryPage'
 import { WalletPage, WalletPreviewPage } from '../features/wallet/pages/WalletPage'
 import { WalletTopupPage, WalletTopupPreviewPage } from '../features/wallet/pages/WalletTopupPage'
 import { WalletTopupResultPage } from '../features/wallet/pages/WalletTopupResultPage'
@@ -77,6 +78,7 @@ export const router = createBrowserRouter([
       { path: 'admin/members', element: <AdminMemberListPage /> },
       { path: 'admin/members/:id', element: <AdminMemberDetailPage /> },
       { path: 'admin/products/:id', element: <AdminProductDetailPage /> },
+      { path: 'admin/categories', element: <AdminCategoryPage /> },
       { path: 'admin/inquiries', element: <AdminInquiryListPage /> },
       { path: 'admin/inquiries/:id', element: <AdminInquiryDetailPage /> },
       { path: 'admin/review-timers', element: <AdminReviewTimerPage /> },

@@ -10,6 +10,7 @@ export function AdminNav() {
         운영 현황
       </NavLink>
       <NavLink to="/admin/products">상품 운영</NavLink>
+      <NavLink to="/admin/categories">카테고리</NavLink>
       <NavLink to="/admin/members">회원 관리</NavLink>
       <NavLink to="/admin/inquiries?status=OPEN">운영 문의</NavLink>
       <NavLink to="/admin/review-timers">자동 확정 타이머</NavLink>

@@ -83,6 +83,13 @@ class DefaultCatalogApiTests extends CommonApiTests {
     @MockitoBean
     com.example.lancerpick.admin.service.AdminMemberService adminMemberService;
 
+    // 관리자 카테고리 관리는 카테고리 Repository(JPA)를 쓴다. 실제 동작은 AdminCategoryApiIntegrationTests(MySQL)에서 검사한다.
+    @MockitoBean
+    com.example.lancerpick.admin.service.AdminCategoryService adminCategoryService;
+
+    @MockitoBean
+    com.example.lancerpick.admin.repository.AdminCategoryQueries adminCategoryQueries;
+
     @MockitoBean
     com.example.lancerpick.admin.repository.AdminMemberQueries adminMemberQueries;
 

@@ -51,7 +51,7 @@ public class ProductManagementService {
             throw new BusinessException(ErrorCode.MEMBER_RESTRICTED, "이용 제한 중에는 새 상품을 등록할 수 없습니다.");
         if (em.find(SellerProfile.class, memberId) == null)
             throw new BusinessException(ErrorCode.SELLER_PROFILE_REQUIRED, "판매자 프로필을 먼저 등록해 주세요.");
-        category(input.categoryId());
+        lockCategory(input.categoryId());
         requireOrderablePrice(input.priceAmount());
         Product product = Product.create(memberId, input, now());
         em.persist(product);
@@ -73,7 +73,7 @@ public class ProductManagementService {
         var attachmentIds = ProductWriteInput.attachmentIds(body, ProductMediaPolicy.MAX_ATTACHMENTS_PER_PRODUCT);
         // 본문 사진 연결은 description을 보냈을 때만 다시 계산한다. 생략하면 기존 연결을 그대로 둔다.
         var imageIds = body.has("description") ? imageIds(input.description()) : null;
-        category(input.categoryId());
+        lockCategory(input.categoryId());
         if ("ON_SALE".equals(product.getSaleStatus())) requireOrderablePrice(input.priceAmount());
         var at = now();
         boolean revised = product.revise(input, at);
@@ -127,6 +127,16 @@ public class ProductManagementService {
                     ErrorCode.VALIDATION_FAILED,
                     "본문 사진은 최대 %d장까지 넣을 수 있어요.".formatted(ProductMediaPolicy.MAX_IMAGES_PER_PRODUCT));
         return ids;
+    }
+
+    /**
+     * 등록·수정이 쓸 카테고리를 공유 잠금(MySQL FOR SHARE)으로 확인한다. 관리자 삭제(AdminCategoryService)는 같은 행을
+     * FOR UPDATE로 잠그므로, 삭제가 먼저면 커밋을 기다린 뒤 "없는 카테고리"(400)가 되고 저장 시 FK 위반(500)이 나지 않는다.
+     * 등록이 먼저면 삭제가 이 트랜잭션의 커밋을 기다린 뒤 상품 수를 세어 409 CATEGORY_IN_USE가 된다.
+     * 잠금 순서는 회원·상품 → 카테고리이고, 관리자 삭제는 카테고리 행만 잠근 뒤 상품을 잠그지 않고 센다.
+     */
+    private void lockCategory(long id) {
+        if (em.find(Category.class, id, LockModeType.PESSIMISTIC_READ) == null) throw ProductWriteInput.invalid();
     }
 
     private Category category(long id) {
