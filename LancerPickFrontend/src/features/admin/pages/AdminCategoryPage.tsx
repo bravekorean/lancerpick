@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../shared/api/client'
 import { AsyncState } from '../../../shared/components/AsyncState'
 import { useMountedRef } from '../../../shared/lib/useMountedRef'
-import { captureAccountScope, isUnclearResult } from '../../auth/session'
+import { captureAccountScope } from '../../auth/session'
 import { accessProblem } from '../access'
 import {
   CATEGORY_NAME_MAX,
@@ -12,6 +12,7 @@ import {
   createCategory,
   deleteCategory,
   nextDisplayOrder,
+  pageNoticeFor,
   updateCategory,
   useAdminCategories,
   validateCategory,
@@ -24,10 +25,13 @@ import styles from './Admin.module.css'
 /**
  * /admin/categories. 카테고리 등록·이름/순서 수정·삭제. 숨김(비활성) 기능은 없다.
  * 삭제는 상품이 하나도 없을 때만 가능하다(숨김·판매 중지 상품 포함). 서버가 최종 판단하며 409면 안내만 한다.
+ * 결과가 불명확하거나 목록이 바뀌는 실패(연결 끊김·5xx, 404, CATEGORY_IN_USE)는 목록을 다시 불러오는데, 그때 수정된 행은
+ * key가 바뀌어 새로 그려지고 삭제된 행은 사라진다. 그래서 그 안내는 행이 아니라 이 페이지 상태(notice)에 둔다.
  */
 export function AdminCategoryPage() {
   const list = useAdminCategories()
   const problem = accessProblem(list.error)
+  const [notice, setNotice] = useState<string>()
   return (
     <section className={styles.page}>
       <p className={styles.eyebrow}>ADMIN</p>
@@ -51,7 +55,19 @@ export function AdminCategoryPage() {
         <AsyncState title="카테고리를 불러오는 중이에요" />
       ) : (
         <>
-          <CreateForm suggestedOrder={nextDisplayOrder(list.data)} />
+          <CreateForm suggestedOrder={nextDisplayOrder(list.data)} onNotice={setNotice} />
+          {notice && (
+            <div className={styles.notice} role="status">
+              <p>{notice}</p>
+              <button
+                className={`${styles.button} ${styles.secondary}`}
+                type="button"
+                onClick={() => setNotice(undefined)}
+              >
+                확인
+              </button>
+            </div>
+          )}
           <p className={styles.count}>총 {list.data.length}개</p>
           {list.data.length === 0 ? (
             <p className={styles.empty}>등록된 카테고리가 없어요.</p>
@@ -69,7 +85,11 @@ export function AdminCategoryPage() {
                 </thead>
                 <tbody>
                   {list.data.map((category) => (
-                    <CategoryRow key={`${category.id}:${category.name}:${category.displayOrder}`} category={category} />
+                    <CategoryRow
+                      key={`${category.id}:${category.name}:${category.displayOrder}`}
+                      category={category}
+                      onNotice={setNotice}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -81,15 +101,14 @@ export function AdminCategoryPage() {
   )
 }
 
-/** 실패 응답을 화면 문구로 바꾼다. 결과가 불명확하면(연결 끊김·5xx) 목록을 다시 불러오라고 안내한다. */
-function failureMessage(failure: unknown) {
-  if (isUnclearResult(failure))
-    return '처리 결과를 확인하지 못해 목록을 다시 불러왔어요. 반영됐는지 확인한 뒤 필요하면 다시 시도해 주세요.'
-  return failure instanceof ApiError ? failure.message : '처리하지 못했어요. 다시 시도해 주세요.'
-}
+type Notify = (message: string | undefined) => void
 
-/** 등록·수정·삭제 공통: 계정 경계 확인, 빠른 두 번 클릭 방지, 성공·불명확 결과 뒤 목록 새로고침. */
-function useCategoryCommand<T>(send: (input: T, scope: () => boolean) => Promise<unknown>, onDone?: () => void) {
+/** 등록·수정·삭제 공통: 계정 경계 확인, 빠른 두 번 클릭 방지, 성공·목록이 바뀌는 실패 뒤 목록 새로고침. */
+function useCategoryCommand<T>(
+  send: (input: T, scope: () => boolean) => Promise<unknown>,
+  onNotice: Notify,
+  onDone?: () => void,
+) {
   const client = useQueryClient()
   const active = useMountedRef()
   const sending = useRef(false)
@@ -113,26 +132,35 @@ function useCategoryCommand<T>(send: (input: T, scope: () => boolean) => Promise
     },
     onError: async (failure, { scope }) => {
       if (!scope()) return
-      if (isUnclearResult(failure) || (failure instanceof ApiError && failure.status === 404)) await refresh()
-      if (active.current) setError(failureMessage(failure))
+      const notice = pageNoticeFor(failure)
+      if (notice) {
+        // 페이지 상태라 이 행이 새로고침으로 다시 그려지거나 사라져도 남는다.
+        onNotice(notice)
+        await refresh()
+        return
+      }
+      if (active.current)
+        setError(failure instanceof ApiError ? failure.message : '처리하지 못했어요. 다시 시도해 주세요.')
     },
   })
   function run(input: T) {
     if (mutation.isPending || sending.current) return
     sending.current = true
     setError(undefined)
+    onNotice(undefined)
     mutation.mutate({ input, scope: captureAccountScope(client) })
   }
   return { run, error, setError, pending: mutation.isPending, problem: accessProblem(mutation.error) }
 }
 
-function CreateForm({ suggestedOrder }: { suggestedOrder: number }) {
+function CreateForm({ suggestedOrder, onNotice }: { suggestedOrder: number; onNotice: Notify }) {
   const [name, setName] = useState('')
   const [order, setOrder] = useState(String(suggestedOrder))
   const [done, setDone] = useState<string>()
   const sent = useRef({ name: '', displayOrder: 0 })
   const command = useCategoryCommand(
     (input: { name: string; displayOrder: number }, scope) => createCategory(input, scope),
+    onNotice,
     () => {
       // 이어서 추가하기 쉽게 이름은 비우고 순서는 방금 값 다음으로 둔다.
       setDone(`'${sent.current.name}' 카테고리를 추가했어요.`)
@@ -198,15 +226,16 @@ function CreateForm({ suggestedOrder }: { suggestedOrder: number }) {
   )
 }
 
-function CategoryRow({ category }: { category: AdminCategory }) {
+function CategoryRow({ category, onNotice }: { category: AdminCategory; onNotice: Notify }) {
   const [mode, setMode] = useState<'view' | 'edit' | 'confirmDelete'>('view')
   const [name, setName] = useState(category.name)
   const [order, setOrder] = useState(String(category.displayOrder))
   const save = useCategoryCommand(
     (input: { name: string; displayOrder: number }, scope) => updateCategory(category.id, input, scope),
+    onNotice,
     () => setMode('view'),
   )
-  const remove = useCategoryCommand((_: null, scope) => deleteCategory(category.id, scope))
+  const remove = useCategoryCommand((_: null, scope) => deleteCategory(category.id, scope), onNotice)
   const problem = save.problem ?? remove.problem
   const error = save.error ?? remove.error
   const pending = save.pending || remove.pending
@@ -297,8 +326,14 @@ function CategoryRow({ category }: { category: AdminCategory }) {
           </form>
         ) : mode === 'confirmDelete' ? (
           <div className={styles.actions}>
-            <span>정말 삭제할까요?</span>
-            <button className={styles.button} type="button" disabled={pending} onClick={() => remove.run(null)}>
+            <span>{inUse ? '그 사이 상품이 생겨 삭제할 수 없어요.' : '정말 삭제할까요?'}</span>
+            {/* 확인 중에 목록이 갱신돼 상품이 생기면 최종 버튼도 막는다. 서버도 409로 막는다. */}
+            <button
+              className={styles.button}
+              type="button"
+              disabled={pending || inUse}
+              onClick={() => remove.run(null)}
+            >
               {remove.pending ? '삭제하는 중' : '삭제'}
             </button>
             <button

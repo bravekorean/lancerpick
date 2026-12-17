@@ -10,10 +10,11 @@ import {
   deleteCategory,
   getAdminCategories,
   nextDisplayOrder,
+  pageNoticeFor,
   updateCategory,
   validateCategory,
 } from '../src/features/admin/categoryApi.ts'
-import { clearCsrfToken } from '../src/shared/api/client.ts'
+import { ApiError, clearCsrfToken } from '../src/shared/api/client.ts'
 
 const server = await createServer({
   configFile: false,
@@ -118,4 +119,17 @@ test('page lists categories with product counts and disables delete while produc
   assert.equal(html.match(/<button[^>]*disabled=""[^>]*>삭제<\/button>/g)?.length, 1)
   // 새 카테고리 순서 기본값은 가장 큰 순서 다음이다.
   assert.match(html, /inputMode="numeric" value="8"|value="8"[^>]*inputMode="numeric"/i)
+})
+
+test('failures that refresh the list are shown as a page notice, input errors stay on the row', () => {
+  const error = (status, code, message = '안내') => new ApiError(status, { code, message, fieldErrors: [] })
+  // 결과 불명확(연결 끊김·5xx·형식 오류)·없는 카테고리·상품이 생긴 카테고리는 목록을 다시 불러오며 페이지에 남긴다.
+  assert.match(pageNoticeFor(error(0, 'NETWORK_ERROR')), /처리 결과를 확인하지 못해/)
+  assert.match(pageNoticeFor(error(503, 'HTTP_ERROR')), /처리 결과를 확인하지 못해/)
+  assert.match(pageNoticeFor(new Error('x')), /처리 결과를 확인하지 못해/)
+  assert.match(pageNoticeFor(error(404, 'RESOURCE_NOT_FOUND')), /이미 삭제된 카테고리/)
+  assert.match(pageNoticeFor(error(409, 'CATEGORY_IN_USE', '상품이 있어요.')), /^상품이 있어요\. 최신 상품 수/)
+  // 입력 오류·이름 중복은 그 행(폼)에 보여 준다.
+  assert.equal(pageNoticeFor(error(409, 'CATEGORY_NAME_DUPLICATE')), undefined)
+  assert.equal(pageNoticeFor(error(400, 'VALIDATION_FAILED')), undefined)
 })

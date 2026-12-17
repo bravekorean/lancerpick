@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { apiRequest } from '../../shared/api/client.ts'
+import { ApiError, apiRequest } from '../../shared/api/client.ts'
+import { isUnclearResult } from '../auth/session.ts'
 import { codePointLength, normalizeText } from '../../shared/lib/text.ts'
 import { isValidProductId as isValidId } from './validation.ts'
 
@@ -30,6 +31,19 @@ export function validateCategory(name: string, displayOrder: string): { input?: 
   if (!/^[0-9]{1,4}$/.test(displayOrder))
     return { error: `표시 순서는 0~${DISPLAY_ORDER_MAX} 사이 숫자로 입력해 주세요.` }
   return { input: { name: normalized, displayOrder: Number(displayOrder) } }
+}
+
+/**
+ * 목록을 다시 불러와야 하는 실패의 페이지 안내 문구. undefined면 행·폼 안의 오류로 보여 준다(입력 오류·이름 중복 등).
+ */
+export function pageNoticeFor(failure: unknown): string | undefined {
+  if (isUnclearResult(failure))
+    return '처리 결과를 확인하지 못해 목록을 다시 불러왔어요. 반영됐는지 확인한 뒤 필요하면 다시 시도해 주세요.'
+  if (failure instanceof ApiError && failure.status === 404)
+    return '이미 삭제된 카테고리예요. 최신 목록을 다시 불러왔어요.'
+  if (failure instanceof ApiError && failure.code === 'CATEGORY_IN_USE')
+    return `${failure.message} 최신 상품 수를 다시 불러왔어요.`
+  return undefined
 }
 
 /** 새 카테고리의 기본 순서: 지금 가장 큰 순서 + 1(최대값을 넘지 않게). */
