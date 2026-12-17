@@ -240,6 +240,7 @@ AdminProductSummary: id,title,priceAmount,durationDays,category(id,name),seller(
 | 409 | EMAIL_ALREADY_EXISTS, PRODUCT_VERSION_CONFLICT, PRODUCT_NOT_ORDERABLE, SELF_PURCHASE_NOT_ALLOWED, CONTRACT_MINIMUM_AMOUNT_NOT_MET(V2·V3 계약 주문 생성 시 10,000원 미만) |
 | 409 | ORDER_STATE_CONFLICT, INSUFFICIENT_BALANCE, IDEMPOTENCY_KEY_REUSED |
 | 409 | RESOURCE_BUSY(행 잠금 대기 한도 초과·교착이고 같은 요청에서 앞서 커밋된 쓰기 트랜잭션이 없음. 아무것도 반영되지 않음. `Retry-After: 1`, 같은 요청 재시도 가능) |
+| 409 | CATEGORY_NAME_DUPLICATE(관리자 카테고리 이름 중복), CATEGORY_IN_USE(상품이 연결된 카테고리 삭제) |
 | 409 | CANCELLATION_PENDING, REQUEST_ALREADY_RESOLVED, REVISION_ALREADY_USED, REVIEW_ALREADY_EXISTS, PAYMENT_ALREADY_REFUNDED, DELIVERY_ALREADY_SUBMITTED, DELIVERY_SEQUENCE_CONFLICT |
 | 405 / 406 / 415 | METHOD_NOT_ALLOWED(`Allow` 헤더 포함) / NOT_ACCEPTABLE / UNSUPPORTED_MEDIA_TYPE |
 | 500 | INTERNAL_ERROR, DATA_INTEGRITY_ERROR |
@@ -433,6 +434,15 @@ Notification: id,type,orderId,productTitle,read,createdAt. type은 `ORDER_` + �
 | GET /admin/products/{id} | 없음 | 상품 상세 |
 | GET /admin/products/{id}/moderation-logs | page,size | id,adminId,action,reason,createdAt 목록 |
 | PATCH /admin/products/{id}/visibility | hidden,reason,expectedVersion | 관리자 ProductDetail |
+
+관리자 카테고리 관리([기능 명세](features.md#products-category-admin)):
+
+| 메서드·경로 | 입력 | 출력 |
+| --- | --- | --- |
+| GET /admin/categories | 없음 | id,name,displayOrder,productCount 목록 |
+| POST /admin/categories | name,displayOrder | 201 AdminCategory |
+| PATCH /admin/categories/{id} | name,displayOrder | AdminCategory |
+| DELETE /admin/categories/{id} | 없음 | 204, 상품이 있으면 409 CATEGORY_IN_USE |
 
 모든 경로는 관리자 전용이다. 숨김 상태와 이력을 함께 저장하며 판매 상태는 변경하지 않는다. 관리자에게 거래·지갑·강제 환불 API를 제공하지 않는다.
 

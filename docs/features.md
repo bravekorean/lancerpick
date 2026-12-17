@@ -550,7 +550,20 @@ API 명세 3·10절을 따라 기존 seller_profiles Entity를 확장하고 JPA 
 - Entity를 직접 반환하지 않고 서비스 트랜잭션 안에서 DTO로 변환한다.
 - 실제 DB를 사용하지 않는 demo 프로필에서는 이 Controller·Service를 등록하지 않는다. 기존 `/api/demo/categories`는 별도 예시다.
 - DB 없는 공통 HTTP 검사에서는 CategoryService만 mock으로 대체하고 기존 지갑·충전·주문 서비스 mock을 보존한다.
-- 기존 V1/V2, Security 정책, 실제 카테고리 초기 데이터는 변경하지 않는다. 카테고리 등록·편집 API도 추가하지 않는다.
+- 기존 V1/V2, Security 정책, 실제 카테고리 초기 데이터는 변경하지 않는다. 등록·수정·삭제는 아래 관리자 카테고리 관리에서만 한다.
+
+<a id="products-category-admin"></a>
+##### 관리자 카테고리 관리 (2026-12-17)
+
+관리자가 `/admin/categories`에서 카테고리를 등록하고 이름·표시 순서를 바꾸고 삭제한다. 기존 V1 `categories` 구조를 그대로 쓰며 Flyway 변경은 없다. 숨김(비활성) 기능은 두지 않는다.
+
+- API: `GET /api/admin/categories`(전체, `display_order ASC, id ASC`, 상품 수 포함), `POST`(201), `PATCH /{id}`, `DELETE /{id}`(204). 응답은 `id`(문자열)·`name`·`displayOrder`·`productCount`다. 모두 `Cache-Control: no-store`이고 `/api/admin/**` ROLE_ADMIN에 더해 Service가 DB 역할을 다시 확인한다(`AdminAuthorization.requireAdmin`).
+- 본문: `name`(JSON 문자열)과 `displayOrder`(JSON 정수 0~9999)가 모두 필수다. 수정도 두 값을 함께 보낸다. 이름은 공백 정리 후 1~50 코드 포인트이며 줄바꿈·제어 문자는 400 VALIDATION_FAILED다.
+- 중복: DB UNIQUE와 같은 정렬 규칙(`utf8mb4_0900_ai_ci`, 대소문자·악센트 무시)으로 확인하고 409 CATEGORY_NAME_DUPLICATE를 돌려준다. 확인 직후 다른 요청이 먼저 저장해 UNIQUE가 막은 경우도 같은 409다.
+- 삭제: 카테고리 행을 `FOR UPDATE`로 잠근 뒤 연결된 상품 수(숨김·판매 중지 포함)를 세어 1개 이상이면 409 CATEGORY_IN_USE다. 상품 등록의 FK 검사가 같은 행을 공유 잠금하므로 잠금 뒤의 개수는 커밋된 최신 값이고, 그 사이에 생긴 상품도 FK(`fk_products_category`)가 삭제를 막아 같은 409로 응답한다.
+- 수정: 버전 검사 없이 마지막 저장이 이긴다. 주문에는 카테고리 스냅샷이 없어 이름을 바꾸면 기존 상품·주문 화면의 표시도 함께 바뀐다. 없는 ID는 404 RESOURCE_NOT_FOUND, 형식이 틀린 ID는 400이다.
+- 화면: 추가 폼(순서 기본값은 현재 최대 순서 + 1), 표의 인라인 수정, 두 번 눌러 확인하는 삭제를 둔다. 상품이 있는 카테고리는 삭제 버튼을 비활성화하고 이유를 보여 준다. 저장 뒤 `['admin','categories']`와 공개 `['categories']` 캐시를 함께 무효화한다. 결과가 불명확하면(연결 끊김·5xx) 자동 재전송 없이 목록을 다시 불러와 확인을 안내한다.
+- 아이콘: `CategoryIcon`은 이름으로 아이콘을 고르며, 매핑이 없는 새 이름은 기본(문서) 아이콘으로 표시한다.
 
 API 명세 1·3·9·10절에 따라 `GET /api/products`를 구현했다. 로그인 없이 조회하며 `keyword`, `categoryId`, `page`, `size`를 받는다. React 메인 검색도 실제 상품·카테고리 API로 연결했다. 상품 등록·상세·주문 진입 기능과 구분한다.
 

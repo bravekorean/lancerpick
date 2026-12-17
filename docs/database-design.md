@@ -519,7 +519,7 @@ name: 필수·UNIQUE
 
 display_order: 표시 순서
 
-초기 데이터로 관리하며 카테고리 편집 화면은 만들지 않는다.
+관리자 화면(`/admin/categories`)에서 등록·수정·삭제한다. 숨김(비활성) 컬럼은 두지 않으며, 상품이 연결된 카테고리는 FK(`fk_products_category`)와 서비스 검사로 삭제할 수 없다. [관리자 카테고리 관리](features.md#products-category-admin)
 
 #### 카테고리·상품 / 6.2 products
 
