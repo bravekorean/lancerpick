@@ -330,6 +330,42 @@ class ProductMediaIntegrationTests {
     }
 
     @Test
+    void thumbnailIsChosenFromBodyImagesAndFallsBackToTheFirstOne() throws Exception {
+        String first = uploadAs(seller, "IMAGE", "1.png", MediaInspectorTests.png(4, 4));
+        String second = uploadAs(seller, "IMAGE", "2.png", MediaInspectorTests.png(4, 4));
+        // 지정하지 않으면 본문 첫 사진.
+        var product = products.create(seller, json.readTree(body(token(first) + "\n" + token(second), null)));
+        assertThat(product.thumbnailMediaId()).isEqualTo(first);
+
+        // 썸네일만 바꿔도 버전이 오른다. 공개 목록 카드에 그 사진이 나온다.
+        var chosen = products.patch(
+                seller, product.id(), json.readTree("{\"thumbnailMediaId\":\"" + second + "\",\"expectedVersion\":0}"));
+        assertThat(chosen.thumbnailMediaId()).isEqualTo(second);
+        assertThat(chosen.version()).isEqualTo(1);
+        mvc.perform(get("/api/products").param("keyword", "사진 상품"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].thumbnailMediaId").value(second));
+
+        // 본문에 없는 사진은 고를 수 없어 첫 사진으로 돌아가고, 고른 사진을 본문에서 빼도 첫 사진이 된다.
+        String other = uploadAs(seller, "IMAGE", "3.png", MediaInspectorTests.png(4, 4));
+        var notInBody = products.patch(
+                seller, product.id(), json.readTree("{\"thumbnailMediaId\":\"" + other + "\",\"expectedVersion\":1}"));
+        assertThat(notInBody.thumbnailMediaId()).isEqualTo(first);
+        var removed = products.patch(
+                seller,
+                product.id(),
+                json.readTree(
+                        "{\"description\":" + json.writeValueAsString(token(second)) + ",\"expectedVersion\":2}"));
+        assertThat(removed.thumbnailMediaId()).isEqualTo(second);
+        var noImages = products.patch(
+                seller, product.id(), json.readTree("{\"description\":\"사진 없음\",\"expectedVersion\":3}"));
+        assertThat(noImages.thumbnailMediaId()).isNull();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> products.patch(
+                        seller, product.id(), json.readTree("{\"thumbnailMediaId\":\"x\",\"expectedVersion\":4}")))
+                .isInstanceOf(com.example.lancerpick.common.exception.BusinessException.class);
+    }
+
+    @Test
     void cannotLinkSomeoneElsesOrAnotherProductsOrDeletingMedia() throws Exception {
         String foreign = uploadAs(other, "IMAGE", "a.png", MediaInspectorTests.png(4, 4));
         mvc.perform(post("/api/products")

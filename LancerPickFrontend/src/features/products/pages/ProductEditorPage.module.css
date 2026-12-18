@@ -406,3 +406,47 @@
   cursor: pointer;
   padding: 2px 4px;
 }
+.thumbnailPicker {
+  margin-bottom: 10px;
+}
+.thumbnailPicker small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.thumbnailPicker > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.thumbnailPicker button {
+  position: relative;
+  width: 72px;
+  height: 54px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: #f0f0ee;
+  cursor: pointer;
+}
+.thumbnailPicker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.thumbnailPicker .thumbnailChosen {
+  border-color: var(--ink);
+}
+.thumbnailPicker button span {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  padding: 1px 5px;
+  font-size: 10px;
+  color: white;
+  background: var(--ink);
+  border-radius: 4px;
+}

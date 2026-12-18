@@ -39,7 +39,8 @@ public class ProductFavoriteQueries {
                                 c.name,
                                 c.displayOrder,
                                 m.id,
-                                m.displayName),
+                                m.displayName,
+                                p.thumbnailMediaId),
                         memberId)
                 .orderBy(f.createdAt.desc(), f.productId.desc())
                 .limit(size)
@@ -52,7 +53,8 @@ public class ProductFavoriteQueries {
                         row.get(p.price),
                         row.get(p.durationDays),
                         new CategoryResponse(row.get(c.id).toString(), row.get(c.name), row.get(c.displayOrder)),
-                        new ProductSummaryResponse.Seller(row.get(m.id).toString(), row.get(m.displayName))))
+                        new ProductSummaryResponse.Seller(row.get(m.id).toString(), row.get(m.displayName)),
+                        row.get(p.thumbnailMediaId)))
                 .toList();
     }
 

@@ -1,7 +1,7 @@
 import { apiRequest } from '../../shared/api/client.ts'
 import { normalizeText, codePointLength } from '../../shared/lib/text.ts'
 import type { ProductSummary } from './types.ts'
-import { mediaLimits, type ProductAttachment } from './media.ts'
+import { imageIds, mediaLimits, type ProductAttachment } from './media.ts'
 
 export interface ProductInput {
   categoryId: string
@@ -74,10 +74,15 @@ function checkedAttachmentIds(ids: string[]) {
     throw new Error(`첨부 파일은 최대 ${mediaLimits.attachmentsPerProduct}개예요.`)
   return ids
 }
-export const createProduct = (input: ProductInput, attachmentIds: string[] = []) =>
+/** 썸네일로 고른 본문 사진. 본문에 없는 사진이면 빈 문자열(서버가 본문 첫 사진을 쓴다). */
+export function effectiveThumbnail(description: string, chosen: string | null | undefined) {
+  const ids = imageIds(description)
+  return chosen && ids.includes(chosen) ? chosen : (ids[0] ?? '')
+}
+export const createProduct = (input: ProductInput, attachmentIds: string[] = [], thumbnailMediaId = '') =>
   apiRequest<OwnedProduct>('/products', {
     method: 'POST',
-    json: { ...validateProduct(input), attachmentIds: checkedAttachmentIds(attachmentIds) },
+    json: { ...validateProduct(input), attachmentIds: checkedAttachmentIds(attachmentIds), thumbnailMediaId },
   })
 /** attachmentIds를 생략하면 서버가 기존 첨부를 유지하고, 빈 배열이면 모두 뺀다. */
 export function patchProduct(
@@ -85,6 +90,7 @@ export function patchProduct(
   patch: Partial<ProductInput>,
   expectedVersion: number,
   attachmentIds?: string[],
+  thumbnailMediaId?: string,
 ) {
   if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) throw new Error('상품 버전을 확인해 주세요.')
   return apiRequest<OwnedProduct>(idPath(id), {
@@ -92,6 +98,7 @@ export function patchProduct(
     json: {
       ...patch,
       ...(attachmentIds === undefined ? {} : { attachmentIds: checkedAttachmentIds(attachmentIds) }),
+      ...(thumbnailMediaId === undefined ? {} : { thumbnailMediaId }),
       expectedVersion,
     },
   })

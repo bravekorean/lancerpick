@@ -27,6 +27,7 @@
 | V17(#30) | product_media: 판매글 본문 사진·첨부 파일(공개 UUID UNIQUE, 작성자·상품 FK, 상태 UPLOADING/TEMP/ATTACHED/DETACHED/DELETING, `ATTACHED`일 때만 상품 연결 CHECK, 크기 1~20MB, SHA-256). 기존 테이블 변경 없음([product_media](#product-media), DB 담당 검토 필요) | 35 |
 | V18 | order_media 구매 요청·납품·후기 사진 및 reviews(id, order_id) 고유 키 | 36 |
 | V19 | order_media.product_id(구매 요청 사진의 상품, FK)와 목적별 CHECK 갱신 | 36 |
+| V20 | products.thumbnail_media_id(목록 카드 썸네일 사진의 product_media.public_id, NULL 가능). 기존 글은 연결된 첫 본문 사진으로 채움. 새 테이블 없음(DB 담당 검토 필요) | 36 |
 
 V18·V19 포함 업무 36개 + Batch 시스템 9개 = 45개이며 Flyway 이력 테이블은 제외한다(V17은 44개, V16은 43개, V13~V15는 42개, V12까지는 41개). V11은 nullable 시각 2개와 UTC 기본값이 있는 NOT NULL 권고 기준일을 추가한다. 기존 회원의 과거 비밀번호 변경 시각은 알 수 없으므로 꾸며 넣지 않고 도입 시각부터 첫 6개월 권고 기준을 시작한다.
 
@@ -594,6 +595,7 @@ created_at
 | `description` | `TEXT` | 불가 | 없음 | 상세 설명, 최대 10000자 |
 | `scope_description` | `TEXT` | 불가 | 없음 | 제공 및 미제공 범위, 최대 3000자 |
 | `preparation_description` | `TEXT` | 불가 | 없음 | 구매자 준비사항, 최대 3000자 |
+| `thumbnail_media_id` | `CHAR(36)` ascii_bin | 가능 | NULL | 목록 카드 썸네일(V20). 서버가 등록·수정 때 본문 사진 중에서 계산해 저장(지정 사진 → 없으면 첫 사진 → 사진 없으면 NULL). FK 없음 |
 | `price` | `BIGINT` | 불가 | 없음 | 현재 가격 원 |
 | `duration_days` | `INT` | 불가 | 없음 | 소요일, 1일은 24시간 |
 | `sale_status` | `VARCHAR(10)` | 불가 | 'ON_SALE' | 판매 상태 |
