@@ -10,7 +10,6 @@ export function ProductCard({ product, onSelect }: { product: ProductSummary; on
       {product.thumbnailMediaId ? (
         <div className={`${styles.art} ${styles.photo}`}>
           <img src={mediaUrl(product.thumbnailMediaId)} alt="" loading="lazy" />
-          <span className={styles.category}>{product.category.name}</span>
         </div>
       ) : (
         <div className={styles.art}>
@@ -24,7 +23,10 @@ export function ProductCard({ product, onSelect }: { product: ProductSummary; on
         </div>
       )}
       <div className={styles.body}>
-        <span className={styles.seller}>{product.seller.displayName}</span>
+        <span className={styles.seller}>
+          {product.thumbnailMediaId ? `${product.category.name} · ` : ''}
+          {product.seller.displayName}
+        </span>
         <h3>{product.title}</h3>
         <div className={styles.bottom}>
           <span>{product.durationDays}일 작업</span>
