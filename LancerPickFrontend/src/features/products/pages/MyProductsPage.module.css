@@ -223,7 +223,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  height: 140px;
+  /* 썸네일 원본(16:10)이 잘리지 않도록 같은 비율로 맞춘다. */
+  aspect-ratio: 16 / 10;
   flex-shrink: 0;
   margin: calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding)) 18px;
   overflow: hidden;

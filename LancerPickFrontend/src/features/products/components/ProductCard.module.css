@@ -19,7 +19,8 @@
 }
 .art {
   position: relative;
-  height: 174px;
+  /* 썸네일 원본(1200×750 등 16:10)이 잘리지 않도록 카드 그림 영역을 같은 비율로 맞춘다. */
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   background: #f0f0ee;
   padding: 18px;
@@ -38,7 +39,7 @@
   border: 1px solid #bdbdbb;
   border-radius: 22px;
   left: calc(50% - 52px);
-  top: 27px;
+  top: calc(50% - 58px);
   transform: rotate(-9deg);
   background: linear-gradient(135deg, white, #dededb);
   box-shadow: 10px 10px 0 #d8d8d5;
@@ -120,13 +121,4 @@
 }
 .card:hover .photo img {
   transform: scale(1.04);
-}
-.photo .category {
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  padding: 3px 8px;
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 999px;
 }
