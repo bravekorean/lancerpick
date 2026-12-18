@@ -12,6 +12,7 @@ public record OwnedProductResponse(
         String description,
         String scopeDescription,
         String preparationDescription,
+        String thumbnailMediaId,
         long version,
         String saleStatus,
         boolean isHidden,

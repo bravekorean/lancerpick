@@ -28,15 +28,22 @@ public record ProductWriteInput(
     /** 선택 필드. 등록에서는 생략하면 첨부 없음, 수정에서는 생략하면 기존 첨부 유지·빈 배열이면 모두 제거. */
     public static final String ATTACHMENT_IDS = "attachmentIds";
 
+    /** 선택 필드. 썸네일로 쓸 본문 사진 ID. 빈 문자열은 "자동(본문 첫 사진)". 생략하면 등록은 자동, 수정은 기존 선택 유지. */
+    public static final String THUMBNAIL_MEDIA_ID = "thumbnailMediaId";
+
     public static ProductWriteInput parse(JsonNode body, Product existing) {
         if (body == null || !body.isObject()) throw invalid();
         for (var field : body.properties()) {
             if ((!FIELDS.contains(field.getKey())
                             && !field.getKey().equals(ATTACHMENT_IDS)
+                            && !field.getKey().equals(THUMBNAIL_MEDIA_ID)
                             && !(existing != null && field.getKey().equals("expectedVersion")))
                     || field.getValue().isNull()) throw invalid();
         }
-        if (existing == null && body.size() != FIELDS.size() + (body.has(ATTACHMENT_IDS) ? 1 : 0)) throw invalid();
+        if (existing == null
+                && body.size()
+                        != FIELDS.size() + (body.has(ATTACHMENT_IDS) ? 1 : 0) + (body.has(THUMBNAIL_MEDIA_ID) ? 1 : 0))
+            throw invalid();
         if (existing != null && (body.size() < 2 || !body.has("expectedVersion"))) throw invalid();
         return new ProductWriteInput(
                 body.has("categoryId") ? id(textNode(body.get("categoryId"))) : existing.getCategoryId(),
@@ -67,6 +74,15 @@ public record ProductWriteInput(
             ids.add(id);
         }
         return java.util.List.copyOf(ids);
+    }
+
+    /** 요청한 썸네일 사진 ID. 필드가 없으면 fallback, 빈 문자열이면 null(자동). 형식이 틀리면 400. */
+    public static String thumbnailMediaId(JsonNode body, String fallback) {
+        if (!body.has(THUMBNAIL_MEDIA_ID)) return fallback;
+        String id = textNode(body.get(THUMBNAIL_MEDIA_ID));
+        if (id.isEmpty()) return null;
+        if (!id.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) throw invalid();
+        return id;
     }
 
     public static long version(JsonNode body) {

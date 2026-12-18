@@ -47,7 +47,17 @@ public class ProductSearchQueries {
             int size,
             long offset) {
         return query
-                .select(p.id, p.title, p.price, p.durationDays, c.id, c.name, c.displayOrder, m.id, m.displayName)
+                .select(
+                        p.id,
+                        p.title,
+                        p.price,
+                        p.durationDays,
+                        c.id,
+                        c.name,
+                        c.displayOrder,
+                        m.id,
+                        m.displayName,
+                        p.thumbnailMediaId)
                 .from(p)
                 .join(c)
                 .on(c.id.eq(p.categoryId))
@@ -71,7 +81,8 @@ public class ProductSearchQueries {
                         row.get(p.price),
                         row.get(p.durationDays),
                         new CategoryResponse(row.get(c.id).toString(), row.get(c.name), row.get(c.displayOrder)),
-                        new ProductSummaryResponse.Seller(row.get(m.id).toString(), row.get(m.displayName))))
+                        new ProductSummaryResponse.Seller(row.get(m.id).toString(), row.get(m.displayName)),
+                        row.get(p.thumbnailMediaId)))
                 .toList();
     }
 

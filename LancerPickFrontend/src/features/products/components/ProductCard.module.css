@@ -108,3 +108,25 @@
     transform: none;
   }
 }
+.photo {
+  padding: 0;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s;
+}
+.card:hover .photo img {
+  transform: scale(1.04);
+}
+.photo .category {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 3px 8px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+}

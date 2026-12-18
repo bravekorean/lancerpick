@@ -32,6 +32,10 @@ public class Product {
     @Column(name = "preparation_description")
     private String preparationDescription;
 
+    /** 목록 카드 썸네일(product_media.public_id). 서버가 본문 사진 중에서 계산해 저장한다. 사진이 없으면 null. */
+    @Column(name = "thumbnail_media_id")
+    private String thumbnailMediaId;
+
     @Column(name = "price")
     private long price;
 
@@ -91,6 +95,19 @@ public class Product {
         if (now == null || now.isBefore(updatedAt)) throw new IllegalStateException("Invalid product clock");
         version = Math.incrementExact(version);
         updatedAt = now;
+    }
+
+    /**
+     * 썸네일을 정한다. 요청한 사진이 본문 사진 목록에 있으면 그 사진, 아니면 본문 첫 사진, 사진이 없으면 null.
+     * 값이 바뀌었는지 돌려준다(버전·수정 시각은 호출한 쪽이 revise/touch로 올린다).
+     */
+    public boolean chooseThumbnail(String requested, java.util.List<String> imageIds) {
+        String next = requested != null && imageIds.contains(requested)
+                ? requested
+                : imageIds.isEmpty() ? null : imageIds.getFirst();
+        if (java.util.Objects.equals(thumbnailMediaId, next)) return false;
+        thumbnailMediaId = next;
+        return true;
     }
 
     public boolean changeSaleStatus(String status, LocalDateTime now) {

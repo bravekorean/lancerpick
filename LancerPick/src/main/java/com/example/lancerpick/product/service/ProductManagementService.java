@@ -44,6 +44,7 @@ public class ProductManagementService {
         var input = ProductWriteInput.parse(body, null);
         var attachmentIds = ProductWriteInput.attachmentIds(body, ProductMediaPolicy.MAX_ATTACHMENTS_PER_PRODUCT);
         var imageIds = imageIds(input.description());
+        var thumbnail = ProductWriteInput.thumbnailMediaId(body, null);
         // 등록은 회원→상품 순서를 지키며 프로필과 회원 존재를 재확인한다.
         if (em.find(Member.class, memberId, LockModeType.PESSIMISTIC_WRITE) == null)
             throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED, "로그인이 필요합니다.");
@@ -54,6 +55,7 @@ public class ProductManagementService {
         lockCategory(input.categoryId());
         requireOrderablePrice(input.priceAmount());
         Product product = Product.create(memberId, input, now());
+        product.chooseThumbnail(thumbnail, imageIds);
         em.persist(product);
         em.flush();
         // 회원 행 잠금 아래에서 연결한다. 연결할 수 없는 사진·첨부가 있으면 상품 등록까지 함께 되돌린다.
@@ -73,6 +75,7 @@ public class ProductManagementService {
         var attachmentIds = ProductWriteInput.attachmentIds(body, ProductMediaPolicy.MAX_ATTACHMENTS_PER_PRODUCT);
         // 본문 사진 연결은 description을 보냈을 때만 다시 계산한다. 생략하면 기존 연결을 그대로 둔다.
         var imageIds = body.has("description") ? imageIds(input.description()) : null;
+        var thumbnail = ProductWriteInput.thumbnailMediaId(body, product.getThumbnailMediaId());
         lockCategory(input.categoryId());
         if ("ON_SALE".equals(product.getSaleStatus())) requireOrderablePrice(input.priceAmount());
         var at = now();
@@ -80,7 +83,10 @@ public class ProductManagementService {
         // 상품 행 잠금 아래에서 연결한다. 첨부만 바뀌어도 버전을 올려 다른 편집 화면이 변경을 알아차리게 한다.
         boolean mediaChanged = media.link(memberId, product.getId(), ProductMediaKind.IMAGE, imageIds, at);
         mediaChanged |= media.link(memberId, product.getId(), ProductMediaKind.ATTACHMENT, attachmentIds, at);
-        if (!revised && mediaChanged) product.touch(at);
+        // 썸네일은 최종 본문의 사진 목록 안에서 고른다(본문에서 빠진 사진이면 첫 사진으로 바뀐다).
+        boolean thumbnailChanged = product.chooseThumbnail(
+                thumbnail, imageIds != null ? imageIds : ImageTokens.ids(product.getDescription()));
+        if (!revised && (mediaChanged || thumbnailChanged)) product.touch(at);
         em.flush();
         return response(product);
     }
@@ -162,6 +168,7 @@ public class ProductManagementService {
                 product.getDescription(),
                 product.getScopeDescription(),
                 product.getPreparationDescription(),
+                product.getThumbnailMediaId(),
                 product.getVersion(),
                 product.getSaleStatus(),
                 product.isHidden(),

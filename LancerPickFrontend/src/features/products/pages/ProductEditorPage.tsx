@@ -12,6 +12,7 @@ import { AsyncState } from '../../../shared/components/AsyncState'
 import { getCategories } from '../api'
 import {
   createProduct,
+  effectiveThumbnail,
   getOwnedProduct,
   patchProduct,
   validateProduct,
@@ -32,6 +33,7 @@ import {
   imageIds,
   insertImageToken,
   mediaLimits,
+  mediaUrl,
   productAttachmentsEnabled,
   prepareImage,
   uploadProductMedia,
@@ -184,12 +186,15 @@ function ProductForm({
   const [uploading, setUploading] = useState<'image' | 'attachment' | null>(null)
   const [mediaError, setMediaError] = useState('')
   const [previewing, setPreviewing] = useState(false)
+  const [thumbnail, setThumbnail] = useState(() => initial?.thumbnailMediaId ?? '')
   const descriptionRef = useRef<HTMLTextAreaElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
   const attachmentInput = useRef<HTMLInputElement>(null)
   const inFlight = useRef(false)
   const active = useMountedRef()
-  const imageCount = imageIds(draft.description).length
+  const draftImages = imageIds(draft.description)
+  const imageCount = draftImages.length
+  const chosenThumbnail = effectiveThumbnail(draft.description, thumbnail)
   /** 업로드는 자동 재전송하지 않는다. 실패하면 안내만 하고 사용자가 다시 고른다. */
   async function addImage(file: File) {
     if (imageCount >= mediaLimits.imagesPerProduct) {
@@ -266,7 +271,8 @@ function ProductForm({
         const attachmentsChanged =
           productAttachmentsEnabled &&
           (baseline.attachments ?? []).map((attachment) => attachment.id).join() !== attachmentIds.join()
-        if (Object.keys(patch).length === 0 && !attachmentsChanged) {
+        const thumbnailChanged = chosenThumbnail !== (baseline.thumbnailMediaId ?? '')
+        if (Object.keys(patch).length === 0 && !attachmentsChanged && !thumbnailChanged) {
           setError('수정할 내용을 입력해 주세요.')
           return
         }
@@ -276,11 +282,13 @@ function ProductForm({
           patch,
           baseline.version,
           attachmentsChanged ? attachmentIds : undefined,
+          thumbnailChanged ? chosenThumbnail : undefined,
         )
-      } else result = await createProduct(input, productAttachmentsEnabled ? attachmentIds : [])
+      } else result = await createProduct(input, productAttachmentsEnabled ? attachmentIds : [], chosenThumbnail)
       if (!active.current) return
       setBaseline(result)
       setDraft(toInput(result))
+      setThumbnail(result.thumbnailMediaId ?? '')
       setAttachments(result.attachments ?? [])
       setSaved(true)
       void client.invalidateQueries({ queryKey: ['products'] })
@@ -351,6 +359,27 @@ function ProductForm({
                 if (file) void addImage(file)
               }}
             />
+          </div>
+        )}
+        {field === 'description' && draftImages.length > 0 && (
+          <div className={styles.thumbnailPicker} role="radiogroup" aria-label="목록 썸네일 사진 선택">
+            <small>목록 썸네일로 쓸 사진을 골라 주세요</small>
+            <div>
+              {draftImages.map((id, index) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={chosenThumbnail === id}
+                  aria-label={`${index + 1}번째 사진을 썸네일로`}
+                  className={chosenThumbnail === id ? styles.thumbnailChosen : undefined}
+                  onClick={() => setThumbnail(id)}
+                >
+                  <img src={mediaUrl(id)} alt="" loading="lazy" />
+                  {chosenThumbnail === id && <span>대표</span>}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {field === 'title' ? (
