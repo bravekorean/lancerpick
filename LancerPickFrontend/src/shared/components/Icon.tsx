@@ -11,6 +11,13 @@ export type IconName =
   | 'marketing'
   | 'translate'
   | 'document'
+  | 'lesson'
+  | 'camera'
+  | 'music'
+  | 'chart'
+  | 'book'
+  | 'briefcase'
+  | 'home'
   | 'arrow'
   | 'chevron'
   | 'check'
@@ -66,6 +73,31 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M5 2h9l5 5v15H5V2Zm9 0v6h5M8 12h8M8 16h8" />
     </>
   ),
+  lesson: <path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v5c3 3 9 3 12 0v-5m4-2v6" />,
+  camera: (
+    <>
+      <path d="M3 8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  music: (
+    <>
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="16" r="2.5" />
+    </>
+  ),
+  chart: <path d="M3 3v18h18M7 16v-4m5 4V8m5 8v-6" />,
+  book: (
+    <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5v-17ZM4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5M9 7h7" />
+  ),
+  briefcase: (
+    <>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+    </>
+  ),
+  home: <path d="m3 11 9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5" />,
   arrow: <path d="M4 12h16m-6-6 6 6-6 6" />,
   chevron: <path d="m6 9 6 6 6-6" />,
   check: (
