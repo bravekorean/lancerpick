@@ -13,6 +13,8 @@ import java.sql.Statement;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -345,6 +347,9 @@ class ProductMediaIntegrationTests {
         mvc.perform(get("/api/products").param("keyword", "사진 상품"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].thumbnailMediaId").value(second));
+        mvc.perform(get("/api/me/products").with(authentication(auth(seller))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].thumbnailMediaId").value(second));
 
         // 본문에 없는 사진은 고를 수 없어 첫 사진으로 돌아가고, 고른 사진을 본문에서 빼도 첫 사진이 된다.
         String other = uploadAs(seller, "IMAGE", "3.png", MediaInspectorTests.png(4, 4));
@@ -363,6 +368,32 @@ class ProductMediaIntegrationTests {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> products.patch(
                         seller, product.id(), json.readTree("{\"thumbnailMediaId\":\"x\",\"expectedVersion\":4}")))
                 .isInstanceOf(com.example.lancerpick.common.exception.BusinessException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, ON_SALE", "false, STOPPED"})
+    void ownerCanViewThumbnailOfUnavailableProduct(boolean hidden, String saleStatus) throws Exception {
+        String image = uploadAs(seller, "IMAGE", "thumbnail.png", MediaInspectorTests.png(4, 4));
+        var product = products.create(seller, json.readTree(body(token(image), null)));
+        jdbc.update(
+                "UPDATE products SET is_hidden=?, sale_status=? WHERE id=?",
+                hidden,
+                saleStatus,
+                Long.parseLong(product.id()));
+
+        mvc.perform(get("/api/me/products").with(authentication(auth(seller))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(product.id()))
+                .andExpect(jsonPath("$.items[0].thumbnailMediaId").value(image));
+        mvc.perform(get("/api/product-media/" + image).with(authentication(auth(seller))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "private, no-store"));
+        mvc.perform(get("/api/me/products").with(authentication(auth(other))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty());
+        mvc.perform(get("/api/product-media/" + image).with(authentication(auth(other))))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/product-media/" + image)).andExpect(status().isNotFound());
     }
 
     @Test

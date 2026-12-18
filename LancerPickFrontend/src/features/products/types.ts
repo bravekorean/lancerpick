@@ -11,7 +11,7 @@ export interface ProductSummary {
   durationDays: number
   category: Category
   seller: { id: string; displayName: string }
-  /** 목록 카드 썸네일 사진 ID. 사진이 없으면 null(본인 목록 응답에는 없을 수 있음). */
+  /** 목록 카드 썸네일 사진 ID. 사진이 없으면 null. */
   thumbnailMediaId?: string | null
 }
 export interface ProductSearch {

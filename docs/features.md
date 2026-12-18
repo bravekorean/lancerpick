@@ -633,8 +633,8 @@ Service와 Queries는 demo에서 제외한다. 실제 DB가 없는 공통 HTTP �
 - 응답 헤더: 첨부는 `application/octet-stream`, `Content-Disposition: attachment`(RFC 5987 이름), `nosniff`, `Content-Security-Policy: sandbox`, `private, no-store`. 로컬 사진도 `nosniff`·`sandbox`를 붙인다. 운영 사진은 S3라는 다른 출처에서 열리고 업로드 때 서버가 형식을 확인해 Content-Type을 정하므로 두 헤더를 필수로 두지 않는다.
 - 오류: 400 VALIDATION_FAILED(형식·크기·개수), 409 MEDIA_UNAVAILABLE(남의 파일·다른 글에 붙은 파일·삭제 확정 파일 연결), 409 MEDIA_QUOTA_EXCEEDED, 409 RESOURCE_BUSY + `Retry-After: 1`(동시 처리 한도), 411 CONTENT_LENGTH_REQUIRED, 413 PAYLOAD_TOO_LARGE, 503 FILE_STORAGE_UNAVAILABLE.
 - 동시성·부하: 처리 순서와 슬롯, 청소 규칙은 [저장소 구조](architecture.md#product-media), 테이블은 [product_media](database-design.md#product-media)를 따른다.
-- 목록 카드 썸네일(2026-12-18): 등록·수정 화면에서 본문 사진 중 하나를 대표 사진으로 고른다(`thumbnailMediaId`, 빈 문자열 = 자동). 고르지 않았거나 고른 사진이 본문에서 빠지면 본문 첫 사진, 사진이 없으면 기존 카테고리 아이콘 카드를 보여 준다. 공개 목록·찜 목록 응답에 `thumbnailMediaId`가 들어가고 썸네일만 바꿔도 상품 버전이 오른다. 이미지는 기존 `/api/product-media/{id}` 권한 규칙을 그대로 따른다.
-- 범위 밖(후속 후보): 내 상품 목록 카드 썸네일, 브라우저→S3 직접 업로드, 계약서 PDF 저장소의 같은 인터페이스 이전, 관리자 상품 상세의 첨부 목록.
+- 목록 카드 썸네일(2026-12-18): 등록·수정 화면에서 본문 사진 중 하나를 대표 사진으로 고른다(`thumbnailMediaId`, 빈 문자열 = 자동). 고르지 않았거나 고른 사진이 본문에서 빠지면 본문 첫 사진, 사진이 없으면 기존 카테고리 아이콘 카드를 보여 준다. 공개 목록·찜 목록·내 상품 목록 응답에 `thumbnailMediaId`가 들어가고 썸네일만 바꿔도 상품 버전이 오른다. 이미지는 기존 `/api/product-media/{id}` 권한 규칙을 그대로 따른다.
+- 범위 밖(후속 후보): 관리자 상품 목록 썸네일, 브라우저→S3 직접 업로드, 계약서 PDF 저장소의 같은 인터페이스 이전, 관리자 상품 상세의 첨부 목록.
 
 #### 내 상품 조회 화면 — 2026-11-11, main 반영(#192)
 
