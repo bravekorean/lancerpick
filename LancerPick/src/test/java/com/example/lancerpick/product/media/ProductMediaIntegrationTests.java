@@ -345,6 +345,9 @@ class ProductMediaIntegrationTests {
         mvc.perform(get("/api/products").param("keyword", "사진 상품"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].thumbnailMediaId").value(second));
+        mvc.perform(get("/api/me/products").with(authentication(auth(seller))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].thumbnailMediaId").value(second));
 
         // 본문에 없는 사진은 고를 수 없어 첫 사진으로 돌아가고, 고른 사진을 본문에서 빼도 첫 사진이 된다.
         String other = uploadAs(seller, "IMAGE", "3.png", MediaInspectorTests.png(4, 4));

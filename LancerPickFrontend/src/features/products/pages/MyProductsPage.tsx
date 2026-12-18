@@ -7,6 +7,8 @@ import { formatDateTime, formatWon } from '../../../shared/lib/format'
 import { usePageSearchParam } from '../../../shared/lib/usePageSearchParam'
 import { useMyProducts, useMyProductsSession } from '../queries'
 import styles from './MyProductsPage.module.css'
+import { CategoryIcon } from '../components/CategoryIcon'
+import { mediaUrl } from '../media'
 import { Pager } from '../../../shared/components/Pager'
 import { PageHeading } from '../../../shared/components/PageHeading'
 
@@ -115,6 +117,13 @@ function MyProductsList({
         <ul className={styles.list}>
           {products.data.items.map((product) => (
             <li key={product.id} className={styles.card}>
+              <div className={styles.thumbnail}>
+                {product.thumbnailMediaId ? (
+                  <img src={mediaUrl(product.thumbnailMediaId)} alt="" loading="lazy" />
+                ) : (
+                  <CategoryIcon name={product.category.name} size={36} />
+                )}
+              </div>
               <div className={styles.cardTop}>
                 <span className={styles.category}>{product.category.name}</span>
                 <div className={styles.states}>

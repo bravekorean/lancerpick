@@ -14,4 +14,5 @@ public record OwnedProductSummaryResponse(
         boolean isHidden,
         long version,
         OffsetDateTime createdAt,
-        OffsetDateTime updatedAt) {}
+        OffsetDateTime updatedAt,
+        String thumbnailMediaId) {}

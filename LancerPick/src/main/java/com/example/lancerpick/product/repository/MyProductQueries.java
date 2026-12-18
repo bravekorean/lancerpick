@@ -47,7 +47,8 @@ public class MyProductQueries {
                         p.hidden,
                         p.version,
                         p.createdAt,
-                        p.updatedAt)
+                        p.updatedAt,
+                        p.thumbnailMediaId)
                 .from(p)
                 .join(c)
                 .on(c.id.eq(p.categoryId))
@@ -70,7 +71,8 @@ public class MyProductQueries {
                         row.get(p.hidden),
                         row.get(p.version),
                         row.get(p.createdAt).atOffset(ZoneOffset.UTC),
-                        row.get(p.updatedAt).atOffset(ZoneOffset.UTC)))
+                        row.get(p.updatedAt).atOffset(ZoneOffset.UTC),
+                        row.get(p.thumbnailMediaId)))
                 .toList();
     }
 }
